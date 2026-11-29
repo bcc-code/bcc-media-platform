@@ -299,14 +299,5 @@ func (r *Resolver) getPlaylistItemsPage(ctx context.Context, collectionID int, f
 	if err != nil {
 		return nil, err
 	}
-	return &model.PlaylistItemPagination{
-		Total:       p.Total,
-		First:       p.First,
-		Offset:      p.Offset,
-		Items:       p.Items,
-		Cursor:      p.Cursor.Encode(),
-		NextCursor:  p.NextCursor.Encode(),
-		HasNext:     p.HasNext,
-		HasPrevious: p.HasPrevious,
-	}, nil
+	return newPagination[model.PlaylistItemPagination](*p, p.Items), nil
 }

@@ -71,16 +71,7 @@ func (r *achievementGroupResolver) Achievements(ctx context.Context, obj *model.
 		return nil, err
 	}
 
-	return &model.AchievementPagination{
-		Offset:      page.Offset,
-		First:       page.First,
-		Total:       page.Total,
-		Cursor:      page.Cursor.Encode(),
-		NextCursor:  page.NextCursor.Encode(),
-		HasNext:     page.HasNext,
-		HasPrevious: page.HasPrevious,
-		Items:       utils.MapWithCtx(ctx, items, model.AchievementFrom),
-	}, nil
+	return newPagination[model.AchievementPagination](page, utils.MapWithCtx(ctx, items, model.AchievementFrom)), nil
 }
 
 // Achievement returns generated.AchievementResolver implementation.

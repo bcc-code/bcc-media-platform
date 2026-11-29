@@ -118,16 +118,7 @@ func (r *lessonResolver) Tasks(ctx context.Context, obj *model.Lesson, first *in
 		return nil, err
 	}
 
-	return &model.TaskPagination{
-		Offset:      page.Offset,
-		First:       page.First,
-		Total:       page.Total,
-		Cursor:      page.Cursor.Encode(),
-		NextCursor:  page.NextCursor.Encode(),
-		HasNext:     page.HasNext,
-		HasPrevious: page.HasPrevious,
-		Items:       utils.MapWithCtx(ctx, tasks, model.TaskFrom),
-	}, nil
+	return newPagination[model.TaskPagination](page, utils.MapWithCtx(ctx, tasks, model.TaskFrom)), nil
 }
 
 // Topic is the resolver for the topic field.
@@ -172,16 +163,7 @@ func (r *lessonResolver) Episodes(ctx context.Context, obj *model.Lesson, first 
 		return nil, err
 	}
 
-	return &model.EpisodePagination{
-		Offset:      page.Offset,
-		First:       page.First,
-		Total:       page.Total,
-		Cursor:      page.Cursor.Encode(),
-		NextCursor:  page.NextCursor.Encode(),
-		HasNext:     page.HasNext,
-		HasPrevious: page.HasPrevious,
-		Items:       utils.MapWithCtx(ctx, episodes, model.EpisodeFrom),
-	}, nil
+	return newPagination[model.EpisodePagination](page, utils.MapWithCtx(ctx, episodes, model.EpisodeFrom)), nil
 }
 
 // Links is the resolver for the links field.
@@ -202,25 +184,16 @@ func (r *lessonResolver) Links(ctx context.Context, obj *model.Lesson, first *in
 		return l != nil
 	})
 
-	return &model.LinkPagination{
-		Offset:      page.Offset,
-		First:       page.First,
-		Total:       page.Total,
-		Cursor:      page.Cursor.Encode(),
-		NextCursor:  page.NextCursor.Encode(),
-		HasNext:     page.HasNext,
-		HasPrevious: page.HasPrevious,
-		Items: utils.MapWithCtx(ctx, links, func(ctx context.Context, link *common.Link) *model.Link {
-			languages := user.LanguagesFrom(ctx)
-			return &model.Link{
-				ID:          strconv.Itoa(link.ID),
-				URL:         link.URL,
-				Title:       link.Title.Get(languages),
-				Description: link.Description.GetValueOrNil(languages),
-				Image:       link.Images.GetDefault(languages, common.ImageStyleDefault),
-			}
-		}),
-	}, nil
+	return newPagination[model.LinkPagination](page, utils.MapWithCtx(ctx, links, func(ctx context.Context, link *common.Link) *model.Link {
+		languages := user.LanguagesFrom(ctx)
+		return &model.Link{
+			ID:          strconv.Itoa(link.ID),
+			URL:         link.URL,
+			Title:       link.Title.Get(languages),
+			Description: link.Description.GetValueOrNil(languages),
+			Image:       link.Images.GetDefault(languages, common.ImageStyleDefault),
+		}
+	})), nil
 }
 
 // Progress is the resolver for the progress field.
@@ -474,16 +447,7 @@ func (r *studyTopicResolver) Lessons(ctx context.Context, obj *model.StudyTopic,
 		return nil, err
 	}
 
-	return &model.LessonPagination{
-		Offset:      page.Offset,
-		First:       page.First,
-		Total:       page.Total,
-		Cursor:      page.Cursor.Encode(),
-		NextCursor:  page.NextCursor.Encode(),
-		HasNext:     page.HasNext,
-		HasPrevious: page.HasPrevious,
-		Items:       utils.MapWithCtx(ctx, lessons, model.LessonFrom),
-	}, nil
+	return newPagination[model.LessonPagination](page, utils.MapWithCtx(ctx, lessons, model.LessonFrom)), nil
 }
 
 // Progress is the resolver for the progress field.

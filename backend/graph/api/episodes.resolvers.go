@@ -425,16 +425,7 @@ func (r *episodeResolver) RelatedItems(ctx context.Context, obj *model.Episode, 
 		if err != nil {
 			return nil, err
 		}
-		return &model.SectionItemPagination{
-			Total:       page.Total,
-			First:       page.First,
-			Offset:      page.Offset,
-			Items:       page.Items,
-			Cursor:      page.Cursor.Encode(),
-			NextCursor:  page.NextCursor.Encode(),
-			HasNext:     page.HasNext,
-			HasPrevious: page.HasPrevious,
-		}, nil
+		return newPagination[model.SectionItemPagination](*page, page.Items), nil
 	}
 	return nil, nil
 }
@@ -454,16 +445,7 @@ func (r *episodeResolver) Lessons(ctx context.Context, obj *model.Episode, first
 		return nil, err
 	}
 
-	return &model.LessonPagination{
-		Offset:      page.Offset,
-		First:       page.First,
-		Total:       page.Total,
-		Items:       utils.MapWithCtx(ctx, lessons, model.LessonFrom),
-		Cursor:      page.Cursor.Encode(),
-		NextCursor:  page.NextCursor.Encode(),
-		HasNext:     page.HasNext,
-		HasPrevious: page.HasPrevious,
-	}, nil
+	return newPagination[model.LessonPagination](page, utils.MapWithCtx(ctx, lessons, model.LessonFrom)), nil
 }
 
 // ShareRestriction is the resolver for the shareCode field.

@@ -85,16 +85,7 @@ func (r *showResolver) Seasons(ctx context.Context, obj *model.Show, first *int,
 	if err != nil {
 		return nil, err
 	}
-	return &model.SeasonPagination{
-		Total:       page.Total,
-		First:       page.First,
-		Offset:      page.Offset,
-		Items:       utils.MapWithCtx(ctx, seasons, model.SeasonFrom),
-		NextCursor:  page.NextCursor.Encode(),
-		HasNext:     page.HasNext,
-		HasPrevious: page.HasPrevious,
-		Cursor:      page.Cursor.Encode(),
-	}, nil
+	return newPagination[model.SeasonPagination](page, utils.MapWithCtx(ctx, seasons, model.SeasonFrom)), nil
 }
 
 // DefaultEpisode is the resolver for the defaultEpisode field.

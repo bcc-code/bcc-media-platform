@@ -30,16 +30,7 @@ func (r *fAQResolver) Categories(ctx context.Context, obj *model.Faq, first *int
 		return nil, err
 	}
 
-	return &model.FAQCategoryPagination{
-		Offset:      page.Offset,
-		First:       page.First,
-		Total:       page.Total,
-		Cursor:      page.Cursor.Encode(),
-		NextCursor:  page.NextCursor.Encode(),
-		HasNext:     page.HasNext,
-		HasPrevious: page.HasPrevious,
-		Items:       utils.MapWithCtx(ctx, items, model.FAQCategoryFrom),
-	}, nil
+	return newPagination[model.FAQCategoryPagination](page, utils.MapWithCtx(ctx, items, model.FAQCategoryFrom)), nil
 }
 
 // Category is the resolver for the category field.
@@ -80,16 +71,7 @@ func (r *fAQCategoryResolver) Questions(ctx context.Context, obj *model.FAQCateg
 		return nil, err
 	}
 
-	return &model.QuestionPagination{
-		Offset:      page.Offset,
-		First:       page.First,
-		Total:       page.Total,
-		Cursor:      page.Cursor.Encode(),
-		NextCursor:  page.NextCursor.Encode(),
-		HasNext:     page.HasNext,
-		HasPrevious: page.HasPrevious,
-		Items:       utils.MapWithCtx(ctx, items, model.QuestionFrom),
-	}, nil
+	return newPagination[model.QuestionPagination](page, utils.MapWithCtx(ctx, items, model.QuestionFrom)), nil
 }
 
 // Category is the resolver for the category field.

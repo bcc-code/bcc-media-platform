@@ -340,14 +340,5 @@ func sectionCollectionItemResolver(ctx context.Context, r *Resolver, id string, 
 		return nil, err
 	}
 
-	return &model.SectionItemPagination{
-		Total:       pagination.Total,
-		First:       pagination.First,
-		Offset:      pagination.Offset,
-		Items:       pagination.Items,
-		Cursor:      pagination.Cursor.Encode(),
-		NextCursor:  pagination.NextCursor.Encode(),
-		HasNext:     pagination.HasNext,
-		HasPrevious: pagination.HasPrevious,
-	}, nil
+	return newPagination[model.SectionItemPagination](*pagination, pagination.Items), nil
 }

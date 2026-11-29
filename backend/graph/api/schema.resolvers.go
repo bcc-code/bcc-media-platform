@@ -590,16 +590,7 @@ func (r *queryRootResolver) AchievementGroups(ctx context.Context, first *int, o
 		return nil, err
 	}
 
-	return &model.AchievementGroupPagination{
-		Offset:      page.Offset,
-		First:       page.First,
-		Total:       page.Total,
-		Items:       utils.MapWithCtx(ctx, groups, model.AchievementGroupFrom),
-		Cursor:      page.Cursor.Encode(),
-		NextCursor:  page.NextCursor.Encode(),
-		HasNext:     page.HasNext,
-		HasPrevious: page.HasPrevious,
-	}, nil
+	return newPagination[model.AchievementGroupPagination](page, utils.MapWithCtx(ctx, groups, model.AchievementGroupFrom)), nil
 }
 
 // StudyTopic is the resolver for the studyTopic field.

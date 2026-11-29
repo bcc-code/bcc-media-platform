@@ -107,16 +107,7 @@ func (r *seasonResolver) Episodes(ctx context.Context, obj *model.Season, first 
 		return nil, err
 	}
 
-	return &model.EpisodePagination{
-		Total:       page.Total,
-		First:       page.First,
-		Offset:      page.Offset,
-		Items:       utils.MapWithCtx(ctx, episodes, model.EpisodeFrom),
-		Cursor:      page.Cursor.Encode(),
-		NextCursor:  page.NextCursor.Encode(),
-		HasNext:     page.HasNext,
-		HasPrevious: page.HasPrevious,
-	}, nil
+	return newPagination[model.EpisodePagination](page, utils.MapWithCtx(ctx, episodes, model.EpisodeFrom)), nil
 }
 
 // Season returns generated.SeasonResolver implementation.

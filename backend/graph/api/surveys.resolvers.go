@@ -28,16 +28,7 @@ func (r *surveyResolver) Questions(ctx context.Context, obj *model.Survey, first
 		return nil, err
 	}
 
-	return &model.SurveyQuestionPagination{
-		Offset:      page.Offset,
-		First:       page.First,
-		Total:       page.Total,
-		Cursor:      page.Cursor.Encode(),
-		NextCursor:  page.NextCursor.Encode(),
-		HasNext:     page.HasNext,
-		HasPrevious: page.HasPrevious,
-		Items:       utils.MapWithCtx(ctx, questions, model.SurveyQuestionFrom),
-	}, nil
+	return newPagination[model.SurveyQuestionPagination](page, utils.MapWithCtx(ctx, questions, model.SurveyQuestionFrom)), nil
 }
 
 // Survey returns generated.SurveyResolver implementation.

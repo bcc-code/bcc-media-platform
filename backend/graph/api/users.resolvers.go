@@ -60,20 +60,11 @@ func (r *userCollectionResolver) Entries(ctx context.Context, obj *model.UserCol
 		return nil, err
 	}
 
-	return &model.UserCollectionEntryPagination{
-		Offset:      page.Offset,
-		First:       page.First,
-		Total:       page.Total,
-		Cursor:      page.Cursor.Encode(),
-		NextCursor:  page.NextCursor.Encode(),
-		HasNext:     page.HasNext,
-		HasPrevious: page.HasPrevious,
-		Items: lo.Map(entries, func(i *common.UserCollectionEntry, _ int) *model.UserCollectionEntry {
-			return &model.UserCollectionEntry{
-				ID: i.ID.String(),
-			}
-		}),
-	}, nil
+	return newPagination[model.UserCollectionEntryPagination](page, lo.Map(entries, func(i *common.UserCollectionEntry, _ int) *model.UserCollectionEntry {
+		return &model.UserCollectionEntry{
+			ID: i.ID.String(),
+		}
+	})), nil
 }
 
 // Item is the resolver for the item field.

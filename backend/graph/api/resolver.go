@@ -548,4 +548,3 @@ func (r *Resolver) getUserInfo(ctx context.Context, userID string) (auth0.UserIn
 		return info, nil
 	}, cache.WithExpiration(time.Second*2))
 }
-

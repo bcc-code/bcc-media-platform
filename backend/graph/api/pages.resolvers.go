@@ -27,16 +27,7 @@ func (r *contextCollectionResolver) Items(ctx context.Context, obj *model.Contex
 		return nil, err
 	}
 
-	return &model.SectionItemPagination{
-		Total:       pagination.Total,
-		First:       pagination.First,
-		Offset:      pagination.Offset,
-		Items:       pagination.Items,
-		Cursor:      pagination.Cursor.Encode(),
-		NextCursor:  pagination.NextCursor.Encode(),
-		HasNext:     pagination.HasNext,
-		HasPrevious: pagination.HasPrevious,
-	}, nil
+	return newPagination[model.SectionItemPagination](*pagination, pagination.Items), nil
 }
 
 // Image is the resolver for the image field.
@@ -84,16 +75,7 @@ func (r *pageResolver) Sections(ctx context.Context, obj *model.Page, first *int
 		return i != nil
 	})
 
-	return &model.SectionPagination{
-		Offset:      page.Offset,
-		First:       page.First,
-		Total:       page.Total,
-		Items:       utils.MapWithCtx(ctx, sections, r.sectionFrom),
-		Cursor:      page.Cursor.Encode(),
-		NextCursor:  page.NextCursor.Encode(),
-		HasNext:     page.HasNext,
-		HasPrevious: page.HasPrevious,
-	}, nil
+	return newPagination[model.SectionPagination](page, utils.MapWithCtx(ctx, sections, r.sectionFrom)), nil
 }
 
 // ContextCollection returns generated.ContextCollectionResolver implementation.

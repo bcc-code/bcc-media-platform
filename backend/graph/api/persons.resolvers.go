@@ -169,18 +169,9 @@ func (r *personResolver) Contributions(ctx context.Context, obj *model.Person, f
 		}
 	}
 
-	return &model.ContributionsPagination{
-		Offset:      page.Offset,
-		First:       page.First,
-		Total:       page.Total,
-		Cursor:      page.Cursor.Encode(),
-		NextCursor:  page.NextCursor.Encode(),
-		HasNext:     page.HasNext,
-		HasPrevious: page.HasPrevious,
-		Items: lo.Filter(result, func(c *model.Contribution, _ int) bool {
-			return c != nil
-		}),
-	}, nil
+	return newPagination[model.ContributionsPagination](page, lo.Filter(result, func(c *model.Contribution, _ int) bool {
+		return c != nil
+	})), nil
 }
 
 // ContentType returns generated.ContentTypeResolver implementation.
