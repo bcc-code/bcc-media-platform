@@ -3,12 +3,16 @@ package push
 import (
 	"context"
 	"os"
+	"slices"
+	"sync"
+	"time"
 
 	firebase "firebase.google.com/go/v4"
 	"firebase.google.com/go/v4/messaging"
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/log"
 	"github.com/bcc-code/bcc-media-platform/backend/sqlc"
+	"golang.org/x/sync/errgroup"
 )
 
 // Service is the struct containing the firebase app and methods for interacting with messaging
@@ -39,82 +43,102 @@ func NewService(ctx context.Context, firebaseProjectID string, queries *sqlc.Que
 	return service, nil
 }
 
-type failedToken struct {
-	Error error
-	Token string
+const (
+	// FCM's SendEach limit. The SDK already sends the messages of one batch concurrently.
+	batchSize = 500
+	// Batches in flight at once.
+	parallelBatches = 4
+)
+
+type pushResult struct {
+	Total        int
+	Succeeded    int
+	Failed       int
+	Unregistered int
+	// Failure counts by reason; sampleErrors keeps the first error of each.
+	Reasons       map[string]int
+	sampleErrors  map[string]error
+	invalidTokens []string
 }
 
-func (s *Service) batchSendMessages(ctx context.Context, r []*messaging.Message) ([]failedToken, error) {
+func failureReason(err error) string {
+	switch {
+	case messaging.IsInvalidArgument(err):
+		return "invalid_argument"
+	case messaging.IsSenderIDMismatch(err):
+		return "sender_id_mismatch"
+	case messaging.IsQuotaExceeded(err):
+		return "quota_exceeded"
+	case messaging.IsThirdPartyAuthError(err):
+		return "third_party_auth"
+	case messaging.IsUnavailable(err):
+		return "unavailable"
+	case messaging.IsInternal(err):
+		return "internal"
+	default:
+		return "other"
+	}
+}
+
+func (r *pushResult) fail(reason string, count int, err error) {
+	r.Failed += count
+	r.Reasons[reason] += count
+	if _, ok := r.sampleErrors[reason]; !ok {
+		r.sampleErrors[reason] = err
+	}
+}
+
+func (s *Service) pushMessages(ctx context.Context, messages []*messaging.Message) (pushResult, error) {
+	res := pushResult{
+		Total:        len(messages),
+		Reasons:      map[string]int{},
+		sampleErrors: map[string]error{},
+	}
+	if len(messages) == 0 {
+		return res, nil
+	}
+
 	client, err := s.app.Messaging(ctx)
 	if err != nil {
-		return nil, err
+		return res, err
 	}
-	sendF := client.SendEach
+	send := client.SendEach
 	if s.dryRun {
-		sendF = client.SendEachDryRun
+		send = client.SendEachDryRun
 	}
 
-	res, err := sendF(ctx, r)
-	if err != nil {
-		return nil, err
-	}
-
-	var failedTokens []failedToken
-	for index, sr := range res.Responses {
-		if sr.Error != nil {
-			failedTokens = append(failedTokens, failedToken{
-				Error: sr.Error,
-				Token: r[index].Token,
-			})
-		}
-	}
-
-	return failedTokens, nil
-}
-
-func (s *Service) pushMessages(ctx context.Context, messages []*messaging.Message) error {
-
-	const maxConcurrent = 450
-
-	var ranges [][]*messaging.Message
-
-	for i := 0; i < len(messages); i += maxConcurrent {
-		var r int
-		if i+maxConcurrent > len(messages) {
-			r = len(messages)
-		} else {
-			r = i + maxConcurrent
-		}
-		if r == 0 {
-			break
-		}
-		ranges = append(ranges, messages[i:r])
-	}
-
-	var unregisterTokens []string
-
-	for _, r := range ranges {
-		failedTokens, err := s.batchSendMessages(ctx, r)
-		if err != nil {
-			log.L.Error().Err(err).Int("batch_size", len(r)).Msg("Push batch send failed")
-		}
-		for _, t := range failedTokens {
-			if messaging.IsUnregistered(t.Error) {
-				unregisterTokens = append(unregisterTokens, t.Token)
-			} else {
-				log.L.Warn().Err(t.Error).Str("token", t.Token).Msg("Push delivery failed for token")
+	var mu sync.Mutex
+	var g errgroup.Group
+	g.SetLimit(parallelBatches)
+	for batch := range slices.Chunk(messages, batchSize) {
+		g.Go(func() error {
+			br, err := send(ctx, batch)
+			mu.Lock()
+			defer mu.Unlock()
+			if err != nil {
+				res.fail("batch_error", len(batch), err)
+				return nil
 			}
-		}
+			res.Succeeded += br.SuccessCount
+			for i, r := range br.Responses {
+				switch {
+				case r.Error == nil:
+				case messaging.IsUnregistered(r.Error):
+					res.Unregistered++
+					res.invalidTokens = append(res.invalidTokens, batch[i].Token)
+				default:
+					res.fail(failureReason(r.Error), 1, r.Error)
+				}
+			}
+			return nil
+		})
 	}
+	_ = g.Wait()
 
-	if len(unregisterTokens) > 0 {
-		return s.queries.DeleteDevices(ctx, unregisterTokens)
+	if len(res.invalidTokens) > 0 {
+		return res, s.queries.DeleteDevices(ctx, res.invalidTokens)
 	}
-	return nil
-}
-
-func (s *Service) pushMessage(ctx context.Context, message *messaging.Message) error {
-	return s.pushMessages(ctx, []*messaging.Message{message})
+	return res, nil
 }
 
 // SendNotificationToDevices sends a push notification to the specified tokens
@@ -154,7 +178,23 @@ func (s *Service) SendNotificationToDevices(ctx context.Context, devices []commo
 		})
 	}
 
-	return s.pushMessages(ctx, messages)
+	started := time.Now()
+	res, err := s.pushMessages(ctx, messages)
+
+	logger := log.L.With().Str("notification", notification.ID.String()).Logger()
+	for reason, sample := range res.sampleErrors {
+		logger.Warn().Err(sample).Str("reason", reason).Int("count", res.Reasons[reason]).Msg("Push delivery failures")
+	}
+	logger.Info().
+		Int("total", res.Total).
+		Int("succeeded", res.Succeeded).
+		Int("failed", res.Failed).
+		Int("unregistered", res.Unregistered).
+		Interface("failure_reasons", res.Reasons).
+		Dur("duration", time.Since(started)).
+		Bool("dry_run", s.dryRun).
+		Msg("Push notification sent")
+	return err
 }
 
 // PushNotificationToEveryone pushes a notification to every registered device
