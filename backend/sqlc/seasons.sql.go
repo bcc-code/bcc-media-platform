@@ -73,41 +73,6 @@ func (q *Queries) getPermissionsForSeasons(ctx context.Context, dollar_1 []int32
 	return items, nil
 }
 
-const getSeasonIDsForShows = `-- name: getSeasonIDsForShows :many
-SELECT s.id, s.show_id
-FROM seasons s
-WHERE s.show_id = ANY ($1::int[])
-ORDER BY s.season_number
-`
-
-type getSeasonIDsForShowsRow struct {
-	ID     int32 `db:"id" json:"id"`
-	ShowID int32 `db:"show_id" json:"showId"`
-}
-
-func (q *Queries) getSeasonIDsForShows(ctx context.Context, dollar_1 []int32) ([]getSeasonIDsForShowsRow, error) {
-	rows, err := q.db.QueryContext(ctx, getSeasonIDsForShows, pq.Array(dollar_1))
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []getSeasonIDsForShowsRow
-	for rows.Next() {
-		var i getSeasonIDsForShowsRow
-		if err := rows.Scan(&i.ID, &i.ShowID); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const getSeasonIDsForShowsWithRoles = `-- name: getSeasonIDsForShowsWithRoles :many
 SELECT se.id,
        se.show_id

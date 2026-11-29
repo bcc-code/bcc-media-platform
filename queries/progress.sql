@@ -65,12 +65,6 @@ WHERE p.profile_id = @profile_id
   AND p.show_id = ANY (@show_ids::int[])
 ORDER BY p.show_id, p.updated_at DESC;
 
--- name: GetProgressedMediaIDs :many
-SELECT p.item_id
-FROM "users"."media_progress" p
-WHERE p.profile_id = @profile_id::uuid
-  AND p.item_id = ANY (@item_ids::uuid[]);
-
 -- name: RemoveProgressForMediaIDs :exec
 UPDATE users.media_progress p
 SET progress = 0.0

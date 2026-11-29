@@ -27,13 +27,3 @@ func (q *Queries) GetTags(ctx context.Context, ids []int) ([]common.Tag, error) 
 	return mapToTags(items), nil
 }
 
-// ListTags returns a list of tags
-func (q *Queries) ListTags(ctx context.Context) ([]common.Tag, error) {
-	items, err := q.listTags(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return mapToTags(lo.Map(items, func(s listTagsRow, _ int) getTagsRow {
-		return getTagsRow(s)
-	})), nil
-}

@@ -18,7 +18,6 @@ FROM assets a
          JOIN assetfiles f ON a.id = f.asset_id
 WHERE a.id = ANY ($1::int[]);
 
-
 -- name: getStreamsForEpisodes :many
 SELECT
     e.id AS episodes_id,
@@ -126,13 +125,6 @@ VALUES (@duration, @encoding_version, @legacy_id, @main_storage_path, @mediabank
         NOW())
 RETURNING id;
 
--- name: NewestPreviousAssetByMediabankenID :one
-SELECT *
-FROM assets
-WHERE mediabanken_id = @mediabanken_id::varchar
-ORDER BY date_created DESC
-LIMIT 1;
-
 -- name: UpdateAssetStatus :exec
 UPDATE assets
 SET status = @status::varchar
@@ -161,7 +153,6 @@ RETURNING id;
 INSERT INTO assetstreams_audio_languages (assetstreams_id, languages_code)
 VALUES (@assetstreams_id, @languages_code)
 RETURNING id;
-
 
 -- name: InsertAssetStreamSubtitleLanguage :one
 INSERT INTO assetstreams_subtitle_languages (assetstreams_id, languages_code)

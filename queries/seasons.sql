@@ -71,12 +71,6 @@ FROM seasons s
          LEFT JOIN directus_files fs ON fs.id = COALESCE(s.image_file_id, sh.image_file_id)
 WHERE s.id = ANY ($1::int[]);
 
--- name: getSeasonIDsForShows :many
-SELECT s.id, s.show_id
-FROM seasons s
-WHERE s.show_id = ANY ($1::int[])
-ORDER BY s.season_number;
-
 -- name: getSeasonIDsForShowsWithRoles :many
 SELECT se.id,
        se.show_id

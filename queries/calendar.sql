@@ -154,7 +154,6 @@ FROM calendarentries e
          LEFT JOIN shows sh ON sh.id = e.show_id
 WHERE e.id = ANY ($1::int[]);
 
-
 -- name: GetCalendarEntriesTranslatable :many
 SELECT e.id, COALESCE(et.title, '')::varchar AS title, description
 FROM calendarentries_translations et

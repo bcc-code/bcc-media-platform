@@ -45,19 +45,6 @@ func (q *Queries) GetRoles(ctx context.Context) ([]GetRolesRow, error) {
 	return items, nil
 }
 
-const getRolesByEmail = `-- name: GetRolesByEmail :one
-SELECT array_agg(code)::text[] as groups
-FROM usergroups
-WHERE $1::text = ANY (string_to_array(emails, E'\n'))
-`
-
-func (q *Queries) GetRolesByEmail(ctx context.Context, dollar_1 string) ([]string, error) {
-	row := q.db.QueryRowContext(ctx, getRolesByEmail, dollar_1)
-	var groups []string
-	err := row.Scan(pq.Array(&groups))
-	return groups, err
-}
-
 const getRolesWithCode = `-- name: GetRolesWithCode :many
 SELECT code, explicitly_available, string_to_array(emails, E'\n')::text[] as emails
 FROM usergroups
