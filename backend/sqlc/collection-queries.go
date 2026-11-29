@@ -83,30 +83,6 @@ func (q *Queries) GetItemsForCollections(ctx context.Context, ids []int) ([]comm
 	return mapToCollectionItems(colEnts), nil
 }
 
-// GetItemsForCollectionsWithRoles returns []common.CollectionItem for specified collections
-func (rq *RoleQueries) GetItemsForCollectionsWithRoles(ctx context.Context, ids []int) ([]common.CollectionItem, error) {
-	items, err := rq.queries.getCollectionEntriesForCollectionsWithRoles(ctx, getCollectionEntriesForCollectionsWithRolesParams{
-		Ids:   intToInt32(ids),
-		Roles: rq.roles,
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	colEnts := make([]CollectionsEntry, len(items))
-	for _, i := range items {
-		colEnts = append(colEnts, CollectionsEntry{
-			ID:            i.ID,
-			Sort:          i.Sort,
-			CollectionsID: i.CollectionsID,
-			Item:          i.Item,
-			Collection:    i.Collection,
-		})
-	}
-
-	return mapToCollectionItems(colEnts), nil
-}
-
 // GetCollectionIDsForCodes returns ids for the requested codes
 func (q *Queries) GetCollectionIDsForCodes(ctx context.Context, codes []string) ([]common.Mapping[string, int], error) {
 	rows, err := q.getCollectionIDsForCodes(ctx, codes)

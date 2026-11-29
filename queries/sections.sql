@@ -37,16 +37,6 @@ WHERE s.id = ANY ($1::int[])
   AND s.status = 'published'
   AND p.status = 'published';
 
--- name: getSectionIDsForPages :many
-SELECT s.id::int AS id,
-       p.id::int AS page_id
-FROM sections s
-         JOIN pages p ON s.page_id = p.id
-WHERE p.id = ANY ($1::int[])
-  AND s.status = 'published'
-  AND p.status = 'published'
-ORDER BY s.sort;
-
 -- name: getSectionIDsForPagesWithRoles :many
 WITH roles AS (SELECT s.id,
                       COALESCE((SELECT array_agg(DISTINCT seu.usergroups_code) AS code

@@ -114,42 +114,6 @@ func (q *Queries) getEpisodeIDsForLegacyProgramIDs(ctx context.Context, dollar_1
 	return items, nil
 }
 
-const getEpisodeIDsForSeasons = `-- name: getEpisodeIDsForSeasons :many
-SELECT e.id,
-       e.season_id
-FROM episodes e
-WHERE e.season_id = ANY ($1::int[])
-ORDER BY e.episode_number
-`
-
-type getEpisodeIDsForSeasonsRow struct {
-	ID       int32       `db:"id" json:"id"`
-	SeasonID null_v4.Int `db:"season_id" json:"seasonId"`
-}
-
-func (q *Queries) getEpisodeIDsForSeasons(ctx context.Context, dollar_1 []int32) ([]getEpisodeIDsForSeasonsRow, error) {
-	rows, err := q.db.QueryContext(ctx, getEpisodeIDsForSeasons, pq.Array(dollar_1))
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []getEpisodeIDsForSeasonsRow
-	for rows.Next() {
-		var i getEpisodeIDsForSeasonsRow
-		if err := rows.Scan(&i.ID, &i.SeasonID); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const getEpisodeIDsForSeasonsWithRoles = `-- name: getEpisodeIDsForSeasonsWithRoles :many
 SELECT e.id,
        e.season_id

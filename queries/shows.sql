@@ -32,7 +32,6 @@ FROM shows sh
          LEFT JOIN images ON sh.id = images.show_id
          LEFT JOIN directus_files fs ON fs.id = sh.image_file_id;
 
-
 -- name: getShows :many
 WITH ts AS (SELECT shows_id,
                    json_object_agg(languages_code, title)       AS title,

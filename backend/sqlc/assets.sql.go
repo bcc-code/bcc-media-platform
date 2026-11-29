@@ -285,37 +285,6 @@ func (q *Queries) ListAssets(ctx context.Context) ([]Asset, error) {
 	return items, nil
 }
 
-const newestPreviousAssetByMediabankenID = `-- name: NewestPreviousAssetByMediabankenID :one
-SELECT date_created, date_updated, duration, encoding_version, id, legacy_id, main_storage_path, mediabanken_id, name, status, user_created, user_updated, aws_arn, source, primary_media_type
-FROM assets
-WHERE mediabanken_id = $1::varchar
-ORDER BY date_created DESC
-LIMIT 1
-`
-
-func (q *Queries) NewestPreviousAssetByMediabankenID(ctx context.Context, mediabankenID string) (Asset, error) {
-	row := q.db.QueryRowContext(ctx, newestPreviousAssetByMediabankenID, mediabankenID)
-	var i Asset
-	err := row.Scan(
-		&i.DateCreated,
-		&i.DateUpdated,
-		&i.Duration,
-		&i.EncodingVersion,
-		&i.ID,
-		&i.LegacyID,
-		&i.MainStoragePath,
-		&i.MediabankenID,
-		&i.Name,
-		&i.Status,
-		&i.UserCreated,
-		&i.UserUpdated,
-		&i.AwsArn,
-		&i.Source,
-		&i.PrimaryMediaType,
-	)
-	return i, err
-}
-
 const updateAssetArn = `-- name: UpdateAssetArn :exec
 UPDATE assets
 SET aws_arn = $1

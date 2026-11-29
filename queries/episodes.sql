@@ -94,13 +94,6 @@ FROM episodes e
 WHERE e.id = ANY ($1::int[])
 ORDER BY e.episode_number;
 
--- name: getEpisodeIDsForSeasons :many
-SELECT e.id,
-       e.season_id
-FROM episodes e
-WHERE e.season_id = ANY ($1::int[])
-ORDER BY e.episode_number;
-
 -- name: getEpisodeIDsForSeasonsWithRoles :many
 SELECT e.id,
        e.season_id

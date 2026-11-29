@@ -126,45 +126,6 @@ func (q *Queries) getPermissionsForSections(ctx context.Context, ids []int32) ([
 	return items, nil
 }
 
-const getSectionIDsForPages = `-- name: getSectionIDsForPages :many
-SELECT s.id::int AS id,
-       p.id::int AS page_id
-FROM sections s
-         JOIN pages p ON s.page_id = p.id
-WHERE p.id = ANY ($1::int[])
-  AND s.status = 'published'
-  AND p.status = 'published'
-ORDER BY s.sort
-`
-
-type getSectionIDsForPagesRow struct {
-	ID     int32 `db:"id" json:"id"`
-	PageID int32 `db:"page_id" json:"pageId"`
-}
-
-func (q *Queries) getSectionIDsForPages(ctx context.Context, dollar_1 []int32) ([]getSectionIDsForPagesRow, error) {
-	rows, err := q.db.QueryContext(ctx, getSectionIDsForPages, pq.Array(dollar_1))
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []getSectionIDsForPagesRow
-	for rows.Next() {
-		var i getSectionIDsForPagesRow
-		if err := rows.Scan(&i.ID, &i.PageID); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const getSectionIDsForPagesWithRoles = `-- name: getSectionIDsForPagesWithRoles :many
 WITH roles AS (SELECT s.id,
                       COALESCE((SELECT array_agg(DISTINCT seu.usergroups_code) AS code

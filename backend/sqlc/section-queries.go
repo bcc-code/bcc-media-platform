@@ -79,17 +79,6 @@ func (q *Queries) GetSections(ctx context.Context, ids []int) ([]common.Section,
 	return mapToSections(sections), nil
 }
 
-// GetSectionIDsForPages returns a list of episodes specified by seasons
-func (q *Queries) GetSectionIDsForPages(ctx context.Context, ids []int) ([]common.Mapping[int, int], error) {
-	rows, err := q.getSectionIDsForPages(ctx, intToInt32(ids))
-	if err != nil {
-		return nil, err
-	}
-	return lo.Map(rows, func(i getSectionIDsForPagesRow, _ int) common.Mapping[int, int] {
-		return common.Mapping[int, int]{Key: int(i.PageID), Value: int(i.ID)}
-	}), nil
-}
-
 // GetSectionIDsForPagesWithRoles returns a list of episodes specified by seasons
 func (rq *RoleQueries) GetSectionIDsForPagesWithRoles(ctx context.Context, ids []int) ([]common.Mapping[int, int], error) {
 	rows, err := rq.queries.getSectionIDsForPagesWithRoles(ctx, getSectionIDsForPagesWithRolesParams{

@@ -35,29 +35,3 @@ func (q *Queries) GetPlaylists(ctx context.Context, ids []uuid.UUID) ([]common.P
 	}), nil
 }
 
-// ListPlaylists returns playlists from the database
-func (q *Queries) ListPlaylists(ctx context.Context) ([]common.Playlist, error) {
-	rows, err := q.listPlaylists(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return lo.Map(rows, func(i listPlaylistsRow, _ int) common.Playlist {
-		title := localeString(i.Title)
-		description := localeString(i.Description)
-
-		if i.OriginalTitle != "" {
-			title["no"] = null.StringFrom(i.OriginalTitle)
-		}
-		if i.OriginalDescription.Valid {
-			description["no"] = i.OriginalDescription
-		}
-
-		return common.Playlist{
-			ID:           i.ID,
-			CollectionID: i.CollectionID,
-			Title:        title,
-			Description:  description,
-			Images:       q.getImages(i.Images),
-		}
-	}), nil
-}

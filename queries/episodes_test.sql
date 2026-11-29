@@ -25,7 +25,6 @@ VALUES (@asset_id,
        )
 RETURNING *;
 
-
 -- name: AddMediaItem :one
 
 INSERT INTO mediaitems (id, user_created, date_created, user_updated, date_updated, label, title, description, asset_id,

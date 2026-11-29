@@ -8,7 +8,6 @@ INSERT INTO public.ageratings (code, date_created, date_updated, sort, title) VA
 ('18', '2022-07-07 13:58:00.834717 +00:00', '2022-07-07 13:58:00.837843 +00:00', 5, null),
 ('U', '2022-11-28 11:24:36.003000 +00:00', '2022-11-28 11:24:36.003000 +00:00', null, 'Unrated');
 
-
 -- name: InsertDefaultUser :exec
 
 INSERT INTO public.directus_users (id, first_name, last_name, email, password, location, title, description, tags, avatar, language, tfa_secret, status, role, token, last_access, last_page, provider, external_identifier, auth_data, email_notifications, appearance, theme_dark, theme_light, theme_light_overrides, theme_dark_overrides) VALUES ('99999999-9999-4999-9999-999999999999', 'Admin', 'User', 'admin@example.com', 'DUMMY PASS', null, null, null, null, null, null, null, 'active', 'aeeb3066-3a3d-48d2-b922-8ea359d1fc16', null, '2022-08-24 11:37:50.116000 +00:00', '/settings/roles/aeeb3066-3a3d-48d2-b922-8ea359d1fc16', 'default', null, null, true, null, null, null, null, null);
