@@ -2,12 +2,13 @@ type: http_request
 model: http_request
 id: rq_episodeSongs
 createdAt: 2026-05-19T08:00:00
-updatedAt: 2026-05-19T09:07:41.219003
+updatedAt: 2026-11-27T11:04:13.112065
 workspaceId: wk_hGg2sqajat
 folderId: fl_loaderRefactor
 authentication: {}
-authenticationType: null
+authenticationType: none
 body:
+  operationName: EpisodeWithSongs
   query: |-
     # Exercises:
     #   SongIDsForMediaItemLoader (NewListLoader, returns []*Mapping[uuid.UUID,uuid.UUID])
@@ -17,6 +18,10 @@ body:
       episode(id: $id) {
         id
         title
+        streams{
+          downloadable
+          url
+        }
         contributors {
           person { id name }
           contributionTypes
@@ -35,7 +40,7 @@ body:
     }
   variables: |-
     {
-      "id": "3034"
+      "id": "3141"
     }
 bodyType: graphql
 description: Episode -> songs + contributors. Hits the migrated song-on-mediaitem loader chain.
@@ -44,8 +49,34 @@ headers:
   name: Content-Type
   value: application/json
   id: h_ct_episodeSongs
+- enabled: true
+  name: X-Application
+  value: ssf-bible-study
+  id: J2c2WPEaeJ
+- enabled: true
+  name: ''
+  value: ''
+  id: n5J6N2dJ9Q
 method: POST
 name: Episode -> songs + contributors
 sortPriority: -1779175510000.0
 url: ${[ BASE_URL ]}/query
 urlParameters: []
+settingSendCookies:
+  enabled: false
+  value: true
+settingStoreCookies:
+  enabled: false
+  value: true
+settingValidateCertificates:
+  enabled: false
+  value: true
+settingFollowRedirects:
+  enabled: false
+  value: true
+settingRequestTimeout:
+  enabled: false
+  value: 0
+settingHttpVersion:
+  enabled: false
+  value: auto

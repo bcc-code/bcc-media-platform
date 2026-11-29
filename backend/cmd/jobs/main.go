@@ -113,7 +113,6 @@ func main() {
 		scheduler:         sr,
 		push:              pushService,
 		queries:           queries,
-		remoteCache:       remotecache.New(rdb, redislock.New(rdb)),
 		members:           membersClient,
 		notificationUtils: notificationUtils,
 	}

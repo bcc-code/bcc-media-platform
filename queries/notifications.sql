@@ -35,10 +35,10 @@ FROM notifications n
          LEFT JOIN applicationgroups ag ON ag.id = n.applicationgroup_id
 WHERE n.id = ANY ($1::uuid[]);
 
--- name: NotificationMarkSendStarted :exec
+-- name: NotificationMarkSendStarted :execrows
 UPDATE notifications n
 SET send_started = NOW()
-WHERE id = $1;
+WHERE id = $1 AND send_started IS NULL;
 
 -- name: NotificationMarkSendCompleted :exec
 UPDATE notifications n

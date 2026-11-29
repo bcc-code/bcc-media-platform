@@ -2,7 +2,7 @@ type: http_request
 model: http_request
 id: rq_adminSearchApiKey
 createdAt: 2026-10-19T00:00:00
-updatedAt: 2026-10-19T13:43:41.020785
+updatedAt: 2026-11-27T11:05:59.922620
 workspaceId: wk_hGg2sqajat
 folderId: fl_adminApiKey
 authentication:
@@ -18,7 +18,7 @@ body:
         query(query: $query, filter: $filter, first: $first, offset: $offset) {
           total
           # Set when the key's grant forces a usergroup.
-          group
+          groups
           hits {
             id
             type
@@ -56,7 +56,7 @@ body:
     }
   variables: |-
     {
-      "query": "bibel",
+      "query": "FaithWay",
       "first": 10,
       "offset": 0
     }
