@@ -16,9 +16,9 @@ require (
 	github.com/XSAM/otelsql v0.26.0
 	github.com/ansel1/merry/v2 v2.2.1
 	github.com/auth0/go-jwt-middleware/v2 v2.1.0
-	github.com/aws/aws-sdk-go v1.53.11
 	github.com/aws/aws-sdk-go-v2 v1.21.2
 	github.com/aws/aws-sdk-go-v2/config v1.19.0
+	github.com/aws/aws-sdk-go-v2/feature/cloudfront/sign v1.4.0
 	github.com/aws/aws-sdk-go-v2/service/mediapackagevod v1.24.2
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.40.2
 	github.com/bcc-code/bmm-sdk-golang v0.1.7
