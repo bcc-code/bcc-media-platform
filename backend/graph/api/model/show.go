@@ -6,13 +6,11 @@ import (
 
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/user"
-	"github.com/bcc-code/bcc-media-platform/backend/utils"
 )
 
 // ShowFrom coverts a common.Show into an GQL episode type
 func ShowFrom(ctx context.Context, s *common.Show) *Show {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	var legacyID *string
 	if s.LegacyID.Valid {
@@ -50,8 +48,7 @@ func ShowFrom(ctx context.Context, s *common.Show) *Show {
 
 // ShowSectionItemFrom returns a SectionItem from a sql row
 func ShowSectionItemFrom(ctx context.Context, s *common.Show, sort int, sectionStyle string) *SectionItem {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	show := ShowFrom(ctx, s)
 

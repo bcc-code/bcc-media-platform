@@ -5,13 +5,11 @@ import (
 
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/user"
-	"github.com/bcc-code/bcc-media-platform/backend/utils"
 )
 
 // LessonFrom returns a lesson from studies.Lesson
 func LessonFrom(ctx context.Context, lesson *common.Lesson) *Lesson {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	id := lesson.ID.String()
 	title := lesson.Title.Get(languages)

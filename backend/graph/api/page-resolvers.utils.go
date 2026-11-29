@@ -22,8 +22,7 @@ func getPageForCollection(ctx context.Context, r *queryRootResolver, collectionI
 		return nil, nil
 	}
 
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	return &model.Page{
 		Code:        fmt.Sprintf("c-%d", collection.ID),
@@ -63,7 +62,7 @@ func getSectionItemsForCollectionPage(ctx context.Context, r *Resolver, collecti
 	pagination := utils.Paginate[collection.Entry, *cursors.RandomizedCursor](entries, first, offset, nil, randomizedCursor)
 
 	preloadEntryLoaders(ctx, ls, pagination.Items)
-	preloadFilteredEntryLoaders(ctx, r.FilteredLoaders(ctx), pagination.Items)
+	preloadFilteredEntryLoaders(ctx, r.GetFilteredLoaders(ctx), pagination.Items)
 
 	items, err := mapCollectionEntriesToSectionItems(ctx, ls, pagination.Items, common.ImageStyleDefault, col.NumberInTitles)
 	if err != nil {

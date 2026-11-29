@@ -384,8 +384,7 @@ func (r *episodeResolver) Context(ctx context.Context, obj *model.Episode) (mode
 		if err != nil {
 			return nil, err
 		}
-		ginCtx, _ := utils.GinCtx(ctx)
-		languages := user.GetLanguagesFromCtx(ginCtx)
+		languages := user.LanguagesFrom(ctx)
 
 		strID := strconv.Itoa(collectionId)
 		return &model.ContextCollection{

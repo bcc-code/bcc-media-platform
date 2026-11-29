@@ -6,13 +6,11 @@ import (
 
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/user"
-	"github.com/bcc-code/bcc-media-platform/backend/utils"
 )
 
 // SeasonFrom coverts a common.Season into an GQL episode type
 func SeasonFrom(ctx context.Context, s *common.Season) *Season {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 	show := Show{
 		ID: strconv.Itoa(s.ShowID),
 	}
@@ -55,8 +53,7 @@ func SeasonFrom(ctx context.Context, s *common.Season) *Season {
 
 // SeasonSectionItemFrom returns a SeasonItem from a common.Season
 func SeasonSectionItemFrom(ctx context.Context, s *common.Season, sort int, sectionStyle string) *SectionItem {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	season := SeasonFrom(ctx, s)
 

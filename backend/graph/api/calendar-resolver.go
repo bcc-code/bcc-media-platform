@@ -159,8 +159,7 @@ func (r *Resolver) entryImageURL(ctx context.Context, entry *common.CalendarEntr
 	if entry != nil && entry.Type.ValueOrZero() == "episode" && entry.ItemID.Valid {
 		ep, err := r.Loaders.EpisodeLoader.Get(ctx, int(entry.ItemID.Int64))
 		if err == nil && ep != nil {
-			ginCtx, _ := utils.GinCtx(ctx)
-			languages := user.GetLanguagesFromCtx(ginCtx)
+			languages := user.LanguagesFrom(ctx)
 			if img := ep.Images.GetDefault(languages, common.ImageStyleDefault); img != nil {
 				url = *img
 			}

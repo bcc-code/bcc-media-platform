@@ -6,13 +6,11 @@ import (
 
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/user"
-	"github.com/bcc-code/bcc-media-platform/backend/utils"
 )
 
 // TaskFrom returns a task from studies.Task
 func TaskFrom(ctx context.Context, task *common.Task) Task {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	id := task.ID.String()
 	title := task.Title.Get(languages)

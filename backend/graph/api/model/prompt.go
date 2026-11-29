@@ -6,12 +6,10 @@ import (
 
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/user"
-	"github.com/bcc-code/bcc-media-platform/backend/utils"
 )
 
 func PromptFrom(ctx context.Context, i *common.Prompt) Prompt {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	title := i.Title.Get(languages)
 	//secondaryTitle := i.SecondaryTitle.GetValueOrNil(languages)

@@ -4,13 +4,11 @@ import (
 	"context"
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/user"
-	"github.com/bcc-code/bcc-media-platform/backend/utils"
 )
 
 // FAQCategoryFrom returns a gql category from category
 func FAQCategoryFrom(ctx context.Context, i *common.FAQCategory) *FAQCategory {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	return &FAQCategory{
 		ID:    i.ID.String(),
@@ -20,8 +18,7 @@ func FAQCategoryFrom(ctx context.Context, i *common.FAQCategory) *FAQCategory {
 
 // QuestionFrom returns a gql question from question
 func QuestionFrom(ctx context.Context, i *common.Question) *Question {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	return &Question{
 		ID: i.ID.String(),

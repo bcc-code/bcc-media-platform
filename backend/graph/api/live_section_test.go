@@ -74,7 +74,7 @@ func TestLiveSection(t *testing.T) {
 		cases++
 		roles := []string{"bcc-members", fmt.Sprintf("%s/%d", t.Name(), cases)}
 		memorycache.Delete("live_section:current")
-		requestCache.Delete("global_config")
+		memorycache.Delete(timestampCacheKey("global_config"))
 
 		r := &Resolver{
 			Queries: q,

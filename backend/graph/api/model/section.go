@@ -7,13 +7,11 @@ import (
 
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/user"
-	"github.com/bcc-code/bcc-media-platform/backend/utils"
 )
 
 // SectionFrom converts common.Section to Section
 func SectionFrom(ctx context.Context, s *common.Section) Section {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	id := strconv.Itoa(s.ID)
 
@@ -247,8 +245,7 @@ func SectionFrom(ctx context.Context, s *common.Section) Section {
 
 // LinkFrom returns link from common.Link
 func LinkFrom(ctx context.Context, s *common.Link) *Link {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	return &Link{
 		ID:          strconv.Itoa(s.ID),
@@ -261,8 +258,7 @@ func LinkFrom(ctx context.Context, s *common.Link) *Link {
 
 // LinkSectionItemFrom creates a sectionitem from a link
 func LinkSectionItemFrom(ctx context.Context, s *common.Link, sort int, sectionStyle string) *SectionItem {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	img := s.Images.GetDefault(languages, sectionStyle)
 

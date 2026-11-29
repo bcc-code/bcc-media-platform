@@ -33,12 +33,12 @@ type Loader[K comparable, V any] struct {
 
 // Get retrieves a specific entry from the loader
 func (bl *Loader[K, V]) Get(ctx context.Context, key K) (V, error) {
-	return GetByID(ctx, bl.Loader, key)
+	return getByID(ctx, bl.Loader, key)
 }
 
 // GetMany retrieves the specified entries from the loader
 func (bl *Loader[K, V]) GetMany(ctx context.Context, keys []K) ([]V, error) {
-	return GetMany(ctx, bl.Loader, keys)
+	return getMany(ctx, bl.Loader, keys)
 }
 
 // HasKey interface for items with keys
@@ -146,8 +146,8 @@ func assembleBatch[K comparable, T any](keys []K, resMap map[K]T, err error) []*
 	return results
 }
 
-// GetByID returns the object from the loader
-func GetByID[k comparable, t any](ctx context.Context, loader *dataloader.Loader[k, t], id k) (t, error) {
+// getByID returns the object from the loader
+func getByID[k comparable, t any](ctx context.Context, loader *dataloader.Loader[k, t], id k) (t, error) {
 	thunk := loader.Load(ctx, id)
 	result, err := thunk()
 	if err != nil {
@@ -157,8 +157,8 @@ func GetByID[k comparable, t any](ctx context.Context, loader *dataloader.Loader
 	return result, nil
 }
 
-// GetMany retrieves multiple items from specified loader
-func GetMany[k comparable, t any](ctx context.Context, loader *dataloader.Loader[k, t], ids []k) ([]t, error) {
+// getMany retrieves multiple items from specified loader
+func getMany[k comparable, t any](ctx context.Context, loader *dataloader.Loader[k, t], ids []k) ([]t, error) {
 	thunk := loader.LoadMany(ctx, ids)
 	result, errs := thunk()
 	if len(errs) > 0 {
