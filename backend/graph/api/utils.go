@@ -54,7 +54,11 @@ func (r *Resolver) storeMediaProgress(ctx context.Context, mediaID uuid.UUID, wa
 		return nil, err
 	}
 
-	loader := r.GetProfileLoaders(ctx).MediaProgressLoader
+	pl, err := r.GetProfileLoaders(ctx)
+	if err != nil {
+		return nil, err
+	}
+	loader := pl.MediaProgressLoader
 	pr, err := loader.Get(ctx, mediaID)
 	if err != nil {
 		return nil, err

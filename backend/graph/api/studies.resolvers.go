@@ -21,7 +21,11 @@ import (
 
 // Completed is the resolver for the completed field.
 func (r *alternativesTaskResolver) Completed(ctx context.Context, obj *model.AlternativesTask) (bool, error) {
-	id, err := r.GetProfileLoaders(ctx).TaskCompletedLoader.Get(ctx, utils.AsUuid(obj.ID))
+	pl, err := r.GetProfileLoaders(ctx)
+	if err != nil {
+		return false, err
+	}
+	id, err := pl.TaskCompletedLoader.Get(ctx, utils.AsUuid(obj.ID))
 	if err != nil {
 		return false, err
 	}
@@ -37,7 +41,11 @@ func (r *alternativesTaskResolver) Alternatives(ctx context.Context, obj *model.
 	ginCtx, _ := utils.GinCtx(ctx)
 	languages := user.GetLanguagesFromCtx(ginCtx)
 
-	selectedRow, err := r.GetProfileLoaders(ctx).GetSelectedAlternativesLoader.Get(ctx, utils.AsUuid(obj.ID))
+	pl, err := r.GetProfileLoaders(ctx)
+	if err != nil {
+		return nil, err
+	}
+	selectedRow, err := pl.GetSelectedAlternativesLoader.Get(ctx, utils.AsUuid(obj.ID))
 	if err != nil {
 		return nil, err
 	}
@@ -64,7 +72,11 @@ func (r *alternativesTaskResolver) Alternatives(ctx context.Context, obj *model.
 
 // Locked is the resolver for the locked field.
 func (r *alternativesTaskResolver) Locked(ctx context.Context, obj *model.AlternativesTask) (bool, error) {
-	selectedRow, err := r.GetProfileLoaders(ctx).GetSelectedAlternativesLoader.Get(ctx, utils.AsUuid(obj.ID))
+	pl, err := r.GetProfileLoaders(ctx)
+	if err != nil {
+		return false, err
+	}
+	selectedRow, err := pl.GetSelectedAlternativesLoader.Get(ctx, utils.AsUuid(obj.ID))
 	if err != nil || selectedRow == nil {
 		return false, err
 	}
@@ -220,12 +232,16 @@ func (r *lessonResolver) Progress(ctx context.Context, obj *model.Lesson) (*mode
 		return nil, err
 	}
 
-	completed, err := r.GetProfileLoaders(ctx).TaskCompletedLoader.GetMany(ctx, common.MappingValues(ids))
+	pl, err := r.GetProfileLoaders(ctx)
+	if err != nil {
+		return nil, err
+	}
+	completed, err := pl.TaskCompletedLoader.GetMany(ctx, common.MappingValues(ids))
 	if err != nil {
 		return nil, err
 	}
 
-	alternativesProgress, err := r.GetProfileLoaders(ctx).TaskAlternativesAnswersCountLoader.Get(ctx, utils.AsUuid(obj.ID))
+	alternativesProgress, err := pl.TaskAlternativesAnswersCountLoader.Get(ctx, utils.AsUuid(obj.ID))
 	if err != nil {
 		return nil, err
 	}
@@ -324,7 +340,11 @@ func (r *lessonResolver) Next(ctx context.Context, obj *model.Lesson) (*model.Le
 
 // Completed is the resolver for the completed field.
 func (r *linkTaskResolver) Completed(ctx context.Context, obj *model.LinkTask) (bool, error) {
-	id, err := r.GetProfileLoaders(ctx).TaskCompletedLoader.Get(ctx, utils.AsUuid(obj.ID))
+	pl, err := r.GetProfileLoaders(ctx)
+	if err != nil {
+		return false, err
+	}
+	id, err := pl.TaskCompletedLoader.Get(ctx, utils.AsUuid(obj.ID))
 	if err != nil {
 		return false, err
 	}
@@ -357,7 +377,11 @@ func (r *linkTaskResolver) Link(ctx context.Context, obj *model.LinkTask) (*mode
 
 // Completed is the resolver for the completed field.
 func (r *posterTaskResolver) Completed(ctx context.Context, obj *model.PosterTask) (bool, error) {
-	id, err := r.GetProfileLoaders(ctx).TaskCompletedLoader.Get(ctx, utils.AsUuid(obj.ID))
+	pl, err := r.GetProfileLoaders(ctx)
+	if err != nil {
+		return false, err
+	}
+	id, err := pl.TaskCompletedLoader.Get(ctx, utils.AsUuid(obj.ID))
 	if err != nil {
 		return false, err
 	}
@@ -366,7 +390,11 @@ func (r *posterTaskResolver) Completed(ctx context.Context, obj *model.PosterTas
 
 // Completed is the resolver for the completed field.
 func (r *quoteTaskResolver) Completed(ctx context.Context, obj *model.QuoteTask) (bool, error) {
-	id, err := r.GetProfileLoaders(ctx).TaskCompletedLoader.Get(ctx, utils.AsUuid(obj.ID))
+	pl, err := r.GetProfileLoaders(ctx)
+	if err != nil {
+		return false, err
+	}
+	id, err := pl.TaskCompletedLoader.Get(ctx, utils.AsUuid(obj.ID))
 	if err != nil {
 		return false, err
 	}
@@ -388,7 +416,11 @@ func (r *studyTopicResolver) Image(ctx context.Context, obj *model.StudyTopic, s
 // DefaultLesson is the resolver for the defaultLesson field.
 func (r *studyTopicResolver) DefaultLesson(ctx context.Context, obj *model.StudyTopic) (*model.Lesson, error) {
 	uid := utils.AsUuid(obj.ID)
-	lessonID, err := r.GetProfileLoaders(ctx).TopicDefaultLessonLoader.Get(ctx, uid)
+	pl, err := r.GetProfileLoaders(ctx)
+	if err != nil {
+		return nil, err
+	}
+	lessonID, err := pl.TopicDefaultLessonLoader.Get(ctx, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -482,7 +514,11 @@ func (r *studyTopicResolver) Progress(ctx context.Context, obj *model.StudyTopic
 
 // Completed is the resolver for the completed field.
 func (r *textTaskResolver) Completed(ctx context.Context, obj *model.TextTask) (bool, error) {
-	id, err := r.GetProfileLoaders(ctx).TaskCompletedLoader.Get(ctx, utils.AsUuid(obj.ID))
+	pl, err := r.GetProfileLoaders(ctx)
+	if err != nil {
+		return false, err
+	}
+	id, err := pl.TaskCompletedLoader.Get(ctx, utils.AsUuid(obj.ID))
 	if err != nil {
 		return false, err
 	}
@@ -491,7 +527,11 @@ func (r *textTaskResolver) Completed(ctx context.Context, obj *model.TextTask) (
 
 // Completed is the resolver for the completed field.
 func (r *videoTaskResolver) Completed(ctx context.Context, obj *model.VideoTask) (bool, error) {
-	id, err := r.GetProfileLoaders(ctx).TaskCompletedLoader.Get(ctx, utils.AsUuid(obj.ID))
+	pl, err := r.GetProfileLoaders(ctx)
+	if err != nil {
+		return false, err
+	}
+	id, err := pl.TaskCompletedLoader.Get(ctx, utils.AsUuid(obj.ID))
 	if err != nil {
 		return false, err
 	}

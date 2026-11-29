@@ -297,7 +297,11 @@ func (r *Resolver) applyWatchedFilter(ctx context.Context, shortIDs []uuid.UUID,
 	if err != nil {
 		return nil, err
 	}
-	progress, err := r.GetProfileLoaders(ctx).MediaProgressLoader.GetMany(ctx, lo.Values(mappedIDs))
+	pl, err := r.GetProfileLoaders(ctx)
+	if err != nil {
+		return nil, err
+	}
+	progress, err := pl.MediaProgressLoader.GetMany(ctx, lo.Values(mappedIDs))
 	if err != nil {
 		return nil, err
 	}

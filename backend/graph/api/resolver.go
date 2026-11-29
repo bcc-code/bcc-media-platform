@@ -116,8 +116,12 @@ func (r *Resolver) GetPersonalizedLoaders(ctx context.Context) *loaders.Personal
 	return r.PersonalizedLoaders(ctx)
 }
 
-func (r *Resolver) GetProfileLoaders(ctx context.Context) *loaders.ProfileLoaders {
-	return r.ProfileLoaders(ctx)
+// GetProfileLoaders returns ErrProfileNotSet when the request has no profile
+func (r *Resolver) GetProfileLoaders(ctx context.Context) (*loaders.ProfileLoaders, error) {
+	if ls := r.ProfileLoaders(ctx); ls != nil {
+		return ls, nil
+	}
+	return nil, ErrProfileNotSet
 }
 
 func (r *Resolver) GetS3Client() *s3.Client {

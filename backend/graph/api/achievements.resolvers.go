@@ -31,7 +31,11 @@ func (r *achievementResolver) Achieved(ctx context.Context, obj *model.Achieveme
 
 // AchievedAt is the resolver for the achievedAt field.
 func (r *achievementResolver) AchievedAt(ctx context.Context, obj *model.Achievement) (*string, error) {
-	achieved, err := r.GetProfileLoaders(ctx).AchievementAchievedAtLoader.Get(ctx, utils.AsUuid(obj.ID))
+	pl, err := r.GetProfileLoaders(ctx)
+	if err != nil {
+		return nil, err
+	}
+	achieved, err := pl.AchievementAchievedAtLoader.Get(ctx, utils.AsUuid(obj.ID))
 	if err != nil {
 		return nil, err
 	}

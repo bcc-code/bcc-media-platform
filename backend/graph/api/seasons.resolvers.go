@@ -50,7 +50,11 @@ func (r *seasonResolver) DefaultEpisode(ctx context.Context, obj *model.Season) 
 	ls := r.FilteredLoaders(ctx)
 	var eID *int
 	if p, _ := getProfile(ctx); p != nil {
-		m, err := r.GetProfileLoaders(ctx).SeasonDefaultEpisodeLoader.Get(ctx, s.ID)
+		pl, err := r.GetProfileLoaders(ctx)
+		if err != nil {
+			return nil, err
+		}
+		m, err := pl.SeasonDefaultEpisodeLoader.Get(ctx, s.ID)
 		if err != nil {
 			return nil, err
 		}

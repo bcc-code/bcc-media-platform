@@ -62,14 +62,7 @@ func getLoadersForProfile(queries *sqlc.Queries, profile *common.Profile) *loade
 	profileLoaders.Set(profile.ID, ls, loaders.WithOnDelete(func() {
 		log.L.Debug().Msg("Clearing profile loader")
 
-		ls.TaskCompletedLoader.ClearAll()
-		ls.AchievementAchievedAtLoader.ClearAll()
-		ls.ProgressLoader.ClearAll()
-		ls.GetSelectedAlternativesLoader.ClearAll()
-		ls.MediaProgressLoader.ClearAll()
-
-		ls.SeasonDefaultEpisodeLoader.ClearAll()
-		ls.ShowDefaultEpisodeLoader.ClearAll()
+		ls.ClearAll()
 
 		cancel()
 	}))

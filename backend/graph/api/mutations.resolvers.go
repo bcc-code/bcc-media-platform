@@ -106,7 +106,11 @@ func (r *mutationRootResolver) SetEpisodeProgress(ctx context.Context, id string
 	episodeID := utils.AsInt(e.ID)
 	q := r.Queries.ProfileQueries(p.ID)
 	var episodeProgress *common.Progress
-	pl := r.ProfileLoaders(ctx).ProgressLoader
+	pls, err := r.GetProfileLoaders(ctx)
+	if err != nil {
+		return nil, err
+	}
+	pl := pls.ProgressLoader
 	if progress == nil {
 		err = q.ClearProgress(ctx, episodeID)
 	} else {
@@ -376,8 +380,10 @@ func (r *mutationRootResolver) CompleteTask(ctx context.Context, id string, sele
 	r.Loaders.CompletedTasksLoader.Clear(ctx, p.ID)
 	r.Loaders.CompletedAndLockedTasksLoader.Clear(ctx, p.ID)
 	r.Loaders.CompletedLessonsLoader.Clear(ctx, p.ID)
-	r.ProfileLoaders(ctx).TaskCompletedLoader.ClearAll()
-	r.ProfileLoaders(ctx).TaskAlternativesAnswersCountLoader.ClearAll()
+	if pl, _ := r.GetProfileLoaders(ctx); pl != nil {
+		pl.TaskCompletedLoader.ClearAll()
+		pl.TaskAlternativesAnswersCountLoader.ClearAll()
+	}
 
 	return true, nil
 }
@@ -397,8 +403,10 @@ func (r *mutationRootResolver) LockLessonAnswers(ctx context.Context, id string)
 
 	r.Loaders.CompletedAndLockedTasksLoader.Clear(ctx, p.ID)
 	r.Loaders.StudyTaskLoader.ClearAll()
-	r.ProfileLoaders(ctx).TaskCompletedLoader.ClearAll()
-	r.ProfileLoaders(ctx).TaskAlternativesAnswersCountLoader.ClearAll()
+	if pl, _ := r.GetProfileLoaders(ctx); pl != nil {
+		pl.TaskCompletedLoader.ClearAll()
+		pl.TaskAlternativesAnswersCountLoader.ClearAll()
+	}
 
 	return err == nil, err
 }

@@ -49,7 +49,7 @@ func (c *LoaderCache[K, V]) key(key K) string {
 }
 
 func (c *LoaderCache[K, V]) isKey(key string) bool {
-	return strings.HasPrefix(c.cachePrefix, key)
+	return strings.HasPrefix(key, c.cachePrefix+":")
 }
 
 // Get retrieves an entry from the cache

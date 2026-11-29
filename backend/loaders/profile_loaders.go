@@ -20,3 +20,16 @@ type ProfileLoaders struct {
 
 	TopicDefaultLessonLoader *Loader[uuid.UUID, *common.Mapping[uuid.UUID, uuid.UUID]]
 }
+
+// ClearAll clears the cache of every loader in the set
+func (pl *ProfileLoaders) ClearAll() {
+	pl.ProgressLoader.ClearAll()
+	pl.TaskCompletedLoader.ClearAll()
+	pl.TaskAlternativesAnswersCountLoader.ClearAll()
+	pl.AchievementAchievedAtLoader.ClearAll()
+	pl.GetSelectedAlternativesLoader.ClearAll()
+	pl.SeasonDefaultEpisodeLoader.ClearAll()
+	pl.ShowDefaultEpisodeLoader.ClearAll()
+	pl.MediaProgressLoader.ClearAll()
+	pl.TopicDefaultLessonLoader.ClearAll()
+}
