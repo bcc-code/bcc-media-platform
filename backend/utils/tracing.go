@@ -11,6 +11,7 @@ import (
 	mexporter "github.com/GoogleCloudPlatform/opentelemetry-operations-go/exporter/metric"
 	texporter "github.com/GoogleCloudPlatform/opentelemetry-operations-go/exporter/trace"
 	"github.com/uptrace/uptrace-go/uptrace"
+	"go.opentelemetry.io/contrib/detectors/gcp"
 	"go.opentelemetry.io/otel"
 	stdout "go.opentelemetry.io/otel/exporters/stdout/stdouttrace"
 	"go.opentelemetry.io/otel/propagation"
@@ -64,6 +65,9 @@ func buildResource(ctx context.Context, serviceName string) (*resource.Resource,
 		resource.WithProcessRuntimeName(),
 		resource.WithProcessRuntimeVersion(),
 		resource.WithFromEnv(),
+		// Per-instance labels so Cloud Monitoring doesn't reject points from
+		// several instances writing the same time series.
+		resource.WithDetectors(gcp.NewDetector()),
 	)
 }
 
