@@ -184,7 +184,7 @@ func searchResolver(r *queryRootResolver, ctx context.Context, queryString strin
 		searchProvider,
 		searchResult,
 		duration,
-		user.GetLanguagesFromCtx(ginCtx),
+		user.LanguagesFrom(ctx),
 	)
 
 	return &model.SearchResult{

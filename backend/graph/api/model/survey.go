@@ -5,13 +5,11 @@ import (
 
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/user"
-	"github.com/bcc-code/bcc-media-platform/backend/utils"
 )
 
 // SurveyQuestionFrom returns a gql question from a question
 func SurveyQuestionFrom(ctx context.Context, i *common.SurveyQuestion) SurveyQuestion {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	id := i.ID.String()
 	title := i.Title.Get(languages)
@@ -52,8 +50,7 @@ func SurveyQuestionFrom(ctx context.Context, i *common.SurveyQuestion) SurveyQue
 
 // SurveyFrom returns a gql survey from a survey
 func SurveyFrom(ctx context.Context, i *common.Survey) *Survey {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 	return &Survey{
 		ID:          i.ID.String(),
 		Title:       i.Title.Get(languages),

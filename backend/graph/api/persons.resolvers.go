@@ -21,8 +21,7 @@ import (
 
 // Title is the resolver for the title field.
 func (r *contentTypeResolver) Title(ctx context.Context, obj *model.ContentType) (string, error) {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 	phrase, _ := r.Loaders.PhraseLoader.Get(ctx, obj.Code)
 
 	if phrase == nil {
@@ -36,8 +35,7 @@ func (r *contentTypeResolver) Title(ctx context.Context, obj *model.ContentType)
 
 // Title is the resolver for the title field.
 func (r *contributionTypeResolver) Title(ctx context.Context, obj *model.ContributionType) (string, error) {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 	phrase, _ := r.Loaders.PhraseLoader.Get(ctx, obj.Code)
 
 	if phrase == nil {
@@ -63,7 +61,7 @@ func (r *personResolver) Image(ctx context.Context, obj *model.Person, style *mo
 
 // ContributionTypes is the resolver for the contributionTypes field.
 func (r *personResolver) ContributionTypes(ctx context.Context, obj *model.Person) ([]*model.ContributionTypeCount, error) {
-	items, err := r.PersonalizedLoaders(ctx).ContributionsForPersonLoader.Get(ctx, utils.AsUuid(obj.ID))
+	items, err := r.GetPersonalizedLoaders(ctx).ContributionsForPersonLoader.Get(ctx, utils.AsUuid(obj.ID))
 	if err != nil {
 		return nil, err
 	}
@@ -86,7 +84,7 @@ func (r *personResolver) ContributionTypes(ctx context.Context, obj *model.Perso
 
 // ContributionContentTypes is the resolver for the contributionContentTypes field.
 func (r *personResolver) ContributionContentTypes(ctx context.Context, obj *model.Person) ([]*model.ContentTypeCount, error) {
-	items, err := r.PersonalizedLoaders(ctx).ContributionsForPersonLoader.Get(ctx, utils.AsUuid(obj.ID))
+	items, err := r.GetPersonalizedLoaders(ctx).ContributionsForPersonLoader.Get(ctx, utils.AsUuid(obj.ID))
 	if err != nil {
 		return nil, err
 	}
@@ -118,7 +116,7 @@ func (r *personResolver) ContributionContentTypes(ctx context.Context, obj *mode
 
 // Contributions is the resolver for the contributions field.
 func (r *personResolver) Contributions(ctx context.Context, obj *model.Person, first *int, offset *int, cursor *string, types []string, contentTypes []string, shuffle *bool) (*model.ContributionsPagination, error) {
-	items, err := r.PersonalizedLoaders(ctx).ContributionsForPersonLoader.Get(ctx, utils.AsUuid(obj.ID))
+	items, err := r.GetPersonalizedLoaders(ctx).ContributionsForPersonLoader.Get(ctx, utils.AsUuid(obj.ID))
 	if err != nil {
 		return nil, err
 	}

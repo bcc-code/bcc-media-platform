@@ -90,7 +90,7 @@ func (r *Resolver) userCollectionEntryItemInfo(ctx context.Context, entryID stri
 	if err != nil {
 		return nil, false, err
 	}
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	validate := func(accessErr error) (bool, error) {
 		if errors.Is(accessErr, common.ErrItemNotPublished) || errors.Is(accessErr, common.ErrItemNoAccess) {

@@ -1,6 +1,8 @@
 package user
 
 import (
+	"context"
+
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/utils"
 	"github.com/gin-gonic/gin"
@@ -78,4 +80,13 @@ func GetLanguagesFromCtx(ctx *gin.Context) []string {
 	}
 
 	return l.([]string)
+}
+
+// LanguagesFrom returns the request languages from a resolver context
+func LanguagesFrom(ctx context.Context) []string {
+	ginCtx, err := utils.GinCtx(ctx)
+	if err != nil {
+		return []string{}
+	}
+	return GetLanguagesFromCtx(ginCtx)
 }

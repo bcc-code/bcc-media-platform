@@ -38,8 +38,7 @@ func (r *alternativesTaskResolver) Alternatives(ctx context.Context, obj *model.
 	if err != nil {
 		return nil, err
 	}
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	pl, err := r.GetProfileLoaders(ctx)
 	if err != nil {
@@ -106,7 +105,7 @@ func (r *lessonResolver) Image(ctx context.Context, obj *model.Lesson, style *mo
 
 // Tasks is the resolver for the tasks field.
 func (r *lessonResolver) Tasks(ctx context.Context, obj *model.Lesson, first *int, offset *int, cursor *string) (*model.TaskPagination, error) {
-	ids, err := r.FilteredLoaders(ctx).StudyTasksLoader.Get(ctx, utils.AsUuid(obj.ID))
+	ids, err := r.GetFilteredLoaders(ctx).StudyTasksLoader.Get(ctx, utils.AsUuid(obj.ID))
 	if err != nil {
 		return nil, err
 	}
@@ -212,8 +211,7 @@ func (r *lessonResolver) Links(ctx context.Context, obj *model.Lesson, first *in
 		HasNext:     page.HasNext,
 		HasPrevious: page.HasPrevious,
 		Items: utils.MapWithCtx(ctx, links, func(ctx context.Context, link *common.Link) *model.Link {
-			ginCtx, _ := utils.GinCtx(ctx)
-			languages := user.GetLanguagesFromCtx(ginCtx)
+			languages := user.LanguagesFrom(ctx)
 			return &model.Link{
 				ID:          strconv.Itoa(link.ID),
 				URL:         link.URL,
@@ -358,8 +356,7 @@ func (r *linkTaskResolver) Link(ctx context.Context, obj *model.LinkTask) (*mode
 	if err != nil {
 		return nil, err
 	}
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	t := model.LinkType(link.Type)
 	if !t.IsValid() {
@@ -464,7 +461,7 @@ func (r *studyTopicResolver) DefaultLesson(ctx context.Context, obj *model.Study
 
 // Lessons is the resolver for the lessons field.
 func (r *studyTopicResolver) Lessons(ctx context.Context, obj *model.StudyTopic, first *int, offset *int, cursor *string) (*model.LessonPagination, error) {
-	ids, err := r.FilteredLoaders(ctx).StudyLessonsLoader.Get(ctx, utils.AsUuid(obj.ID))
+	ids, err := r.GetFilteredLoaders(ctx).StudyLessonsLoader.Get(ctx, utils.AsUuid(obj.ID))
 	if err != nil {
 		return nil, err
 	}

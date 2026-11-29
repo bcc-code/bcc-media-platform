@@ -77,8 +77,7 @@ func (r *linkResolver) Image(ctx context.Context, obj *model.Link, style *model.
 		style = &s
 	}
 
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	return l.Images.GetDefault(languages, style.String()), nil
 }

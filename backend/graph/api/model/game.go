@@ -4,13 +4,11 @@ import (
 	"context"
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/user"
-	"github.com/bcc-code/bcc-media-platform/backend/utils"
 )
 
 // GameFrom returns a game from common
 func GameFrom(ctx context.Context, game *common.Game) *Game {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	return &Game{
 		ID:          game.ID.String(),
@@ -22,8 +20,7 @@ func GameFrom(ctx context.Context, game *common.Game) *Game {
 
 // GameSectionItemFrom returns a section item for a game
 func GameSectionItemFrom(ctx context.Context, game *common.Game, sort int, style common.ImageStyle) *SectionItem {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	return &SectionItem{
 		ID:          game.ID.String(),

@@ -33,15 +33,6 @@ import (
 
 type env string
 
-// Development checks if env is development
-func (e env) Development() bool {
-	switch e {
-	case "development":
-		return true
-	}
-	return false
-}
-
 // Production checks if env is production
 func (e env) Production() bool {
 	switch e {
@@ -51,19 +42,8 @@ func (e env) Production() bool {
 	return true
 }
 
-// Test checks if env is test
-func (e env) Test() bool {
-	switch e {
-	case "test":
-		return true
-	}
-	return false
-}
-
 var environment = env(os.Getenv("ENVIRONMENT"))
 
-// splitAndTrim splits a comma-separated env value into trimmed, non-empty
-// entries.
 // parseDuration returns zero for an empty or unparseable value, leaving the
 // consumer to apply its own default.
 func parseDuration(raw string) time.Duration {
@@ -78,6 +58,7 @@ func parseDuration(raw string) time.Duration {
 	return d
 }
 
+// splitAndTrim splits a comma-separated env value into trimmed, non-empty entries
 func splitAndTrim(raw string) []string {
 	var out []string
 	for _, s := range strings.Split(raw, ",") {
@@ -166,12 +147,6 @@ type redirectConfig struct {
 	KeyID            string
 }
 
-type rudderstackConfig struct {
-	Dataplane string
-	Key       string
-	Verbose   bool
-}
-
 func toPrivateKey(key string) *rsa.PrivateKey {
 	var privateKey *rsa.PrivateKey
 	if environment.Production() || key != "" {
@@ -219,8 +194,6 @@ func (c cdnConfig) GetAwsSigningKeyPath() string {
 func (c cdnConfig) GetAwsSigningKeyID() string {
 	return c.AWSSigningKeyID
 }
-
-// GetAzureSigningKey returns the Azure signing key
 
 // GetTempStorageBucket returns the temporary storage bucket
 func (a awsConfig) GetTempStorageBucket() string {
