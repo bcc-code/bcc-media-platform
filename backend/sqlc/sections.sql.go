@@ -145,8 +145,8 @@ ORDER BY s.sort
 `
 
 type getSectionIDsForPagesWithRolesParams struct {
-	Column1 []int32  `db:"column_1" json:"column1"`
-	Column2 []string `db:"column_2" json:"column2"`
+	PageIds []int32  `db:"page_ids" json:"pageIds"`
+	Roles   []string `db:"roles" json:"roles"`
 }
 
 type getSectionIDsForPagesWithRolesRow struct {
@@ -155,7 +155,7 @@ type getSectionIDsForPagesWithRolesRow struct {
 }
 
 func (q *Queries) getSectionIDsForPagesWithRoles(ctx context.Context, arg getSectionIDsForPagesWithRolesParams) ([]getSectionIDsForPagesWithRolesRow, error) {
-	rows, err := q.db.QueryContext(ctx, getSectionIDsForPagesWithRoles, pq.Array(arg.Column1), pq.Array(arg.Column2))
+	rows, err := q.db.QueryContext(ctx, getSectionIDsForPagesWithRoles, pq.Array(arg.PageIds), pq.Array(arg.Roles))
 	if err != nil {
 		return nil, err
 	}

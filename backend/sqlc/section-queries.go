@@ -82,8 +82,8 @@ func (q *Queries) GetSections(ctx context.Context, ids []int) ([]common.Section,
 // GetSectionIDsForPagesWithRoles returns a list of episodes specified by seasons
 func (rq *RoleQueries) GetSectionIDsForPagesWithRoles(ctx context.Context, ids []int) ([]common.Mapping[int, int], error) {
 	rows, err := rq.queries.getSectionIDsForPagesWithRoles(ctx, getSectionIDsForPagesWithRolesParams{
-		Column1: intToInt32(ids),
-		Column2: rq.roles,
+		PageIds: intToInt32(ids),
+		Roles:   rq.roles,
 	})
 	if err != nil {
 		return nil, err

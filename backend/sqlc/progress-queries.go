@@ -13,8 +13,8 @@ import (
 // GetProgressForEpisodes returns progress for the specified episodes
 func (pq *ProfileQueries) GetProgressForEpisodes(ctx context.Context, episodeIDs []int) ([]common.Progress, error) {
 	progress, err := pq.queries.getProgressForProfile(ctx, getProgressForProfileParams{
-		Column1: pq.profileID,
-		Column2: intToInt32(episodeIDs),
+		ProfileID:  pq.profileID,
+		EpisodeIds: intToInt32(episodeIDs),
 	})
 	if err != nil {
 		return nil, err

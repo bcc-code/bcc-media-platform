@@ -116,8 +116,8 @@ func mapToCalendarEntries(items []getCalendarEntriesRow) []common.CalendarEntry 
 // GetCalendarEntries returns the specified entries
 func (rq *RoleQueries) GetCalendarEntries(ctx context.Context, ids []int) ([]common.CalendarEntry, error) {
 	items, err := rq.queries.getCalendarEntries(ctx, getCalendarEntriesParams{
-		Column1: intToInt32(ids),
-		Column2: rq.roles,
+		Ids:   intToInt32(ids),
+		Roles: rq.roles,
 	})
 	if err != nil {
 		return nil, err

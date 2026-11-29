@@ -101,12 +101,12 @@ SELECT e.id,
 FROM episodes e
          LEFT JOIN episode_availability access ON access.id = e.id
          LEFT JOIN episode_roles roles ON roles.id = e.id
-WHERE e.season_id = ANY ($1::int[])
+WHERE e.season_id = ANY (@season_ids::int[])
   AND access.published
   AND access.available_to > now()
   AND (
-    (roles.roles && $2::varchar[] AND access.available_from < now()) OR
-    (roles.roles_earlyaccess && $2::varchar[])
+    (roles.roles && @roles::varchar[] AND access.available_from < now()) OR
+    (roles.roles_earlyaccess && @roles::varchar[])
     )
 ORDER BY e.episode_number;
 
@@ -115,12 +115,12 @@ SELECT e.id
 FROM episodes e
          LEFT JOIN episode_availability access ON access.id = e.id
          LEFT JOIN episode_roles roles ON roles.id = e.id
-WHERE e.id = ANY ($1::int[])
+WHERE e.id = ANY (@ids::int[])
   AND access.published
   AND access.available_to > now()
   AND (
-    (roles.roles && $2::varchar[] AND access.available_from < now()) OR
-    (roles.roles_earlyaccess && $2::varchar[])
+    (roles.roles && @roles::varchar[] AND access.available_from < now()) OR
+    (roles.roles_earlyaccess && @roles::varchar[])
     );
 
 -- name: getEpisodeUUIDsWithRoles :many
@@ -128,12 +128,12 @@ SELECT e.uuid
 FROM episodes e
          LEFT JOIN episode_availability access ON access.id = e.id
          LEFT JOIN episode_roles roles ON roles.id = e.id
-WHERE e.uuid = ANY ($1::uuid[])
+WHERE e.uuid = ANY (@ids::uuid[])
   AND access.published
   AND access.available_to > now()
   AND (
-    (roles.roles && $2::varchar[] AND access.available_from < now()) OR
-    (roles.roles_earlyaccess && $2::varchar[])
+    (roles.roles && @roles::varchar[] AND access.available_from < now()) OR
+    (roles.roles_earlyaccess && @roles::varchar[])
     );
 
 -- name: getEpisodeIDsForLegacyProgramIDs :many

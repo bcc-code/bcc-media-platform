@@ -131,8 +131,8 @@ ORDER BY e.episode_number
 `
 
 type getEpisodeIDsForSeasonsWithRolesParams struct {
-	Column1 []int32  `db:"column_1" json:"column1"`
-	Column2 []string `db:"column_2" json:"column2"`
+	SeasonIds []int32  `db:"season_ids" json:"seasonIds"`
+	Roles     []string `db:"roles" json:"roles"`
 }
 
 type getEpisodeIDsForSeasonsWithRolesRow struct {
@@ -141,7 +141,7 @@ type getEpisodeIDsForSeasonsWithRolesRow struct {
 }
 
 func (q *Queries) getEpisodeIDsForSeasonsWithRoles(ctx context.Context, arg getEpisodeIDsForSeasonsWithRolesParams) ([]getEpisodeIDsForSeasonsWithRolesRow, error) {
-	rows, err := q.db.QueryContext(ctx, getEpisodeIDsForSeasonsWithRoles, pq.Array(arg.Column1), pq.Array(arg.Column2))
+	rows, err := q.db.QueryContext(ctx, getEpisodeIDsForSeasonsWithRoles, pq.Array(arg.SeasonIds), pq.Array(arg.Roles))
 	if err != nil {
 		return nil, err
 	}
@@ -212,12 +212,12 @@ WHERE e.id = ANY ($1::int[])
 `
 
 type getEpisodeIDsWithRolesParams struct {
-	Column1 []int32  `db:"column_1" json:"column1"`
-	Column2 []string `db:"column_2" json:"column2"`
+	Ids   []int32  `db:"ids" json:"ids"`
+	Roles []string `db:"roles" json:"roles"`
 }
 
 func (q *Queries) getEpisodeIDsWithRoles(ctx context.Context, arg getEpisodeIDsWithRolesParams) ([]int32, error) {
-	rows, err := q.db.QueryContext(ctx, getEpisodeIDsWithRoles, pq.Array(arg.Column1), pq.Array(arg.Column2))
+	rows, err := q.db.QueryContext(ctx, getEpisodeIDsWithRoles, pq.Array(arg.Ids), pq.Array(arg.Roles))
 	if err != nil {
 		return nil, err
 	}
@@ -315,12 +315,12 @@ WHERE e.uuid = ANY ($1::uuid[])
 `
 
 type getEpisodeUUIDsWithRolesParams struct {
-	Column1 []uuid.UUID `db:"column_1" json:"column1"`
-	Column2 []string    `db:"column_2" json:"column2"`
+	Ids   []uuid.UUID `db:"ids" json:"ids"`
+	Roles []string    `db:"roles" json:"roles"`
 }
 
 func (q *Queries) getEpisodeUUIDsWithRoles(ctx context.Context, arg getEpisodeUUIDsWithRolesParams) ([]uuid.UUID, error) {
-	rows, err := q.db.QueryContext(ctx, getEpisodeUUIDsWithRoles, pq.Array(arg.Column1), pq.Array(arg.Column2))
+	rows, err := q.db.QueryContext(ctx, getEpisodeUUIDsWithRoles, pq.Array(arg.Ids), pq.Array(arg.Roles))
 	if err != nil {
 		return nil, err
 	}

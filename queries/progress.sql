@@ -8,8 +8,8 @@ SELECT p.episode_id,
        p.watched_at,
        p.context
 FROM "users"."progress" p
-WHERE p.profile_id = $1::uuid
-  AND p.episode_id = ANY ($2::int[])
+WHERE p.profile_id = @profile_id::uuid
+  AND p.episode_id = ANY (@episode_ids::int[])
 ORDER BY watched, p.updated_at DESC;
 
 -- name: saveProgress :exec

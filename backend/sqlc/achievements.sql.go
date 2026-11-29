@@ -497,8 +497,8 @@ WHERE a.profile_id = $1
 `
 
 type achievementAchievedAtParams struct {
-	ProfileID uuid.UUID   `db:"profile_id" json:"profileId"`
-	Column2   []uuid.UUID `db:"column_2" json:"column2"`
+	ProfileID      uuid.UUID   `db:"profile_id" json:"profileId"`
+	AchievementIds []uuid.UUID `db:"achievement_ids" json:"achievementIds"`
 }
 
 type achievementAchievedAtRow struct {
@@ -508,7 +508,7 @@ type achievementAchievedAtRow struct {
 }
 
 func (q *Queries) achievementAchievedAt(ctx context.Context, arg achievementAchievedAtParams) ([]achievementAchievedAtRow, error) {
-	rows, err := q.db.QueryContext(ctx, achievementAchievedAt, arg.ProfileID, pq.Array(arg.Column2))
+	rows, err := q.db.QueryContext(ctx, achievementAchievedAt, arg.ProfileID, pq.Array(arg.AchievementIds))
 	if err != nil {
 		return nil, err
 	}

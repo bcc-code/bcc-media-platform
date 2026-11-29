@@ -26,4 +26,3 @@ func (q *Queries) GetTags(ctx context.Context, ids []int) ([]common.Tag, error) 
 	}
 	return mapToTags(items), nil
 }
-

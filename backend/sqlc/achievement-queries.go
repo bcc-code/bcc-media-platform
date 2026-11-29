@@ -101,7 +101,7 @@ func (q *Queries) GetUnconfirmedAchievementsForProfiles(ctx context.Context, ids
 
 // GetAchievementsAchievedAt returns when achievements has been achieved
 func (pq *ProfileQueries) GetAchievementsAchievedAt(ctx context.Context, ids []uuid.UUID) ([]common.Achieved, error) {
-	rows, err := pq.queries.achievementAchievedAt(ctx, achievementAchievedAtParams{ProfileID: pq.profileID, Column2: ids})
+	rows, err := pq.queries.achievementAchievedAt(ctx, achievementAchievedAtParams{ProfileID: pq.profileID, AchievementIds: ids})
 	if err != nil {
 		return nil, err
 	}
