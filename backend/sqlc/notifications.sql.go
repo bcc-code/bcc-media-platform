@@ -25,15 +25,18 @@ func (q *Queries) NotificationMarkSendCompleted(ctx context.Context, id uuid.UUI
 	return err
 }
 
-const notificationMarkSendStarted = `-- name: NotificationMarkSendStarted :exec
+const notificationMarkSendStarted = `-- name: NotificationMarkSendStarted :execrows
 UPDATE notifications n
 SET send_started = NOW()
-WHERE id = $1
+WHERE id = $1 AND send_started IS NULL
 `
 
-func (q *Queries) NotificationMarkSendStarted(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, notificationMarkSendStarted, id)
-	return err
+func (q *Queries) NotificationMarkSendStarted(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.ExecContext(ctx, notificationMarkSendStarted, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const getNotifications = `-- name: getNotifications :many

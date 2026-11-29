@@ -9,7 +9,6 @@ import (
 	"github.com/bcc-code/bcc-media-platform/backend/members"
 	"github.com/bcc-code/bcc-media-platform/backend/notifications"
 	"github.com/bcc-code/bcc-media-platform/backend/push"
-	"github.com/bcc-code/bcc-media-platform/backend/remotecache"
 	"github.com/bcc-code/bcc-media-platform/backend/scheduler"
 	"github.com/bcc-code/bcc-media-platform/backend/sqlc"
 	"github.com/google/uuid"
@@ -20,7 +19,6 @@ type modelHandler struct {
 	queries           *sqlc.Queries
 	push              *push.Service
 	scheduler         *scheduler.Service
-	remoteCache       *remotecache.Client
 	members           *members.Client
 	notificationUtils *notifications.Utils
 }
@@ -31,13 +29,6 @@ func (h *modelHandler) handleModelUpdate(ctx context.Context, collection string,
 		id, err := uuid.Parse(key)
 		if err != nil {
 			return err
-		}
-		lock, err := h.remoteCache.Lock(ctx, "notification-model-update")
-		if err != nil {
-			log.L.Error().Err(err).Msg("Failed to retrieve redis lock")
-		} else {
-			// We want to keep running the function, but unlocking will fail if the lock failed
-			defer remotecache.Release(ctx, lock)
 		}
 		ns, err := h.queries.GetNotifications(ctx, []uuid.UUID{id})
 		if err != nil {
@@ -68,9 +59,14 @@ func (h *modelHandler) handleModelUpdate(ctx context.Context, collection string,
 			}
 
 			log.L.Debug().Msg("Marking notification as send started.")
-			err = h.queries.NotificationMarkSendStarted(ctx, id)
+			// Atomic claim: only one worker gets a row back, so concurrent events can't double-send.
+			claimed, err := h.queries.NotificationMarkSendStarted(ctx, id)
 			if err != nil {
 				return err
+			}
+			if claimed == 0 {
+				log.L.Debug().Str("notification", n.ID.String()).Msg("Notification already claimed by another worker")
+				continue
 			}
 			var devices []common.Device
 			if len(n.TargetIDs) > 0 {
