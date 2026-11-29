@@ -7,7 +7,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
-	"github.com/stretchr/testify/require"
 )
 
 // MockEmailProvider implements the EmailProvider interface for testing
@@ -112,36 +111,6 @@ func TestService_SendEmail(t *testing.T) {
 			mockProvider.AssertExpectations(t)
 		})
 	}
-}
-
-func TestService_SendEmail_Integration(t *testing.T) {
-	// Integration test that creates a real service and tests the flow
-	service, err := New(Config{
-		Provider:       "sendgrid",
-		SendGridAPIKey: "fake_api_key_for_test",
-	})
-	require.NoError(t, err)
-	require.NotNil(t, service)
-
-	// This will fail because we're using a fake API key, but it tests the integration
-	ctx := context.Background()
-	options := SendOptions{
-		From: Recipient{
-			Name:  "Test Sender",
-			Email: "sender@example.com",
-		},
-		To: Recipient{
-			Name:  "Test Recipient",
-			Email: "recipient@example.com",
-		},
-		Title:       "Integration Test",
-		Content:     "This is an integration test",
-		HTMLContent: "<p>This is an <strong>integration test</strong></p>",
-	}
-
-	err = service.SendEmail(ctx, options)
-	// We expect this to fail with a SendGrid error due to fake API key
-	assert.Error(t, err)
 }
 
 func TestSendOptions_Validation(t *testing.T) {

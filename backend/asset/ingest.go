@@ -13,7 +13,6 @@ import (
 	"github.com/bcc-code/bcc-media-platform/backend/files"
 	"github.com/bcc-code/bcc-media-platform/backend/sqlc"
 	"github.com/bcc-code/bcc-media-platform/backend/videomanipulator"
-	"github.com/davecgh/go-spew/spew"
 	"gopkg.in/guregu/null.v4"
 
 	"github.com/bcc-code/bcc-media-platform/backend/pubsub"
@@ -472,7 +471,7 @@ func UpdateIngestStatus(ctx context.Context, services externalServices, _ config
 	}
 	if event.Detail.Event != "IngestComplete" {
 		// We don't currently want to do anything for the other events
-		log.L.Debug().Str("event", spew.Sdump(event)).Msg("Ignoring event")
+		log.L.Debug().Interface("event", event).Msg("Ignoring event")
 		return nil
 	}
 

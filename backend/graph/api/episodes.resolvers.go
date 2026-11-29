@@ -22,8 +22,8 @@ import (
 	"github.com/bcc-code/bcc-media-platform/backend/utils"
 	"github.com/google/uuid"
 	"github.com/samber/lo"
-	"golang.org/x/exp/slices"
 	null "gopkg.in/guregu/null.v4"
+	"slices"
 )
 
 // Episode is the resolver for the episode field.

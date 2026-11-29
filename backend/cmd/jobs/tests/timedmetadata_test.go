@@ -31,7 +31,6 @@ import (
 
 	awsSDKConfig "github.com/aws/aws-sdk-go-v2/config"
 	_ "github.com/lib/pq"
-	"github.com/shoenig/test"
 )
 
 const dbConnectionString = "postgres://bccm@localhost:5432/bccm?sslmode=disable"
@@ -87,16 +86,16 @@ func TestTimedMetadataDurations(t *testing.T) {
 	}))
 
 	tm10secResult := lo.Must(queries.GetTimedMetadata(ctx, []uuid.UUID{tm10sec}))
-	test.Eq(t, 10, tm10secResult[0].Timestamp)
-	test.Eq(t, 20, tm10secResult[0].Duration)
+	assert.EqualValues(t, 10, tm10secResult[0].Timestamp)
+	assert.EqualValues(t, 20, tm10secResult[0].Duration)
 
 	tm30secResult := lo.Must(queries.GetTimedMetadata(ctx, []uuid.UUID{tm30sec}))
-	test.Eq(t, 30, tm30secResult[0].Timestamp)
-	test.Eq(t, 40, tm30secResult[0].Duration)
+	assert.EqualValues(t, 30, tm30secResult[0].Timestamp)
+	assert.EqualValues(t, 40, tm30secResult[0].Duration)
 
 	tmMediaItemResult := lo.Must(queries.GetTimedMetadata(ctx, []uuid.UUID{tmMediaItemID}))
-	test.Eq(t, 10, tmMediaItemResult[0].Timestamp)
-	test.Eq(t, 60, tmMediaItemResult[0].Duration)
+	assert.EqualValues(t, 10, tmMediaItemResult[0].Timestamp)
+	assert.EqualValues(t, 60, tmMediaItemResult[0].Duration)
 }
 
 func TestIngestTimedMetadataAvoidDurationMismatch(t *testing.T) {
@@ -214,16 +213,16 @@ func TestIngestTimedMetadata(t *testing.T) {
 
 	for index, input := range inputData {
 		imported := fullTimedMetadata[index]
-		test.Eq(t, input.ContentType, imported.ContentType.Value)
-		test.Eq(t, input.Timestamp, imported.Timestamp)
-		test.Eq(t, input.Title, imported.Title.Get(*utils.FallbackLanguages()))
-		test.Eq(t, input.Description, imported.Description.Get(*utils.FallbackLanguages()))
+		assert.EqualValues(t, input.ContentType, imported.ContentType.Value)
+		assert.EqualValues(t, input.Timestamp, imported.Timestamp)
+		assert.EqualValues(t, input.Title, imported.Title.Get(*utils.FallbackLanguages()))
+		assert.EqualValues(t, input.Description, imported.Description.Get(*utils.FallbackLanguages()))
 		if input.SongCollection != "" {
 			songId := lo.Must(queries.GetCollectionSongID(ctx, sqlc.GetCollectionSongIDParams{
 				CollectionKey: input.SongCollection,
 				SongKey:       input.SongNumber,
 			}))
-			test.Eq(t, songId, imported.SongID.UUID)
+			assert.EqualValues(t, songId, imported.SongID.UUID)
 		}
 		if len(input.Persons) > 0 {
 			if len(input.Persons) != len(imported.PersonIDs) {
@@ -290,7 +289,7 @@ func executeIngestTimedMetadata(ctx context.Context, t *testing.T, vxID string) 
 	if strings.Contains(string(body), "error") {
 		t.Fatalf("Error processing message: %s", body)
 	}
-	test.Eq(t, http.StatusOK, resp.StatusCode)
+	assert.EqualValues(t, http.StatusOK, resp.StatusCode)
 }
 
 func getS3Client(ctx context.Context) (*s3.Client, error) {
