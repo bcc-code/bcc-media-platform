@@ -113,6 +113,7 @@ func (q *Queries) mapListToEpisodes(episodes []listEpisodesRow) []common.Episode
 			ContentType:           e.ContentType,
 			CopyrightHolderID:     e.CopyrightHolderID,
 			MediaItemID:           e.MediaitemID,
+			OverrideURL:           e.OverrideUrl,
 			TagIDs: lo.Map(e.TagIds, func(id int32, _ int) int {
 				return int(id)
 			}),

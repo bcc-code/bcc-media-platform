@@ -594,7 +594,8 @@ SELECT e.id,
        COALESCE(mi.agerating_code, e.agerating_code, s.agerating_code, 'A') as agerating,
        mi.audience,
        mi.content_type,
-       mi.copyright_holder_id
+       mi.copyright_holder_id,
+       e.override_url
 FROM episodes e
          LEFT JOIN mediaitems_view_v2 mi ON mi.id = e.mediaitem_id
          LEFT JOIN ts ON e.id = ts.episodes_id
@@ -638,6 +639,7 @@ type listEpisodesRow struct {
 	Audience              null_v4.String        `db:"audience" json:"audience"`
 	ContentType           null_v4.String        `db:"content_type" json:"contentType"`
 	CopyrightHolderID     uuid.NullUUID         `db:"copyright_holder_id" json:"copyrightHolderId"`
+	OverrideUrl           null_v4.String        `db:"override_url" json:"overrideUrl"`
 }
 
 func (q *Queries) listEpisodes(ctx context.Context) ([]listEpisodesRow, error) {
@@ -683,6 +685,7 @@ func (q *Queries) listEpisodes(ctx context.Context) ([]listEpisodesRow, error) {
 			&i.Audience,
 			&i.ContentType,
 			&i.CopyrightHolderID,
+			&i.OverrideUrl,
 		); err != nil {
 			return nil, err
 		}
