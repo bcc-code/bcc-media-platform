@@ -11,7 +11,7 @@ import (
 )
 
 const insertStream = `-- name: InsertStream :exec
-INSERT INTO streams (id, episode_id, url, audio_languages, subtitle_languages, type, video_language) VALUES (?,?,?,?,?,?,?)
+INSERT OR IGNORE INTO streams (id, episode_id, url, audio_languages, subtitle_languages, type, video_language) VALUES (?,?,?,?,?,?,?)
 `
 
 type InsertStreamParams struct {
@@ -24,6 +24,7 @@ type InsertStreamParams struct {
 	VideoLanguage     sql.NullString `db:"video_language" json:"videoLanguage"`
 }
 
+// TODO: streams shared by several episodes are only kept for the first one; a (id, episode_id) PK would export them for all.
 func (q *Queries) InsertStream(ctx context.Context, arg InsertStreamParams) error {
 	_, err := q.db.ExecContext(ctx, insertStream,
 		arg.ID,
