@@ -7,7 +7,6 @@ import (
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/log"
 	"github.com/bcc-code/bcc-media-platform/backend/members"
-	"github.com/bcc-code/bcc-media-platform/backend/notifications"
 	"github.com/bcc-code/bcc-media-platform/backend/push"
 	"github.com/bcc-code/bcc-media-platform/backend/scheduler"
 	"github.com/bcc-code/bcc-media-platform/backend/sqlc"
@@ -16,11 +15,10 @@ import (
 )
 
 type modelHandler struct {
-	queries           *sqlc.Queries
-	push              *push.Service
-	scheduler         *scheduler.Service
-	members           *members.Client
-	notificationUtils *notifications.Utils
+	queries   *sqlc.Queries
+	push      *push.Service
+	scheduler *scheduler.Service
+	members   *members.Client
 }
 
 func (h *modelHandler) handleModelUpdate(ctx context.Context, collection string, key string) error {
@@ -70,7 +68,7 @@ func (h *modelHandler) handleModelUpdate(ctx context.Context, collection string,
 			}
 			var devices []common.Device
 			if len(n.TargetIDs) > 0 {
-				devices, err = h.notificationUtils.ResolveTargets(ctx, n.ApplicationGroupID, n.TargetIDs)
+				devices, err = service.ResolveTargets(ctx, n.ApplicationGroupID, n.TargetIDs)
 				if err != nil {
 					return err
 				}

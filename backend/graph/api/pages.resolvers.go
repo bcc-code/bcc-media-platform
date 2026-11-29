@@ -67,7 +67,7 @@ func (r *pageResolver) Sections(ctx context.Context, obj *model.Page, first *int
 		return nil, err
 	}
 
-	itemIDs, err := r.FilteredLoaders(ctx).SectionsLoader.Get(ctx, int(intID))
+	itemIDs, err := r.GetFilteredLoaders(ctx).SectionsLoader.Get(ctx, int(intID))
 	if err != nil {
 		return nil, err
 	}

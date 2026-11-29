@@ -4,14 +4,12 @@ import (
 	"context"
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/user"
-	"github.com/bcc-code/bcc-media-platform/backend/utils"
 	"strconv"
 )
 
 // PageFrom converts common.Page to Page
 func PageFrom(ctx context.Context, p *common.Page) *Page {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	return &Page{
 		ID:          strconv.Itoa(p.ID),
@@ -23,8 +21,7 @@ func PageFrom(ctx context.Context, p *common.Page) *Page {
 
 // PageSectionItemFrom returns a SectionItem from common.Page
 func PageSectionItemFrom(ctx context.Context, p *common.Page, sort int, sectionStyle string) *SectionItem {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	page := PageFrom(ctx, p)
 

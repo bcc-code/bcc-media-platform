@@ -27,12 +27,6 @@ FROM "public"."achievements" a
 WHERE a.id = ANY ($1::uuid[])
 ORDER BY sort;
 
--- name: ListAchievements :many
-SELECT id
-FROM "public"."achievements"
-WHERE status = 'published'
-ORDER BY sort;
-
 -- name: ListAchievementGroups :many
 SELECT id
 FROM "public"."achievementgroups"
@@ -43,12 +37,6 @@ SELECT id, group_id::uuid as parent_id
 FROM "public"."achievements"
 WHERE group_id = ANY ($1::uuid[])
 ORDER BY sort;
-
--- name: getAchievementsForActions :many
-SELECT achievement_id::uuid as id, action::varchar as parent_id
-FROM achievementconditions
-WHERE collection = $1::varchar
-  AND action = ANY ($2::varchar[]);
 
 -- name: getAchievementGroups :many
 WITH ts AS (SELECT achievementgroups_id, json_object_agg(languages_code, title) as title
@@ -132,28 +120,8 @@ SELECT a.achievement_id,
        a.achieved_at,
        a.confirmed_at
 FROM "users"."achievements" a
-WHERE a.profile_id = $1
-  AND a.achievement_id = ANY ($2::uuid[]);
-
--- name: completedLessonsByTopic :many
-WITH total AS (SELECT l.topic_id, t.lesson_id,
-                      COUNT(t.id) task_count
-               FROM tasks t
-                        JOIN lessons l ON l.id = t.lesson_id
-               WHERE t.status = 'published'
-               GROUP BY l.topic_id, t.lesson_id),
-     completed AS (SELECT l.topic_id, t.lesson_id, ta.profile_id, COUNT(t.id) completed_count
-                   FROM tasks t
-                            JOIN lessons l ON l.id = t.lesson_id
-                            JOIN "users"."taskanswers" ta ON ta.task_id = t.id
-                   GROUP BY l.topic_id, t.lesson_id, ta.profile_id)
-SELECT total.topic_id as topic_id, completed.lesson_id::uuid as lesson_id, completed.profile_id::uuid as profile_id
-FROM completed
-         JOIN total ON total.lesson_id = completed.lesson_id
-WHERE completed.profile_id = ANY (@profile_ids::uuid[]) AND
-      completed.completed_count >= total.task_count
-GROUP BY total.topic_id, completed.lesson_id::uuid, completed.profile_id::uuid;
-
+WHERE a.profile_id = @profile_id
+  AND a.achievement_id = ANY (@achievement_ids::uuid[]);
 
 -- name: GetAchieventsTranslatableTexts :many
 SELECT id, title, description FROM achievements a
@@ -163,7 +131,6 @@ SELECT id, title, description FROM achievements a
 -- name: GetAchieventGroupsTranslatableTexts :many
 SELECT id, title FROM achievementgroups a WHERE a.status = ANY ('{published,unlisted}')
                                                         AND (a.date_updated > @date_updated::timestamp OR a.date_updated IS NULL);
-
 
 -- name: CreateAchievementGroup :one
 INSERT INTO "achievementgroups" (id, user_created, date_created, title) VALUES (

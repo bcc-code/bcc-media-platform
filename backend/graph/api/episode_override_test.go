@@ -10,6 +10,7 @@ import (
 	"github.com/bcc-code/bcc-media-platform/backend/graph/api/model"
 	"github.com/bcc-code/bcc-media-platform/backend/liveapp"
 	"github.com/bcc-code/bcc-media-platform/backend/loaders"
+	"github.com/bcc-code/bcc-media-platform/backend/memorycache"
 	"github.com/bcc-code/bcc-media-platform/backend/sqlc"
 	"github.com/bcc-code/bcc-media-platform/backend/user"
 	"github.com/bcc-code/bcc-media-platform/backend/utils"
@@ -47,7 +48,7 @@ func TestEpisodeOverrideURL(t *testing.T) {
 	live := liveapp.Config{BaseURL: "https://live.bcc-connect.org"}
 	overrideURL := func(name string) *string {
 		t.Helper()
-		requestCache.Delete("global_config")
+		memorycache.Delete(timestampCacheKey("global_config"))
 		roles := []string{"bcc-members", t.Name() + "/" + name}
 		r := &Resolver{
 			Queries: q,

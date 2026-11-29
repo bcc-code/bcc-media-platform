@@ -1,4 +1,4 @@
-package utils
+package unleash
 
 import (
 	"strings"
@@ -90,21 +90,21 @@ const reportedFlagsKey = "reported-feature-flags"
 //
 // There are two dedup sets because the two consumers need different keys:
 //   - added is keyed on `flag[:variant]`, so distinct variants each get their
-//     own response header value (see ReportFlagActivation).
+//     own response header value (see reportFlagActivation).
 //   - counted is keyed on the flag name alone, so upstream metrics count one
-//     exposure per request per flag (see MarkCounted).
+//     exposure per request per flag (see markCounted).
 type reportedFlags struct {
 	mu      sync.Mutex
 	added   map[string]struct{}
 	counted map[string]struct{}
 }
 
-// EnsureReportedFlags installs per-request state for ReportFlagActivation.
+// ensureReportedFlags installs per-request state for reportFlagActivation.
 // Must be called from a middleware on routes that can fan out into parallel
 // resolver goroutines, before any handler runs. The lazy init relies on the
 // caller being single-goroutine, since gin.Context.Set is not safe against
 // concurrent first-time inserts of the same key.
-func EnsureReportedFlags(ctx *gin.Context) {
+func ensureReportedFlags(ctx *gin.Context) {
 	if _, ok := ctx.Get(reportedFlagsKey); ok {
 		return
 	}
@@ -114,23 +114,13 @@ func EnsureReportedFlags(ctx *gin.Context) {
 	})
 }
 
-// FeatureFlagReporterMiddleware initializes per-request state for
-// ReportFlagActivation. Must run before any handler that fans out into
-// parallel resolver goroutines (e.g. gqlgen).
-func FeatureFlagReporterMiddleware() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		EnsureReportedFlags(c)
-		c.Next()
-	}
-}
-
-// ReportFlagActivation reports flag activation as a response header. Safe
+// reportFlagActivation reports flag activation as a response header. Safe
 // to call concurrently from sibling resolver goroutines; each (flag, variant)
 // is written to the response header at most once per request.
 //
-// Requires EnsureReportedFlags to have been called from middleware. Without
+// Requires ensureReportedFlags to have been called from middleware. Without
 // it the call is a silent no-op rather than racing on the bare header map.
-func ReportFlagActivation(ctx *gin.Context, flag string, variant string) {
+func reportFlagActivation(ctx *gin.Context, flag string, variant string) {
 	if ctx == nil {
 		return
 	}
@@ -152,7 +142,7 @@ func ReportFlagActivation(ctx *gin.Context, flag string, variant string) {
 	ctx.Writer.Header().Add(featureFlagsHeader, val)
 }
 
-// MarkCounted claims the once-per-request right to count an exposure for flag,
+// markCounted claims the once-per-request right to count an exposure for flag,
 // returning true only for the first caller. Later callers get false, so a
 // request that consults the same flag many times (a query resolving 40 episode
 // streams hits the stream-signer decision 40 times) contributes a single
@@ -162,9 +152,9 @@ func ReportFlagActivation(ctx *gin.Context, flag string, variant string) {
 // and off outcomes of one flag must not both be counted within a request.
 //
 // Safe to call concurrently from sibling resolver goroutines. Requires
-// EnsureReportedFlags to have been called from middleware; without it this
+// ensureReportedFlags to have been called from middleware; without it this
 // returns false, so callers report nothing rather than counting unbounded.
-func MarkCounted(ctx *gin.Context, flag string) bool {
+func markCounted(ctx *gin.Context, flag string) bool {
 	if ctx == nil {
 		return false
 	}

@@ -18,17 +18,11 @@ type Service struct {
 }
 
 // NewService returns a new service
-func NewService(ctx context.Context, firebaseProjectID string, queries *sqlc.Queries) (*Service, error) {
-	app, err := firebase.NewApp(ctx, &firebase.Config{
-		ProjectID: firebaseProjectID,
-	})
-	if err != nil {
-		return nil, err
-	}
+func NewService(app *firebase.App, queries *sqlc.Queries) *Service {
 	return &Service{
 		app,
 		queries,
-	}, nil
+	}
 }
 
 // HandleModelUpdate handles updates

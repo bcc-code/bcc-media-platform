@@ -21,7 +21,6 @@ import (
 	"github.com/bcc-code/bcc-media-platform/backend/maintenance"
 	"github.com/bcc-code/bcc-media-platform/backend/pubsub"
 	cloudevents "github.com/cloudevents/sdk-go/v2"
-	"github.com/davecgh/go-spew/spew"
 	"github.com/gin-gonic/gin"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -98,7 +97,7 @@ func (s Server) ProcessMessage(c *gin.Context) {
 		span.SetStatus(codes.Error, err.Error())
 		log.L.Error().
 			Err(err).
-			Str("msg", spew.Sdump(msg)).
+			Interface("msg", msg).
 			Msgf("Could not create cloud event. Likely bad format")
 		c.Status(http.StatusOK)
 		return
@@ -164,7 +163,7 @@ func (s Server) ProcessMessage(c *gin.Context) {
 	if err != nil {
 		log.L.Error().
 			Err(err).
-			Str("msg", spew.Sdump(msg)).
+			Interface("msg", msg).
 			Msgf("Error processing message. See log for more details")
 		span.SetStatus(codes.Error, err.Error())
 		c.JSON(http.StatusOK, map[string]string{"error": err.Error()})

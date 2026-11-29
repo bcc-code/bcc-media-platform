@@ -25,7 +25,6 @@ WHERE st.languages_code = 'no'
   AND s.status = ANY ('{published,unlisted}')
   AND sh.status = ANY ('{published,unlisted}');
 
-
 -- name: UpdateSeasonTranslation :exec
 INSERT INTO seasons_translations (seasons_id, languages_code, title, description)
 VALUES (@item_id, @language, @title, @description)
@@ -54,7 +53,6 @@ FROM events_translations et
          JOIN events e ON e.id = et.events_id
 WHERE et.languages_code = 'no' AND e.status = ANY ('{published,unlisted}')
 AND et.date_updated > @date_updated;
-
 
 -- name: UpdateEventTranslation :exec
 INSERT INTO events_translations (events_id, languages_code, title, description)

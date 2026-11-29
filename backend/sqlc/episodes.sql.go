@@ -114,42 +114,6 @@ func (q *Queries) getEpisodeIDsForLegacyProgramIDs(ctx context.Context, dollar_1
 	return items, nil
 }
 
-const getEpisodeIDsForSeasons = `-- name: getEpisodeIDsForSeasons :many
-SELECT e.id,
-       e.season_id
-FROM episodes e
-WHERE e.season_id = ANY ($1::int[])
-ORDER BY e.episode_number
-`
-
-type getEpisodeIDsForSeasonsRow struct {
-	ID       int32       `db:"id" json:"id"`
-	SeasonID null_v4.Int `db:"season_id" json:"seasonId"`
-}
-
-func (q *Queries) getEpisodeIDsForSeasons(ctx context.Context, dollar_1 []int32) ([]getEpisodeIDsForSeasonsRow, error) {
-	rows, err := q.db.QueryContext(ctx, getEpisodeIDsForSeasons, pq.Array(dollar_1))
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []getEpisodeIDsForSeasonsRow
-	for rows.Next() {
-		var i getEpisodeIDsForSeasonsRow
-		if err := rows.Scan(&i.ID, &i.SeasonID); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const getEpisodeIDsForSeasonsWithRoles = `-- name: getEpisodeIDsForSeasonsWithRoles :many
 SELECT e.id,
        e.season_id
@@ -167,8 +131,8 @@ ORDER BY e.episode_number
 `
 
 type getEpisodeIDsForSeasonsWithRolesParams struct {
-	Column1 []int32  `db:"column_1" json:"column1"`
-	Column2 []string `db:"column_2" json:"column2"`
+	SeasonIds []int32  `db:"season_ids" json:"seasonIds"`
+	Roles     []string `db:"roles" json:"roles"`
 }
 
 type getEpisodeIDsForSeasonsWithRolesRow struct {
@@ -177,7 +141,7 @@ type getEpisodeIDsForSeasonsWithRolesRow struct {
 }
 
 func (q *Queries) getEpisodeIDsForSeasonsWithRoles(ctx context.Context, arg getEpisodeIDsForSeasonsWithRolesParams) ([]getEpisodeIDsForSeasonsWithRolesRow, error) {
-	rows, err := q.db.QueryContext(ctx, getEpisodeIDsForSeasonsWithRoles, pq.Array(arg.Column1), pq.Array(arg.Column2))
+	rows, err := q.db.QueryContext(ctx, getEpisodeIDsForSeasonsWithRoles, pq.Array(arg.SeasonIds), pq.Array(arg.Roles))
 	if err != nil {
 		return nil, err
 	}
@@ -248,12 +212,12 @@ WHERE e.id = ANY ($1::int[])
 `
 
 type getEpisodeIDsWithRolesParams struct {
-	Column1 []int32  `db:"column_1" json:"column1"`
-	Column2 []string `db:"column_2" json:"column2"`
+	Ids   []int32  `db:"ids" json:"ids"`
+	Roles []string `db:"roles" json:"roles"`
 }
 
 func (q *Queries) getEpisodeIDsWithRoles(ctx context.Context, arg getEpisodeIDsWithRolesParams) ([]int32, error) {
-	rows, err := q.db.QueryContext(ctx, getEpisodeIDsWithRoles, pq.Array(arg.Column1), pq.Array(arg.Column2))
+	rows, err := q.db.QueryContext(ctx, getEpisodeIDsWithRoles, pq.Array(arg.Ids), pq.Array(arg.Roles))
 	if err != nil {
 		return nil, err
 	}
@@ -351,12 +315,12 @@ WHERE e.uuid = ANY ($1::uuid[])
 `
 
 type getEpisodeUUIDsWithRolesParams struct {
-	Column1 []uuid.UUID `db:"column_1" json:"column1"`
-	Column2 []string    `db:"column_2" json:"column2"`
+	Ids   []uuid.UUID `db:"ids" json:"ids"`
+	Roles []string    `db:"roles" json:"roles"`
 }
 
 func (q *Queries) getEpisodeUUIDsWithRoles(ctx context.Context, arg getEpisodeUUIDsWithRolesParams) ([]uuid.UUID, error) {
-	rows, err := q.db.QueryContext(ctx, getEpisodeUUIDsWithRoles, pq.Array(arg.Column1), pq.Array(arg.Column2))
+	rows, err := q.db.QueryContext(ctx, getEpisodeUUIDsWithRoles, pq.Array(arg.Ids), pq.Array(arg.Roles))
 	if err != nil {
 		return nil, err
 	}
@@ -630,7 +594,8 @@ SELECT e.id,
        COALESCE(mi.agerating_code, e.agerating_code, s.agerating_code, 'A') as agerating,
        mi.audience,
        mi.content_type,
-       mi.copyright_holder_id
+       mi.copyright_holder_id,
+       e.override_url
 FROM episodes e
          LEFT JOIN mediaitems_view_v2 mi ON mi.id = e.mediaitem_id
          LEFT JOIN ts ON e.id = ts.episodes_id
@@ -674,6 +639,7 @@ type listEpisodesRow struct {
 	Audience              null_v4.String        `db:"audience" json:"audience"`
 	ContentType           null_v4.String        `db:"content_type" json:"contentType"`
 	CopyrightHolderID     uuid.NullUUID         `db:"copyright_holder_id" json:"copyrightHolderId"`
+	OverrideUrl           null_v4.String        `db:"override_url" json:"overrideUrl"`
 }
 
 func (q *Queries) listEpisodes(ctx context.Context) ([]listEpisodesRow, error) {
@@ -719,6 +685,7 @@ func (q *Queries) listEpisodes(ctx context.Context) ([]listEpisodesRow, error) {
 			&i.Audience,
 			&i.ContentType,
 			&i.CopyrightHolderID,
+			&i.OverrideUrl,
 		); err != nil {
 			return nil, err
 		}

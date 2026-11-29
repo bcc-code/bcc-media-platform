@@ -22,25 +22,24 @@ type Service struct {
 	dryRun  bool
 }
 
-// NewService returns a new instance of the push service
+// NewService returns a push service for its own firebase project
 func NewService(ctx context.Context, firebaseProjectID string, queries *sqlc.Queries) (*Service, error) {
 	app, err := firebase.NewApp(ctx, &firebase.Config{
 		ProjectID: firebaseProjectID,
 	})
-
 	if err != nil {
 		return nil, err
 	}
+	return NewServiceWithApp(app, queries), nil
+}
 
-	dryRun := os.Getenv("PUSH_DRY_RUN") == "true"
-
-	service := &Service{
+// NewServiceWithApp returns a push service using an existing firebase app
+func NewServiceWithApp(app *firebase.App, queries *sqlc.Queries) *Service {
+	return &Service{
 		app:     app,
 		queries: queries,
-		dryRun:  dryRun,
+		dryRun:  os.Getenv("PUSH_DRY_RUN") == "true",
 	}
-
-	return service, nil
 }
 
 const (

@@ -5,13 +5,11 @@ import (
 
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/user"
-	"github.com/bcc-code/bcc-media-platform/backend/utils"
 )
 
 // ShortFrom returns a short from common
 func ShortFrom(ctx context.Context, item *common.Short) *Short {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	return &Short{
 		ID:          item.ID.String(),
@@ -22,8 +20,7 @@ func ShortFrom(ctx context.Context, item *common.Short) *Short {
 
 // ShortSectionItemFrom returns a section item for a short
 func ShortSectionItemFrom(ctx context.Context, item *common.Short, sort int, style common.ImageStyle) *SectionItem {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	return &SectionItem{
 		ID:          item.ID.String(),

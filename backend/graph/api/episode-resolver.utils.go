@@ -33,7 +33,11 @@ func (r *episodeResolver) getEpisodeContext(ctx context.Context, episodeID strin
 	if err != nil {
 		return episodeContext, nil
 	}
-	progress, err := r.ProfileLoaders(ctx).ProgressLoader.Get(ctx, utils.AsInt(episodeID))
+	pl, err := r.GetProfileLoaders(ctx)
+	if err != nil {
+		return episodeContext, err
+	}
+	progress, err := pl.ProgressLoader.Get(ctx, utils.AsInt(episodeID))
 	if err != nil {
 		return episodeContext, err
 	}

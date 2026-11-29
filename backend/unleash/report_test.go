@@ -9,8 +9,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/bcc-code/bcc-media-platform/backend/utils"
 )
 
 func TestDecisiveFlags(t *testing.T) {
@@ -102,7 +100,6 @@ func newReportTestServer(t *testing.T) (*gin.Engine, *MetricsReporter) {
 	require.NotNil(t, reporter)
 
 	r := gin.New()
-	r.Use(utils.FeatureFlagReporterMiddleware())
 	r.Use(MetricsMiddleware(reporter))
 	return r, reporter
 }
@@ -231,31 +228,12 @@ func TestReportConsideredConcurrent(t *testing.T) {
 	assert.Equal(t, 1, b.Toggles["cdn-provider"].Yes)
 }
 
-// TestReportConsideredWithoutMiddleware verifies the degraded path is a no-op
-// rather than counting without the per-request dedup state.
-func TestReportConsideredWithoutMiddleware(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	reporter := NewMetricsReporter(MetricsConfig{URL: "http://example.invalid", Token: "t"})
-	require.NotNil(t, reporter)
-
-	r := gin.New()
-	r.Use(MetricsMiddleware(reporter)) // no FeatureFlagReporterMiddleware
-	r.GET("/test", func(c *gin.Context) {
-		ReportConsidered(c, "cdn-provider", "ioriver", true)
-	})
-
-	serve(t, r)
-
-	assert.Nil(t, reporter.swap())
-}
-
 // TestReportConsideredWithoutReporter covers Unleash being unconfigured: the
 // request path must not care.
 func TestReportConsideredWithoutReporter(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	r := gin.New()
-	r.Use(utils.FeatureFlagReporterMiddleware())
 	r.Use(MetricsMiddleware(nil))
 	r.GET("/test", func(c *gin.Context) {
 		assert.NotPanics(t, func() {

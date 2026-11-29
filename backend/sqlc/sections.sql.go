@@ -126,45 +126,6 @@ func (q *Queries) getPermissionsForSections(ctx context.Context, ids []int32) ([
 	return items, nil
 }
 
-const getSectionIDsForPages = `-- name: getSectionIDsForPages :many
-SELECT s.id::int AS id,
-       p.id::int AS page_id
-FROM sections s
-         JOIN pages p ON s.page_id = p.id
-WHERE p.id = ANY ($1::int[])
-  AND s.status = 'published'
-  AND p.status = 'published'
-ORDER BY s.sort
-`
-
-type getSectionIDsForPagesRow struct {
-	ID     int32 `db:"id" json:"id"`
-	PageID int32 `db:"page_id" json:"pageId"`
-}
-
-func (q *Queries) getSectionIDsForPages(ctx context.Context, dollar_1 []int32) ([]getSectionIDsForPagesRow, error) {
-	rows, err := q.db.QueryContext(ctx, getSectionIDsForPages, pq.Array(dollar_1))
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []getSectionIDsForPagesRow
-	for rows.Next() {
-		var i getSectionIDsForPagesRow
-		if err := rows.Scan(&i.ID, &i.PageID); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const getSectionIDsForPagesWithRoles = `-- name: getSectionIDsForPagesWithRoles :many
 WITH roles AS (SELECT s.id,
                       COALESCE((SELECT array_agg(DISTINCT seu.usergroups_code) AS code
@@ -184,8 +145,8 @@ ORDER BY s.sort
 `
 
 type getSectionIDsForPagesWithRolesParams struct {
-	Column1 []int32  `db:"column_1" json:"column1"`
-	Column2 []string `db:"column_2" json:"column2"`
+	PageIds []int32  `db:"page_ids" json:"pageIds"`
+	Roles   []string `db:"roles" json:"roles"`
 }
 
 type getSectionIDsForPagesWithRolesRow struct {
@@ -194,7 +155,7 @@ type getSectionIDsForPagesWithRolesRow struct {
 }
 
 func (q *Queries) getSectionIDsForPagesWithRoles(ctx context.Context, arg getSectionIDsForPagesWithRolesParams) ([]getSectionIDsForPagesWithRolesRow, error) {
-	rows, err := q.db.QueryContext(ctx, getSectionIDsForPagesWithRoles, pq.Array(arg.Column1), pq.Array(arg.Column2))
+	rows, err := q.db.QueryContext(ctx, getSectionIDsForPagesWithRoles, pq.Array(arg.PageIds), pq.Array(arg.Roles))
 	if err != nil {
 		return nil, err
 	}

@@ -73,41 +73,6 @@ func (q *Queries) getPermissionsForSeasons(ctx context.Context, dollar_1 []int32
 	return items, nil
 }
 
-const getSeasonIDsForShows = `-- name: getSeasonIDsForShows :many
-SELECT s.id, s.show_id
-FROM seasons s
-WHERE s.show_id = ANY ($1::int[])
-ORDER BY s.season_number
-`
-
-type getSeasonIDsForShowsRow struct {
-	ID     int32 `db:"id" json:"id"`
-	ShowID int32 `db:"show_id" json:"showId"`
-}
-
-func (q *Queries) getSeasonIDsForShows(ctx context.Context, dollar_1 []int32) ([]getSeasonIDsForShowsRow, error) {
-	rows, err := q.db.QueryContext(ctx, getSeasonIDsForShows, pq.Array(dollar_1))
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []getSeasonIDsForShowsRow
-	for rows.Next() {
-		var i getSeasonIDsForShowsRow
-		if err := rows.Scan(&i.ID, &i.ShowID); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const getSeasonIDsForShowsWithRoles = `-- name: getSeasonIDsForShowsWithRoles :many
 SELECT se.id,
        se.show_id
@@ -125,8 +90,8 @@ ORDER BY se.season_number
 `
 
 type getSeasonIDsForShowsWithRolesParams struct {
-	Column1 []int32  `db:"column_1" json:"column1"`
-	Column2 []string `db:"column_2" json:"column2"`
+	ShowIds []int32  `db:"show_ids" json:"showIds"`
+	Roles   []string `db:"roles" json:"roles"`
 }
 
 type getSeasonIDsForShowsWithRolesRow struct {
@@ -135,7 +100,7 @@ type getSeasonIDsForShowsWithRolesRow struct {
 }
 
 func (q *Queries) getSeasonIDsForShowsWithRoles(ctx context.Context, arg getSeasonIDsForShowsWithRolesParams) ([]getSeasonIDsForShowsWithRolesRow, error) {
-	rows, err := q.db.QueryContext(ctx, getSeasonIDsForShowsWithRoles, pq.Array(arg.Column1), pq.Array(arg.Column2))
+	rows, err := q.db.QueryContext(ctx, getSeasonIDsForShowsWithRoles, pq.Array(arg.ShowIds), pq.Array(arg.Roles))
 	if err != nil {
 		return nil, err
 	}
@@ -172,12 +137,12 @@ WHERE se.id = ANY ($1::int[])
 `
 
 type getSeasonIDsWithRolesParams struct {
-	Column1 []int32  `db:"column_1" json:"column1"`
-	Column2 []string `db:"column_2" json:"column2"`
+	Ids   []int32  `db:"ids" json:"ids"`
+	Roles []string `db:"roles" json:"roles"`
 }
 
 func (q *Queries) getSeasonIDsWithRoles(ctx context.Context, arg getSeasonIDsWithRolesParams) ([]int32, error) {
-	rows, err := q.db.QueryContext(ctx, getSeasonIDsWithRoles, pq.Array(arg.Column1), pq.Array(arg.Column2))
+	rows, err := q.db.QueryContext(ctx, getSeasonIDsWithRoles, pq.Array(arg.Ids), pq.Array(arg.Roles))
 	if err != nil {
 		return nil, err
 	}

@@ -51,7 +51,7 @@ func (t cdnTarget) resolve(provider, defaultProvider streamtoken.Provider) (*sig
 }
 
 type proxyHandler struct {
-	validator       *jwtValidator
+	validator       *streamtoken.Validator
 	vod             cdnTarget
 	live            cdnTarget
 	liveOriginHost  string
@@ -64,7 +64,7 @@ type proxyHandler struct {
 }
 
 func newProxyHandler(
-	validator *jwtValidator,
+	validator *streamtoken.Validator,
 	vod cdnTarget,
 	live cdnTarget,
 	httpc *http.Client,
@@ -91,7 +91,7 @@ func (h *proxyHandler) handle(c *gin.Context) {
 		return
 	}
 
-	cl, err := h.validator.validate(token)
+	cl, err := h.validator.Validate(token)
 	if err != nil {
 		log.L.Debug().Err(err).Msg("jwt validation failed")
 		c.String(http.StatusUnauthorized, "invalid jwt")
@@ -101,18 +101,18 @@ func (h *proxyHandler) handle(c *gin.Context) {
 	// Live is a separate origin with its own signers and hosts; the VOD target
 	// is used otherwise.
 	target := h.vod
-	if cl.live {
+	if cl.Live {
 		target = h.live
 	}
-	signer, host, err := target.resolve(cl.provider, h.defaultProvider)
+	signer, host, err := target.resolve(cl.Provider, h.defaultProvider)
 	if err != nil {
-		log.L.Warn().Err(err).Str("provider_claim", string(cl.provider)).Msg("provider resolution failed")
+		log.L.Warn().Err(err).Str("provider_claim", string(cl.Provider)).Msg("provider resolution failed")
 		c.String(http.StatusBadRequest, err.Error())
 		return
 	}
 
 	reqPath := c.Request.URL.Path
-	if !pathUnderBase(reqPath, cl.base) {
+	if !pathUnderBase(reqPath, cl.Base) {
 		c.String(http.StatusForbidden, "path not under jwt base claim")
 		return
 	}
@@ -122,11 +122,11 @@ func (h *proxyHandler) handle(c *gin.Context) {
 	// the cache by them, and cache only briefly — see fetchAndClean and the
 	// no-store header below. For VOD timeShift is "" and behavior is unchanged.
 	var timeShift string
-	if cl.live {
+	if cl.Live {
 		timeShift = timeShiftParams(c)
 	}
 
-	cleaned, upstreamURL, err := h.fetchAndClean(c.Request.Context(), signer, host, reqPath, cl.live, timeShift)
+	cleaned, upstreamURL, err := h.fetchAndClean(c.Request.Context(), signer, host, reqPath, cl.Live, timeShift)
 	if err != nil {
 		log.L.Warn().Err(err).Str("path", reqPath).Str("url", upstreamURL).Msg("failed to fetch playlist from cdn")
 		c.String(http.StatusBadGateway, "upstream fetch failed")
@@ -158,13 +158,13 @@ func (h *proxyHandler) handle(c *gin.Context) {
 	// (.m3u8) URIs so the variant request reaches the proxy with the same window
 	// and it forwards it upstream. Only manifests get the window — segment
 	// (.mp4/.ts) requests don't need it (and it would just fragment the cache).
-	if cl.live && timeShift != "" && path.Base(reqPath) == indexFilename {
+	if cl.Live && timeShift != "" && path.Base(reqPath) == indexFilename {
 		body = appendTimeShiftToManifestURIs(body, timeShift)
 	}
 
 	// Never let a live manifest be cached downstream — the client must re-poll
 	// to follow the live edge. VOD keeps the default (no header).
-	if cl.live {
+	if cl.Live {
 		c.Header("Cache-Control", "no-store, max-age=0")
 	}
 
@@ -265,7 +265,7 @@ func (h *proxyHandler) fetchAndClean(ctx context.Context, signer *signing.Signer
 	return body, attemptedURL, err
 }
 
-func (h *proxyHandler) authStringFor(signer *signing.Signer, host, reqPath, token string, cl claims) (string, error) {
+func (h *proxyHandler) authStringFor(signer *signing.Signer, host, reqPath, token string, cl streamtoken.Claims) (string, error) {
 	if path.Base(reqPath) == indexFilename {
 		// Master playlist: keep variant requests routed through this proxy
 		// with the same JWT. The live start-over window is appended separately
@@ -277,9 +277,9 @@ func (h *proxyHandler) authStringFor(signer *signing.Signer, host, reqPath, toke
 	// scatters segments across sibling directories under <base>, so signing
 	// the variant playlist's own path.Dir is too narrow and produces CF 403s
 	// on segments that resolve outside that directory.
-	resource := "https://" + host + cl.base + "*"
+	resource := "https://" + host + cl.Base + "*"
 
-	q, err := signer.SignRawQueryUntil(resource, segmentSignEnd(cl.exp, h.now(), h.signTTL))
+	q, err := signer.SignRawQueryUntil(resource, segmentSignEnd(cl.Exp, h.now(), h.signTTL))
 	if err != nil {
 		return "", err
 	}

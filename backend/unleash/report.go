@@ -3,7 +3,6 @@ package unleash
 import (
 	"strings"
 
-	"github.com/bcc-code/bcc-media-platform/backend/utils"
 	"github.com/gin-gonic/gin"
 )
 
@@ -20,14 +19,14 @@ type FlagRef struct {
 	Variant string
 }
 
-// MetricsMiddleware makes reporter reachable from any handler holding the gin
-// context, so decision points deep in the resolvers don't have to thread it
-// through. Register it alongside utils.FeatureFlagReporterMiddleware, whose
-// per-request state ReportConsidered also depends on.
+// MetricsMiddleware installs the per-request flag reporting state and makes reporter
+// reachable from any handler holding the gin context. Must run before handlers that
+// fan out into parallel resolver goroutines (e.g. gqlgen).
 //
 // reporter may be nil (Unleash unconfigured); reporting then no-ops.
 func MetricsMiddleware(reporter *MetricsReporter) gin.HandlerFunc {
 	return func(c *gin.Context) {
+		ensureReportedFlags(c)
 		c.Set(metricsReporterKey, reporter)
 		c.Next()
 	}
@@ -50,7 +49,7 @@ func reporterFrom(ctx *gin.Context) *MetricsReporter {
 // case — a request that reached the decision with the flag absent — which
 // Unleash needs in order to show anything other than 100% adoption.
 //
-// Exposure is counted at most once per request per flag (see utils.MarkCounted),
+// Exposure is counted at most once per request per flag (see markCounted),
 // so a query that resolves forty streams still counts one.
 //
 // Set flags are additionally echoed back as an `x-feature-flags` response
@@ -64,10 +63,10 @@ func ReportConsidered(ctx *gin.Context, flag string, variant string, enabled boo
 	}
 
 	if enabled {
-		utils.ReportFlagActivation(ctx, flag, variant)
+		reportFlagActivation(ctx, flag, variant)
 	}
 
-	if !utils.MarkCounted(ctx, flag) {
+	if !markCounted(ctx, flag) {
 		return
 	}
 	reporterFrom(ctx).Count(flag, variant, enabled)
@@ -139,7 +138,7 @@ func ReportDecisive(ctx *gin.Context, granted []string) {
 // returns nil when any ordinary role is present, because then the flag-derived
 // roles changed nothing — access was already granted without them.
 //
-// Roles reach this function in several shapes. utils.FeatureFlags.List emits
+// Roles reach this function in several shapes. FeatureFlags.List emits
 // both `key` and `key:variant`, so both `feature-flag:key` and
 // `feature-flag:key:variant` can appear for one flag. Intersections taken over
 // Application.ComputedRoles are additionally prefixed with the app code and the

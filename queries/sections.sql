@@ -37,16 +37,6 @@ WHERE s.id = ANY ($1::int[])
   AND s.status = 'published'
   AND p.status = 'published';
 
--- name: getSectionIDsForPages :many
-SELECT s.id::int AS id,
-       p.id::int AS page_id
-FROM sections s
-         JOIN pages p ON s.page_id = p.id
-WHERE p.id = ANY ($1::int[])
-  AND s.status = 'published'
-  AND p.status = 'published'
-ORDER BY s.sort;
-
 -- name: getSectionIDsForPagesWithRoles :many
 WITH roles AS (SELECT s.id,
                       COALESCE((SELECT array_agg(DISTINCT seu.usergroups_code) AS code
@@ -58,10 +48,10 @@ SELECT s.id::int AS id,
 FROM sections s
          JOIN pages p ON s.page_id = p.id
          JOIN roles r ON r.id = s.id
-WHERE p.id = ANY ($1::int[])
+WHERE p.id = ANY (@page_ids::int[])
   AND s.status = 'published'
   AND p.status = 'published'
-  AND r.roles && $2::varchar[]
+  AND r.roles && @roles::varchar[]
 ORDER BY s.sort;
 
 -- name: getPermissionsForSections :many

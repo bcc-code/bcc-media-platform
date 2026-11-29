@@ -5,12 +5,10 @@ import (
 
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/user"
-	"github.com/bcc-code/bcc-media-platform/backend/utils"
 )
 
 func PersonFrom(ctx context.Context, item *common.Person) *Person {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	return &Person{
 		ID:    item.ID.String(),
@@ -20,8 +18,7 @@ func PersonFrom(ctx context.Context, item *common.Person) *Person {
 }
 
 func PersonSectionItemFrom(ctx context.Context, item *common.Person, sort int, style common.ImageStyle) *SectionItem {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	return &SectionItem{
 		ID:    item.ID.String(),

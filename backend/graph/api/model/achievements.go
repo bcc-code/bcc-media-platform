@@ -4,13 +4,11 @@ import (
 	"context"
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/user"
-	"github.com/bcc-code/bcc-media-platform/backend/utils"
 )
 
 // AchievementFrom returns an Achievement from common.Achievement
 func AchievementFrom(ctx context.Context, i *common.Achievement) *Achievement {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	var group *AchievementGroup
 	if i.GroupID.Valid {
@@ -30,8 +28,7 @@ func AchievementFrom(ctx context.Context, i *common.Achievement) *Achievement {
 
 // AchievementGroupFrom returns an Achievement from common.Achievement
 func AchievementGroupFrom(ctx context.Context, i *common.AchievementGroup) *AchievementGroup {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	return &AchievementGroup{
 		ID:    i.ID.String(),

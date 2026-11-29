@@ -17,13 +17,13 @@ build: dist/api dist/jobs dist/pubsub-helper
 dist/api dist/jobs dist/pubsub-helper: ./**/*.go sqlc/.generated
 	CGO_ENABLED=0 go build -buildvcs=true -v -o $@ ./cmd/$(@F)
 
-sqlc/.generated: ../migrations/*.sql
+sqlc/.generated: ../migrations/*.sql ../queries/*.sql
 	go tool github.com/sqlc-dev/sqlc/cmd/sqlc generate
-	touch .generated
+	touch sqlc/.generated
 
-sql: 
+sql:
 	go tool github.com/sqlc-dev/sqlc/cmd/sqlc generate
-	touch .generated
+	touch sqlc/.generated
 
 run:
 	@echo "No 'run'. Did you mean 'run-api'?"

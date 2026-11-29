@@ -8,8 +8,8 @@ SELECT p.episode_id,
        p.watched_at,
        p.context
 FROM "users"."progress" p
-WHERE p.profile_id = $1::uuid
-  AND p.episode_id = ANY ($2::int[])
+WHERE p.profile_id = @profile_id::uuid
+  AND p.episode_id = ANY (@episode_ids::int[])
 ORDER BY watched, p.updated_at DESC;
 
 -- name: saveProgress :exec
@@ -64,12 +64,6 @@ WHERE p.profile_id = @profile_id
   AND ep.status = 'published'
   AND p.show_id = ANY (@show_ids::int[])
 ORDER BY p.show_id, p.updated_at DESC;
-
--- name: GetProgressedMediaIDs :many
-SELECT p.item_id
-FROM "users"."media_progress" p
-WHERE p.profile_id = @profile_id::uuid
-  AND p.item_id = ANY (@item_ids::uuid[]);
 
 -- name: RemoveProgressForMediaIDs :exec
 UPDATE users.media_progress p

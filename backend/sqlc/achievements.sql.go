@@ -470,36 +470,6 @@ func (q *Queries) ListAchievementGroups(ctx context.Context) ([]uuid.UUID, error
 	return items, nil
 }
 
-const listAchievements = `-- name: ListAchievements :many
-SELECT id
-FROM "public"."achievements"
-WHERE status = 'published'
-ORDER BY sort
-`
-
-func (q *Queries) ListAchievements(ctx context.Context) ([]uuid.UUID, error) {
-	rows, err := q.db.QueryContext(ctx, listAchievements)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		items = append(items, id)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const setAchievementAchieved = `-- name: SetAchievementAchieved :exec
 INSERT INTO "users"."achievements" (profile_id, achievement_id, achieved_at, condition_ids)
 VALUES ($1, $2, now(), $3)
@@ -527,8 +497,8 @@ WHERE a.profile_id = $1
 `
 
 type achievementAchievedAtParams struct {
-	ProfileID uuid.UUID   `db:"profile_id" json:"profileId"`
-	Column2   []uuid.UUID `db:"column_2" json:"column2"`
+	ProfileID      uuid.UUID   `db:"profile_id" json:"profileId"`
+	AchievementIds []uuid.UUID `db:"achievement_ids" json:"achievementIds"`
 }
 
 type achievementAchievedAtRow struct {
@@ -538,7 +508,7 @@ type achievementAchievedAtRow struct {
 }
 
 func (q *Queries) achievementAchievedAt(ctx context.Context, arg achievementAchievedAtParams) ([]achievementAchievedAtRow, error) {
-	rows, err := q.db.QueryContext(ctx, achievementAchievedAt, arg.ProfileID, pq.Array(arg.Column2))
+	rows, err := q.db.QueryContext(ctx, achievementAchievedAt, arg.ProfileID, pq.Array(arg.AchievementIds))
 	if err != nil {
 		return nil, err
 	}
@@ -547,55 +517,6 @@ func (q *Queries) achievementAchievedAt(ctx context.Context, arg achievementAchi
 	for rows.Next() {
 		var i achievementAchievedAtRow
 		if err := rows.Scan(&i.AchievementID, &i.AchievedAt, &i.ConfirmedAt); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const completedLessonsByTopic = `-- name: completedLessonsByTopic :many
-WITH total AS (SELECT l.topic_id, t.lesson_id,
-                      COUNT(t.id) task_count
-               FROM tasks t
-                        JOIN lessons l ON l.id = t.lesson_id
-               WHERE t.status = 'published'
-               GROUP BY l.topic_id, t.lesson_id),
-     completed AS (SELECT l.topic_id, t.lesson_id, ta.profile_id, COUNT(t.id) completed_count
-                   FROM tasks t
-                            JOIN lessons l ON l.id = t.lesson_id
-                            JOIN "users"."taskanswers" ta ON ta.task_id = t.id
-                   GROUP BY l.topic_id, t.lesson_id, ta.profile_id)
-SELECT total.topic_id as topic_id, completed.lesson_id::uuid as lesson_id, completed.profile_id::uuid as profile_id
-FROM completed
-         JOIN total ON total.lesson_id = completed.lesson_id
-WHERE completed.profile_id = ANY ($1::uuid[]) AND
-      completed.completed_count >= total.task_count
-GROUP BY total.topic_id, completed.lesson_id::uuid, completed.profile_id::uuid
-`
-
-type completedLessonsByTopicRow struct {
-	TopicID   uuid.UUID `db:"topic_id" json:"topicId"`
-	LessonID  uuid.UUID `db:"lesson_id" json:"lessonId"`
-	ProfileID uuid.UUID `db:"profile_id" json:"profileId"`
-}
-
-func (q *Queries) completedLessonsByTopic(ctx context.Context, profileIds []uuid.UUID) ([]completedLessonsByTopicRow, error) {
-	rows, err := q.db.QueryContext(ctx, completedLessonsByTopic, pq.Array(profileIds))
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []completedLessonsByTopicRow
-	for rows.Next() {
-		var i completedLessonsByTopicRow
-		if err := rows.Scan(&i.TopicID, &i.LessonID, &i.ProfileID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -743,46 +664,6 @@ func (q *Queries) getAchievements(ctx context.Context, dollar_1 []uuid.UUID) ([]
 			&i.Images,
 			&i.Conditions,
 		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const getAchievementsForActions = `-- name: getAchievementsForActions :many
-SELECT achievement_id::uuid as id, action::varchar as parent_id
-FROM achievementconditions
-WHERE collection = $1::varchar
-  AND action = ANY ($2::varchar[])
-`
-
-type getAchievementsForActionsParams struct {
-	Column1 string   `db:"column_1" json:"column1"`
-	Column2 []string `db:"column_2" json:"column2"`
-}
-
-type getAchievementsForActionsRow struct {
-	ID       uuid.UUID `db:"id" json:"id"`
-	ParentID string    `db:"parent_id" json:"parentId"`
-}
-
-func (q *Queries) getAchievementsForActions(ctx context.Context, arg getAchievementsForActionsParams) ([]getAchievementsForActionsRow, error) {
-	rows, err := q.db.QueryContext(ctx, getAchievementsForActions, arg.Column1, pq.Array(arg.Column2))
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []getAchievementsForActionsRow
-	for rows.Next() {
-		var i getAchievementsForActionsRow
-		if err := rows.Scan(&i.ID, &i.ParentID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -80,41 +80,6 @@ func (q *Queries) GetMediaProgress(ctx context.Context, arg GetMediaProgressPara
 	return items, nil
 }
 
-const getProgressedMediaIDs = `-- name: GetProgressedMediaIDs :many
-SELECT p.item_id
-FROM "users"."media_progress" p
-WHERE p.profile_id = $1::uuid
-  AND p.item_id = ANY ($2::uuid[])
-`
-
-type GetProgressedMediaIDsParams struct {
-	ProfileID uuid.UUID   `db:"profile_id" json:"profileId"`
-	ItemIds   []uuid.UUID `db:"item_ids" json:"itemIds"`
-}
-
-func (q *Queries) GetProgressedMediaIDs(ctx context.Context, arg GetProgressedMediaIDsParams) ([]uuid.UUID, error) {
-	rows, err := q.db.QueryContext(ctx, getProgressedMediaIDs, arg.ProfileID, pq.Array(arg.ItemIds))
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []uuid.UUID
-	for rows.Next() {
-		var item_id uuid.UUID
-		if err := rows.Scan(&item_id); err != nil {
-			return nil, err
-		}
-		items = append(items, item_id)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const removeProgressForMediaIDs = `-- name: RemoveProgressForMediaIDs :exec
 UPDATE users.media_progress p
 SET progress = 0.0
@@ -345,8 +310,8 @@ ORDER BY watched, p.updated_at DESC
 `
 
 type getProgressForProfileParams struct {
-	Column1 uuid.UUID `db:"column_1" json:"column1"`
-	Column2 []int32   `db:"column_2" json:"column2"`
+	ProfileID  uuid.UUID `db:"profile_id" json:"profileId"`
+	EpisodeIds []int32   `db:"episode_ids" json:"episodeIds"`
 }
 
 type getProgressForProfileRow struct {
@@ -361,7 +326,7 @@ type getProgressForProfileRow struct {
 }
 
 func (q *Queries) getProgressForProfile(ctx context.Context, arg getProgressForProfileParams) ([]getProgressForProfileRow, error) {
-	rows, err := q.db.QueryContext(ctx, getProgressForProfile, arg.Column1, pq.Array(arg.Column2))
+	rows, err := q.db.QueryContext(ctx, getProgressForProfile, arg.ProfileID, pq.Array(arg.EpisodeIds))
 	if err != nil {
 		return nil, err
 	}

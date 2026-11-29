@@ -195,7 +195,7 @@ func (r *Resolver) GetCollectionEntries(ctx context.Context, collectionId int, c
 	}
 
 	ls := r.GetLoaders()
-	personalizedLoaders := r.PersonalizedLoaders(ctx)
+	personalizedLoaders := r.GetPersonalizedLoaders(ctx)
 
 	col, err := ls.CollectionLoader.Get(ctx, collectionId)
 	if err != nil {

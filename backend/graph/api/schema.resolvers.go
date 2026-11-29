@@ -516,7 +516,7 @@ func (r *queryRootResolver) Search(ctx context.Context, queryString string, firs
 
 // Game is the resolver for the game field.
 func (r *queryRootResolver) Game(ctx context.Context, id string) (*model.Game, error) {
-	return uuidItemLoader(ctx, r.Loaders.GameLoader, model.GameFrom, id)
+	return resolverForUUID(ctx, &itemLoaders[uuid.UUID, common.Game]{Item: r.Loaders.GameLoader}, id, model.GameFrom)
 }
 
 // Short is the resolver for the short field.
@@ -564,12 +564,12 @@ func (r *queryRootResolver) PendingAchievements(ctx context.Context) ([]*model.A
 
 // Achievement is the resolver for the achievement field.
 func (r *queryRootResolver) Achievement(ctx context.Context, id string) (*model.Achievement, error) {
-	return uuidItemLoader(ctx, r.Loaders.AchievementLoader, model.AchievementFrom, id)
+	return resolverForUUID(ctx, &itemLoaders[uuid.UUID, common.Achievement]{Item: r.Loaders.AchievementLoader}, id, model.AchievementFrom)
 }
 
 // AchievementGroup is the resolver for the achievementGroup field.
 func (r *queryRootResolver) AchievementGroup(ctx context.Context, id string) (*model.AchievementGroup, error) {
-	return uuidItemLoader(ctx, r.Loaders.AchievementGroupLoader, model.AchievementGroupFrom, id)
+	return resolverForUUID(ctx, &itemLoaders[uuid.UUID, common.AchievementGroup]{Item: r.Loaders.AchievementGroupLoader}, id, model.AchievementGroupFrom)
 }
 
 // AchievementGroups is the resolver for the achievementGroups field.
@@ -612,8 +612,7 @@ func (r *queryRootResolver) StudyTopic(ctx context.Context, id string) (*model.S
 	if err != nil {
 		return nil, err
 	}
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 	return resolverFor(ctx, &itemLoaders[uuid.UUID, common.StudyTopic]{
 		Item: r.Loaders.StudyTopicLoader,
 	}, uid, func(ctx context.Context, topic *common.StudyTopic) *model.StudyTopic {
@@ -630,7 +629,7 @@ func (r *queryRootResolver) StudyLesson(ctx context.Context, id string) (*model.
 	if err != nil {
 		return nil, err
 	}
-	return uuidItemLoader(ctx, r.Loaders.StudyLessonLoader, model.LessonFrom, id)
+	return resolverForUUID(ctx, &itemLoaders[uuid.UUID, common.Lesson]{Item: r.Loaders.StudyLessonLoader}, id, model.LessonFrom)
 }
 
 // Calendar is the resolver for the calendar field.
@@ -878,7 +877,7 @@ func (r *queryRootResolver) LegacyIDLookup(ctx context.Context, options *model.L
 
 // Prompts is the resolver for the prompts field.
 func (r *queryRootResolver) Prompts(ctx context.Context, timestamp *string) ([]model.Prompt, error) {
-	loaders := r.FilteredLoaders(ctx)
+	loaders := r.GetFilteredLoaders(ctx)
 	if timestamp != nil {
 		withTimestampExpiration(ctx, "prompts:"+loaders.Key, timestamp, func() {
 			ids, err := loaders.PromptIDsLoader(ctx)

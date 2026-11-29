@@ -5,15 +5,13 @@ import (
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/log"
 	"github.com/bcc-code/bcc-media-platform/backend/user"
-	"github.com/bcc-code/bcc-media-platform/backend/utils"
 	"strconv"
 	"time"
 )
 
 // CalendarEntryFrom returns a gql entry from entry
 func CalendarEntryFrom(ctx context.Context, i *common.CalendarEntry) CalendarEntry {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	id := strconv.Itoa(i.ID)
 	var event *Event

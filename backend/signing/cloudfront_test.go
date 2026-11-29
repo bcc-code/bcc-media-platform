@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aws/aws-sdk-go/service/cloudfront/sign"
+	"github.com/aws/aws-sdk-go-v2/feature/cloudfront/sign"
 	"github.com/bcc-code/bcc-media-platform/backend/signing/mocks"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

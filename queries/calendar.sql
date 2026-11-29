@@ -48,9 +48,9 @@ SELECT e.id,
                WHERE ea3.id = e.episode_id
                  AND ea3.published
                  AND ea3.published_on > now()
-                 AND NOT (er3.roles_earlyaccess && $2::varchar[]))
+                 AND NOT (er3.roles_earlyaccess && @roles::varchar[]))
                                            AS episode_locked,
-       COALESCE((SELECT bool_or(cu.usergroups_code = ANY ($2::varchar[]))
+       COALESCE((SELECT bool_or(cu.usergroups_code = ANY (@roles::varchar[]))
                  FROM calendarentries_usergroups_buffer cu
                  WHERE cu.calendarentries_id = e.id),
                 true)::boolean             AS buffer_allowed
@@ -59,12 +59,12 @@ FROM calendarentries e
                                    json_object_agg(ts.languages_code, ts.description) AS description
                             FROM calendarentries_translations ts
                             WHERE ts.calendarentries_id = e.id) ts ON true
-         LEFT JOIN episode_roles er ON er.id = e.episode_id AND er.roles && $2::varchar[]
+         LEFT JOIN episode_roles er ON er.id = e.episode_id AND er.roles && @roles::varchar[]
          LEFT JOIN episode_availability ea ON ea.id = er.id AND ea.published
          LEFT JOIN seasons se ON se.id = e.season_id AND se.status = 'published'
          LEFT JOIN shows sh ON sh.id = e.show_id AND sh.status = 'published'
 WHERE e.status = 'published'
-  AND e.id = ANY ($1::int[]);
+  AND e.id = ANY (@ids::int[]);
 
 -- name: getCalendarEntryIDsForEvents :many
 SELECT e.id, e.event_id as parent_id
@@ -77,7 +77,7 @@ ORDER BY e.start;
 SELECT e.id
 FROM calendarentries e
 WHERE e.status = 'published'
-  AND (e.start >= $1::timestamptz AND e.start <= $2::timestamptz)
+  AND (e.start >= @from_date::timestamptz AND e.start <= @to_date::timestamptz)
 ORDER BY e.start;
 
 -- name: listEvents :many
@@ -113,8 +113,8 @@ WHERE e.status = 'published'
 SELECT e.id
 FROM events e
 WHERE e.status = 'published'
-  AND ((e.start >= $1::timestamptz AND e.start <= $2::timestamptz) OR
-       (e.end >= $1::timestamptz AND e.end <= $2::timestamptz))
+  AND ((e.start >= @from_date::timestamptz AND e.start <= @to_date::timestamptz) OR
+       (e.end >= @from_date::timestamptz AND e.end <= @to_date::timestamptz))
 ORDER BY e.start;
 
 -- name: getCalendarEntriesByID :many
@@ -153,7 +153,6 @@ FROM calendarentries e
          LEFT JOIN seasons se ON se.id = e.season_id
          LEFT JOIN shows sh ON sh.id = e.show_id
 WHERE e.id = ANY ($1::int[]);
-
 
 -- name: GetCalendarEntriesTranslatable :many
 SELECT e.id, COALESCE(et.title, '')::varchar AS title, description

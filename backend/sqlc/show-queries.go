@@ -70,8 +70,8 @@ func (q *Queries) ListAllPermittedShowIDs(ctx context.Context, permissions []str
 // GetShowIDsWithRoles returns ids for season filtered by roles
 func (rq *RoleQueries) GetShowIDsWithRoles(ctx context.Context, ids []int) ([]int, error) {
 	rows, err := rq.queries.getShowIDsWithRoles(ctx, getShowIDsWithRolesParams{
-		Column1: intToInt32(ids),
-		Column2: rq.roles,
+		Ids:   intToInt32(ids),
+		Roles: rq.roles,
 	})
 	if err != nil {
 		return nil, err
@@ -82,8 +82,8 @@ func (rq *RoleQueries) GetShowIDsWithRoles(ctx context.Context, ids []int) ([]in
 // GetShowUUIDsWithRoles returns ids for season filtered by roles
 func (rq *RoleQueries) GetShowUUIDsWithRoles(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error) {
 	rows, err := rq.queries.getShowUUIDsWithRoles(ctx, getShowUUIDsWithRolesParams{
-		Column1: ids,
-		Column2: rq.roles,
+		Ids:   ids,
+		Roles: rq.roles,
 	})
 	if err != nil {
 		return nil, err

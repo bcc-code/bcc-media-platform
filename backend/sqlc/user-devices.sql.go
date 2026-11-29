@@ -141,47 +141,6 @@ func (q *Queries) ListDevicesInApplicationGroup(ctx context.Context, groupID uui
 	return items, nil
 }
 
-const getDevicesForProfiles = `-- name: getDevicesForProfiles :many
-SELECT d.token, d.profile_id, d.updated_at, d.name, d.languages, d.id, d.application_group_id, d.os, d.app_build_number
-FROM users.devices d
-WHERE d.profile_id = ANY ($1::uuid[])
-  AND d.updated_at > (NOW() - interval '6 months')
-ORDER BY updated_at DESC
-`
-
-func (q *Queries) getDevicesForProfiles(ctx context.Context, dollar_1 []uuid.UUID) ([]UsersDevice, error) {
-	rows, err := q.db.QueryContext(ctx, getDevicesForProfiles, pq.Array(dollar_1))
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []UsersDevice
-	for rows.Next() {
-		var i UsersDevice
-		if err := rows.Scan(
-			&i.Token,
-			&i.ProfileID,
-			&i.UpdatedAt,
-			&i.Name,
-			pq.Array(&i.Languages),
-			&i.ID,
-			&i.ApplicationGroupID,
-			&i.Os,
-			&i.AppBuildNumber,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listDevices = `-- name: listDevices :many
 SELECT d.token, d.profile_id, d.updated_at, d.name, d.languages, d.id, d.application_group_id, d.os, d.app_build_number
 FROM users.devices d
@@ -191,59 +150,6 @@ ORDER BY updated_at DESC
 
 func (q *Queries) listDevices(ctx context.Context) ([]UsersDevice, error) {
 	rows, err := q.db.QueryContext(ctx, listDevices)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []UsersDevice
-	for rows.Next() {
-		var i UsersDevice
-		if err := rows.Scan(
-			&i.Token,
-			&i.ProfileID,
-			&i.UpdatedAt,
-			&i.Name,
-			pq.Array(&i.Languages),
-			&i.ID,
-			&i.ApplicationGroupID,
-			&i.Os,
-			&i.AppBuildNumber,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listDevicesForRoles = `-- name: listDevicesForRoles :many
-SELECT d.token, d.profile_id, d.updated_at, d.name, d.languages, d.id, d.application_group_id, d.os, d.app_build_number
-FROM users.devices d
-         LEFT JOIN users.profiles p ON d.profile_id = p.id
-         LEFT JOIN users.users u ON p.user_id = u.id
-WHERE
-    d.application_group_id = $1::uuid
-  AND (
-    (u.roles && $2::varchar[] AND d.profile_id IS NOT NULL)
-        OR ('public' = ANY($2::varchar[]) AND d.profile_id IS NULL)
-    )
-  AND d.updated_at > (NOW() - INTERVAL '6 months')
-ORDER BY d.updated_at DESC
-`
-
-type listDevicesForRolesParams struct {
-	Appgroupid uuid.UUID `db:"appgroupid" json:"appgroupid"`
-	Roles      []string  `db:"roles" json:"roles"`
-}
-
-func (q *Queries) listDevicesForRoles(ctx context.Context, arg listDevicesForRolesParams) ([]UsersDevice, error) {
-	rows, err := q.db.QueryContext(ctx, listDevicesForRoles, arg.Appgroupid, pq.Array(arg.Roles))
 	if err != nil {
 		return nil, err
 	}

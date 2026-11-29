@@ -11,7 +11,6 @@ import (
 	"github.com/bcc-code/bcc-media-platform/backend/graph/api/model"
 	"github.com/bcc-code/bcc-media-platform/backend/sqlc"
 	"github.com/bcc-code/bcc-media-platform/backend/user"
-	"github.com/bcc-code/bcc-media-platform/backend/utils"
 	"github.com/google/uuid"
 	"github.com/samber/lo"
 )
@@ -266,8 +265,7 @@ func (r *Resolver) getShorts(ctx context.Context, cursor *string, limit *int, in
 }
 
 func shortToShort(ctx context.Context, short *common.Short) *model.Short {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 	return &model.Short{
 		ID:          short.ID.String(),
 		Title:       short.Title.Get(languages),
@@ -297,7 +295,11 @@ func (r *Resolver) applyWatchedFilter(ctx context.Context, shortIDs []uuid.UUID,
 	if err != nil {
 		return nil, err
 	}
-	progress, err := r.GetProfileLoaders(ctx).MediaProgressLoader.GetMany(ctx, lo.Values(mappedIDs))
+	pl, err := r.GetProfileLoaders(ctx)
+	if err != nil {
+		return nil, err
+	}
+	progress, err := pl.MediaProgressLoader.GetMany(ctx, lo.Values(mappedIDs))
 	if err != nil {
 		return nil, err
 	}

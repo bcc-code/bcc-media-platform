@@ -14,8 +14,7 @@ import (
 
 // EpisodeFrom coverts a common.Episode into an GQL episode type
 func EpisodeFrom(ctx context.Context, e *common.Episode) *Episode {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 	var season *Season
 	if e.SeasonID.Valid {
 		season = &Season{
@@ -99,8 +98,7 @@ func EpisodeFrom(ctx context.Context, e *common.Episode) *Episode {
 
 // EpisodeSectionItemFrom returns a SectionItem
 func EpisodeSectionItemFrom(ctx context.Context, s *common.Episode, sort int, sectionStyle string, numberInTitle bool) *SectionItem {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	episode := EpisodeFrom(ctx, s)
 

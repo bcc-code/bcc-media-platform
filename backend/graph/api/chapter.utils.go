@@ -10,7 +10,6 @@ import (
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/graph/api/model"
 	"github.com/bcc-code/bcc-media-platform/backend/user"
-	"github.com/bcc-code/bcc-media-platform/backend/utils"
 	"github.com/google/uuid"
 )
 
@@ -55,8 +54,7 @@ func resolveChapters(ctx context.Context, loaders *loaders.BatchLoaders, episode
 
 	for _, tm := range tms {
 
-		ginCtx, _ := utils.GinCtx(ctx)
-		languages := user.GetLanguagesFromCtx(ginCtx)
+		languages := user.LanguagesFrom(ctx)
 		title := tm.Title.Get(languages)
 		phrase, _ := loaders.PhraseLoader.Get(ctx, tm.ContentType.Value)
 		emptyTitle := title == ""
@@ -124,8 +122,7 @@ func resolveChapter(ctx context.Context, loaders *loaders.BatchLoaders, episodeI
 		return nil, err
 	}
 
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 	title := tm.Title.Get(languages)
 	phrase, _ := loaders.PhraseLoader.Get(ctx, tm.ContentType.Value)
 	emptyTitle := title == ""

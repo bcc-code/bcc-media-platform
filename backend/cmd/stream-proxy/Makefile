@@ -1,7 +1,4 @@
-.PHONY: run watch
+.PHONY: run
 
 run:
 	go run .
-
-watch:
-	cd ../../ && fresh -c cmd/stream-proxy/.fresh.yaml

@@ -2,7 +2,7 @@ package signing
 
 import (
 	"github.com/ansel1/merry/v2"
-	"github.com/aws/aws-sdk-go/service/cloudfront/sign"
+	"github.com/aws/aws-sdk-go-v2/feature/cloudfront/sign"
 )
 
 // CloudFrontConfig supplies the CloudFront signing key path and key ID.

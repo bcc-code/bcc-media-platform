@@ -1,4 +1,4 @@
-package notifications
+package push
 
 import (
 	"context"
@@ -44,11 +44,11 @@ func TestResolveTargets(t *testing.T) {
 	}
 
 	queries := sqlc.New(db)
-	utils := NewUtils(queries)
+	service := NewServiceWithApp(nil, queries)
 
 	// Note: This is local data that needs to be adjusted for this test to make any real sense
 	// It was built primarily so it was easy to compare the old and the new implementation
-	res, err := utils.ResolveTargets(ctx, uuid.MustParse("98f23cf0-7de1-4868-9343-0f6b5d39941b"), []uuid.UUID{
+	res, err := service.ResolveTargets(ctx, uuid.MustParse("98f23cf0-7de1-4868-9343-0f6b5d39941b"), []uuid.UUID{
 		uuid.MustParse("e2ddc055-b917-4007-ac93-e50fa584ea9e"),
 	})
 	assert.NoError(t, err)

@@ -1,6 +1,3 @@
--- name: GetUserIDByEmail :one
-SELECT id FROM directus_users WHERE email = $1;
-
 -- name: GetDirectusUserByID :one
 -- admin_access mirrors Directus 11's derivation: any policy with
 -- admin_access attached to the user directly or to the user's role or any

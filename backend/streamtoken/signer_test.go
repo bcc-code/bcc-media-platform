@@ -56,26 +56,14 @@ func TestSignURLRoundTrip(t *testing.T) {
 	tokStr := parsed.Query().Get("jwt")
 	require.NotEmpty(t, tokStr, "jwt query param must be present")
 
-	// Validate using the same machinery the stream-proxy uses
-	// (backend/cmd/stream-proxy/jwt.go).
-	tok, err := jwt.Parse(
-		[]byte(tokStr),
-		jwt.WithKey(jwa.HS256, []byte(cfg.secret)),
-		jwt.WithValidate(true),
-		jwt.WithAcceptableSkew(time.Minute),
-		jwt.WithIssuer(cfg.issuer),
-	)
+	validator, err := NewValidator(cfg.secret, cfg.issuer)
 	require.NoError(t, err)
-
-	raw, ok := tok.Get("base")
-	require.True(t, ok, "base claim must be present")
-	baseStr, ok := raw.(string)
-	require.True(t, ok, "base claim must be a string")
-	assert.Equal(t, "/out/v1/2da6f0ab51344ff4a1048741da66d6df/1b5a8f5803a4459eb1bb430f8a79e524/", baseStr)
-
-	provRaw, ok := tok.Get("provider")
-	require.True(t, ok, "provider claim must be present (default primary provider)")
-	assert.Equal(t, "ioriver", provRaw)
+	cl, err := validator.Validate(tokStr)
+	require.NoError(t, err)
+	assert.Equal(t, "/out/v1/2da6f0ab51344ff4a1048741da66d6df/1b5a8f5803a4459eb1bb430f8a79e524/", cl.Base)
+	assert.Equal(t, ProviderIoriver, cl.Provider)
+	assert.False(t, cl.Live)
+	assert.WithinDuration(t, expiresAt, cl.Exp, time.Second)
 }
 
 func TestSignURLHyphenatedChannelPath(t *testing.T) {

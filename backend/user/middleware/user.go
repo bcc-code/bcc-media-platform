@@ -74,7 +74,7 @@ func getExplicitRolesFromContext(ctx *gin.Context, queries *sqlc.Queries) []stri
 
 func getFeatureFlagRolesFromContext(ctx *gin.Context, queries *sqlc.Queries) []string {
 	var roles []string
-	featureFlags := utils.GetFeatureFlags(ctx)
+	featureFlags := unleash.GetFeatureFlags(ctx)
 
 	for _, flag := range featureFlags.List() {
 		roles = append(roles, unleash.RolePrefix+flag)
@@ -118,7 +118,7 @@ func withRequestRoles(u *common.User, requestRoles []string) *common.User {
 // Only recorded here; counted later, if the request goes on to run a
 // role-filtered query. A failure to load the roles means we cannot tell, so we
 // record nothing rather than over-reporting.
-func recordFlagRoleCandidates(ctx *gin.Context, queries *sqlc.Queries, featureFlags utils.FeatureFlags) {
+func recordFlagRoleCandidates(ctx *gin.Context, queries *sqlc.Queries, featureFlags unleash.FeatureFlags) {
 	allRoles, err := getRoles(ctx, queries)
 	if err != nil {
 		log.L.Warn().Err(err).Msg("Loading roles for feature-flag usage reporting failed")

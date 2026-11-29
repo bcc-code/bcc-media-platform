@@ -71,24 +71,18 @@ FROM seasons s
          LEFT JOIN directus_files fs ON fs.id = COALESCE(s.image_file_id, sh.image_file_id)
 WHERE s.id = ANY ($1::int[]);
 
--- name: getSeasonIDsForShows :many
-SELECT s.id, s.show_id
-FROM seasons s
-WHERE s.show_id = ANY ($1::int[])
-ORDER BY s.season_number;
-
 -- name: getSeasonIDsForShowsWithRoles :many
 SELECT se.id,
        se.show_id
 FROM seasons se
          LEFT JOIN season_availability access ON access.id = se.id
          LEFT JOIN season_roles roles ON roles.id = se.id
-WHERE se.show_id = ANY ($1::int[])
+WHERE se.show_id = ANY (@show_ids::int[])
   AND access.published
   AND access.available_to > now()
   AND (
-        (roles.roles && $2::varchar[] AND access.available_from < now()) OR
-        (roles.roles_earlyaccess && $2::varchar[])
+        (roles.roles && @roles::varchar[] AND access.available_from < now()) OR
+        (roles.roles_earlyaccess && @roles::varchar[])
     )
 ORDER BY se.season_number;
 
@@ -97,12 +91,12 @@ SELECT se.id
 FROM seasons se
          LEFT JOIN season_availability access ON access.id = se.id
          LEFT JOIN season_roles roles ON roles.id = se.id
-WHERE se.id = ANY ($1::int[])
+WHERE se.id = ANY (@ids::int[])
   AND access.published
   AND access.available_to > now()
   AND (
-        (roles.roles && $2::varchar[] AND access.available_from < now()) OR
-        (roles.roles_earlyaccess && $2::varchar[])
+        (roles.roles && @roles::varchar[] AND access.available_from < now()) OR
+        (roles.roles_earlyaccess && @roles::varchar[])
     );
 
 -- name: getPermissionsForSeasons :many

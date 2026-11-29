@@ -6,7 +6,6 @@ import (
 	"database/sql"
 	"fmt"
 	"strconv"
-	"sync"
 	"time"
 
 	"cloud.google.com/go/pubsub"
@@ -116,16 +115,16 @@ func (r *Resolver) GetPersonalizedLoaders(ctx context.Context) *loaders.Personal
 	return r.PersonalizedLoaders(ctx)
 }
 
-func (r *Resolver) GetProfileLoaders(ctx context.Context) *loaders.ProfileLoaders {
-	return r.ProfileLoaders(ctx)
+// GetProfileLoaders returns ErrProfileNotSet when the request has no profile
+func (r *Resolver) GetProfileLoaders(ctx context.Context) (*loaders.ProfileLoaders, error) {
+	if ls := r.ProfileLoaders(ctx); ls != nil {
+		return ls, nil
+	}
+	return nil, ErrProfileNotSet
 }
 
 func (r *Resolver) GetS3Client() *s3.Client {
 	return r.S3Client
-}
-
-func (r *Resolver) GetFileSigner() *signing.CloudFrontSigner {
-	return r.FileSigner
 }
 
 // GetStreamSigner returns the stream-proxy URL signer (used by the export).
@@ -155,7 +154,7 @@ func pickProviderFromFlag(ctx context.Context, flag string) streamtoken.Provider
 	if ginCtx == nil {
 		return streamtoken.ProviderUnspecified
 	}
-	flags := utils.GetFeatureFlags(ginCtx)
+	flags := unleash.GetFeatureFlags(ginCtx)
 	v, ok := flags.GetVariant(flag)
 	// Reported either way: the flag being absent here is the control
 	// observation Unleash needs to show anything but 100% adoption.
@@ -174,10 +173,6 @@ func pickProviderFromFlag(ctx context.Context, flag string) streamtoken.Provider
 
 func (r *Resolver) GetCDNConfig() export.CDNConfig {
 	return r.APIConfig
-}
-
-func (r *Resolver) GetDB() *sql.DB {
-	return r.DB
 }
 
 func (r *Resolver) GetDatabase() *sql.DB {
@@ -203,19 +198,17 @@ var (
 	ErrProfileNotSet = common.ErrProfileNotSet
 )
 
-// requestLocks is keyed by cache key; it serializes the factory call for a given
-// key. It is a sync.Map because fields like CalendarEntry.buffer resolve
-// concurrently (gqlgen dispatches one goroutine per field), so multiple
-// goroutines may get-or-create a lock for the same key at once.
-var requestLocks sync.Map // map[string]*sync.Mutex
-var requestCache = cache.New[string, any]()
-
 type timedCacheEntry[t any] struct {
 	Cached time.Time
 	Entry  t
 }
 
 var truncateTime = time.Second * 1
+
+// timestampCacheKey namespaces withCacheAndTimestamp entries in the shared memorycache
+func timestampCacheKey(key string) string {
+	return "ts:" + key
+}
 
 func withCacheAndTimestamp[r any](ctx context.Context, key string, factory func(ctx context.Context) (r, error), expiry time.Duration, timestamp *string) (r, error) {
 	ctx, span := otel.Tracer("cache").Start(ctx, "with-timestamp")
@@ -234,26 +227,22 @@ func withCacheAndTimestamp[r any](ctx context.Context, key string, factory func(
 		ts = &truncated
 	}
 
-	var entry timedCacheEntry[r]
-	if result, ok := requestCache.Get(key); ok {
-		if entry, ok = result.(timedCacheEntry[r]); ok {
-			if ts == nil || entry.Cached.Equal(*ts) || entry.Cached.After(*ts) {
-				return entry.Entry, nil
-			}
-		}
+	key = timestampCacheKey(key)
+	fresh := func() (timedCacheEntry[r], bool) {
+		entry, ok := memorycache.Get[timedCacheEntry[r]](key)
+		return entry, ok && (ts == nil || !entry.Cached.Before(*ts))
 	}
 
-	lockAny, _ := requestLocks.LoadOrStore(key, &sync.Mutex{})
-	lock := lockAny.(*sync.Mutex)
-	lock.Lock()
-	defer lock.Unlock()
+	if entry, ok := fresh(); ok {
+		return entry.Entry, nil
+	}
 
-	if result, ok := requestCache.Get(key); ok {
-		if entry, ok = result.(timedCacheEntry[r]); ok {
-			if ts == nil || entry.Cached.Equal(*ts) || entry.Cached.After(*ts) {
-				return entry.Entry, nil
-			}
-		}
+	unlock := utils.Lock(key)
+	defer unlock()
+
+	entry, ok := fresh()
+	if ok {
+		return entry.Entry, nil
 	}
 
 	item, err := factory(ctx)
@@ -264,7 +253,7 @@ func withCacheAndTimestamp[r any](ctx context.Context, key string, factory func(
 		Cached: time.Now().Truncate(truncateTime),
 		Entry:  item,
 	}
-	requestCache.Set(key, entry, cache.WithExpiration(expiry))
+	memorycache.Set(key, entry, cache.WithExpiration(expiry))
 
 	return entry.Entry, nil
 }
@@ -308,9 +297,18 @@ func resolverForIntID[t any, r any](ctx context.Context, loaders *itemLoaders[in
 	return resolverFor(ctx, loaders, int(intID), converter)
 }
 
+// resolverForUUID returns a resolver for items with uuids as keys
+func resolverForUUID[t any, r any](ctx context.Context, loaders *itemLoaders[uuid.UUID, t], id string, converter func(context.Context, *t) r) (res r, err error) {
+	uid, err := uuid.Parse(id)
+	if err != nil {
+		return res, err
+	}
+
+	return resolverFor(ctx, loaders, uid, converter)
+}
+
 func imageOrFallback(ctx context.Context, images common.Images, style *model.ImageStyle, fallbacks ...common.Images) *string {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 	s := "default"
 	if style != nil && style.IsValid() {
 		s = style.String()
@@ -415,7 +413,7 @@ func resolveMessageSection(ctx context.Context, r *messageSectionResolver, s *co
 		return nil, nil
 	}
 
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	return lo.Map(group.Messages, func(i common.Message, _ int) *model.Message {
 		return &model.Message{
@@ -551,31 +549,3 @@ func (r *Resolver) getUserInfo(ctx context.Context, userID string) (auth0.UserIn
 	}, cache.WithExpiration(time.Second*2))
 }
 
-func uuidItemLoader[T any, R any](
-	ctx context.Context,
-	loader *loaders.Loader[uuid.UUID, *T],
-	converter func(context.Context, *T) *R,
-	idString string) (*R, error) {
-	return itemLoader(ctx, loader, converter, uuid.Parse, idString)
-}
-
-func itemLoader[K comparable, T any, R any](
-	ctx context.Context,
-	loader *loaders.Loader[K, *T],
-	converter func(context.Context, *T) *R,
-	idValidator func(i string) (K, error),
-	idString string,
-) (*R, error) {
-	uid, err := idValidator(idString)
-	if err != nil {
-		return nil, err
-	}
-	i, err := loader.Get(ctx, uid)
-	if err != nil {
-		return nil, err
-	}
-	if i == nil {
-		return nil, ErrItemNotFound
-	}
-	return converter(ctx, i), nil
-}

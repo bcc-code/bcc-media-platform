@@ -31,11 +31,11 @@ func (r *showResolver) Image(ctx context.Context, obj *model.Show, style *model.
 
 // EpisodeCount is the resolver for the episodeCount field.
 func (r *showResolver) EpisodeCount(ctx context.Context, obj *model.Show) (int, error) {
-	seasonIDs, err := r.FilteredLoaders(ctx).SeasonsLoader.Get(ctx, utils.AsInt(obj.ID))
+	seasonIDs, err := r.GetFilteredLoaders(ctx).SeasonsLoader.Get(ctx, utils.AsInt(obj.ID))
 	if err != nil {
 		return 0, err
 	}
-	el := r.FilteredLoaders(ctx).EpisodesLoader
+	el := r.GetFilteredLoaders(ctx).EpisodesLoader
 	for _, id := range seasonIDs {
 		if id == nil {
 			continue
@@ -59,7 +59,7 @@ func (r *showResolver) EpisodeCount(ctx context.Context, obj *model.Show) (int, 
 
 // SeasonCount is the resolver for the seasonCount field.
 func (r *showResolver) SeasonCount(ctx context.Context, obj *model.Show) (int, error) {
-	seasonIDs, err := r.FilteredLoaders(ctx).SeasonsLoader.Get(ctx, utils.AsInt(obj.ID))
+	seasonIDs, err := r.GetFilteredLoaders(ctx).SeasonsLoader.Get(ctx, utils.AsInt(obj.ID))
 	if err != nil {
 		return 0, err
 	}
@@ -73,7 +73,7 @@ func (r *showResolver) Seasons(ctx context.Context, obj *model.Show, first *int,
 		return nil, err
 	}
 
-	itemIDs, err := r.FilteredLoaders(ctx).SeasonsLoader.Get(ctx, int(intID))
+	itemIDs, err := r.GetFilteredLoaders(ctx).SeasonsLoader.Get(ctx, int(intID))
 	if err != nil {
 		return nil, err
 	}
@@ -103,10 +103,14 @@ func (r *showResolver) DefaultEpisode(ctx context.Context, obj *model.Show) (*mo
 	if err != nil {
 		return nil, err
 	}
-	ls := r.FilteredLoaders(ctx)
+	ls := r.GetFilteredLoaders(ctx)
 	var eID *int
 	if p, _ := getProfile(ctx); p != nil {
-		m, err := r.GetProfileLoaders(ctx).ShowDefaultEpisodeLoader.Get(ctx, s.ID)
+		pl, err := r.GetProfileLoaders(ctx)
+		if err != nil {
+			return nil, err
+		}
+		m, err := pl.ShowDefaultEpisodeLoader.Get(ctx, s.ID)
 		if err != nil {
 			return nil, err
 		}

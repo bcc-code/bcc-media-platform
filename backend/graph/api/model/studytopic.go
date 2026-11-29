@@ -4,13 +4,11 @@ import (
 	"context"
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/user"
-	"github.com/bcc-code/bcc-media-platform/backend/utils"
 )
 
 // StudyTopicFrom a studytopic
 func StudyTopicFrom(ctx context.Context, topic *common.StudyTopic) *StudyTopic {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	var images []*Image
 	for key, img := range topic.Images.GetForLanguages(languages) {
@@ -35,8 +33,7 @@ func StudyTopicFrom(ctx context.Context, topic *common.StudyTopic) *StudyTopic {
 func StudyTopicSectionItemFrom(ctx context.Context, topic *common.StudyTopic, sort int, imageStyle common.ImageStyle) *SectionItem {
 	item := StudyTopicFrom(ctx, topic)
 
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	return &SectionItem{
 		ID:          topic.ID.String(),

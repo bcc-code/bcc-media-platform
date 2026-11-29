@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	firebasesdk "firebase.google.com/go/v4"
 
 	awsSDKConfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/mediapackagevod"
@@ -16,7 +17,6 @@ import (
 	"github.com/bcc-code/bcc-media-platform/backend/log"
 	"github.com/bcc-code/bcc-media-platform/backend/members"
 	"github.com/bcc-code/bcc-media-platform/backend/middleware"
-	"github.com/bcc-code/bcc-media-platform/backend/notifications"
 	"github.com/bcc-code/bcc-media-platform/backend/push"
 	"github.com/bcc-code/bcc-media-platform/backend/remotecache"
 	"github.com/bcc-code/bcc-media-platform/backend/scheduler"
@@ -93,11 +93,13 @@ func main() {
 
 	sr := scheduler.New(config.ServiceUrl+"/api/tasks", config.ServiceUrl, config.CloudTasks.QueueID, config.InvokerServiceAccount)
 
-	pushService, err := push.NewService(ctx, config.Firebase.ProjectID, queries)
+	firebaseApp, err := firebasesdk.NewApp(ctx, &firebasesdk.Config{ProjectID: config.Firebase.ProjectID})
 	if err != nil {
-		log.L.Panic().Err(err).Msg("Failed to initialize push service")
+		log.L.Panic().Err(err).Msg("Failed to initialize firebase")
 		return
 	}
+	pushService := push.NewServiceWithApp(firebaseApp, queries)
+	remoteCache := remotecache.New(rdb, redislock.New(rdb))
 
 	authClient := auth0.New(config.Auth0)
 
@@ -105,28 +107,22 @@ func main() {
 		Name: "Members",
 	})
 	membersClient := members.New(config.Members, authClient, breaker)
-	notificationUtils := notifications.NewUtils(queries)
 
 	videomanipulatorService := videomanipulator.NewVideoManipulatorService(config.VideoManipulator.baseURL, config.VideoManipulator.apiKey)
 
 	mh := &modelHandler{
-		scheduler:         sr,
-		push:              pushService,
-		queries:           queries,
-		members:           membersClient,
-		notificationUtils: notificationUtils,
+		scheduler: sr,
+		push:      pushService,
+		queries:   queries,
+		members:   membersClient,
 	}
 
 	sr.OnRequest(func(ctx context.Context, item scheduler.QueuedItem) error {
 		return mh.handleModelUpdate(ctx, item.Collection, item.ID)
 	})
 
-	eventService, err := events.NewService(ctx, config.Firebase.ProjectID, queries)
-	if err != nil {
-		log.L.Error().Err(err).Msg("Failed to initialize event service, disabling")
-	} else {
-		eventHandler.On([]string{events.EventItemsCreate, events.EventItemsUpdate}, eventService.HandleModelUpdate)
-	}
+	eventService := events.NewService(firebaseApp, queries)
+	eventHandler.On([]string{events.EventItemsCreate, events.EventItemsUpdate}, eventService.HandleModelUpdate)
 
 	eventHandler.On([]string{events.EventItemsCreate, events.EventItemsUpdate}, mh.handleModelUpdate)
 	eventHandler.On([]string{events.EventItemsCreate, events.EventItemsUpdate}, searchService.IndexModel)
@@ -141,8 +137,6 @@ func main() {
 
 	log.L.Debug().Msg("Set up HTTP server")
 	router := gin.Default()
-
-	locker := redislock.New(rdb)
 
 	fileService := files.NewS3FileService(queries, s3Client, config.AWS.DirectusStorageBucket)
 
@@ -162,7 +156,7 @@ func main() {
 		SearchService:           searchService,
 		EventHandler:            eventHandler,
 		Queries:                 queries,
-		RemoteCache:             remotecache.New(rdb, locker),
+		RemoteCache:             remoteCache,
 		Scheduler:               sr,
 		StatisticsHandler:       statisticsHandler,
 		FileService:             fileService,

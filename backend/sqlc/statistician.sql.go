@@ -13,33 +13,6 @@ import (
 	null_v4 "gopkg.in/guregu/null.v4"
 )
 
-const getAllMemberIDs = `-- name: GetAllMemberIDs :many
-SELECT user_id FROM users.profiles GROUP BY user_id
-`
-
-func (q *Queries) GetAllMemberIDs(ctx context.Context) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, getAllMemberIDs)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []string
-	for rows.Next() {
-		var user_id string
-		if err := rows.Scan(&user_id); err != nil {
-			return nil, err
-		}
-		items = append(items, user_id)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const getLessonProgressGroupedByOrg = `-- name: GetLessonProgressGroupedByOrg :many
 WITH counts AS (SELECT m.org_id, count(*) as cnt FROM users.taskanswers a
          LEFT JOIN users.profiles p on p.id = a.profile_id
@@ -119,59 +92,4 @@ func (q *Queries) GetLessonProgressGroupedByOrg(ctx context.Context, arg GetLess
 		return nil, err
 	}
 	return items, nil
-}
-
-const insertMember = `-- name: InsertMember :exec
-INSERT INTO stats.members_data (id, age_group, org_id) VALUES ($1, $2, $3)
-ON CONFLICT ON CONSTRAINT members_data_pk DO UPDATE SET
-	age_group = $2, org_id = $3
-`
-
-type InsertMemberParams struct {
-	ID       int32  `db:"id" json:"id"`
-	AgeGroup string `db:"age_group" json:"ageGroup"`
-	Org      int32  `db:"org" json:"org"`
-}
-
-func (q *Queries) InsertMember(ctx context.Context, arg InsertMemberParams) error {
-	_, err := q.db.ExecContext(ctx, insertMember, arg.ID, arg.AgeGroup, arg.Org)
-	return err
-}
-
-const insertOrg = `-- name: InsertOrg :exec
-INSERT INTO stats.orgs(id, type, name)
-VALUES (
-	$1, $2, $3
-) ON CONFLICT ON CONSTRAINT orgs_pk DO UPDATE SET
-	name = $3
-`
-
-type InsertOrgParams struct {
-	OrgID int32  `db:"org_id" json:"orgId"`
-	Type  string `db:"type" json:"type"`
-	Name  string `db:"name" json:"name"`
-}
-
-func (q *Queries) InsertOrg(ctx context.Context, arg InsertOrgParams) error {
-	_, err := q.db.ExecContext(ctx, insertOrg, arg.OrgID, arg.Type, arg.Name)
-	return err
-}
-
-const insertOrgCounts = `-- name: InsertOrgCounts :exec
-insert into stats.org_counts(org_id, count_persons, age_group)
-values (
-	$1, $2, $3
-) ON CONFLICT ON CONSTRAINT org_counts_pk DO UPDATE SET
-	count_persons = $2
-`
-
-type InsertOrgCountsParams struct {
-	OrgID        int32  `db:"org_id" json:"orgId"`
-	CountPersons int32  `db:"count_persons" json:"countPersons"`
-	AgeGroup     string `db:"age_group" json:"ageGroup"`
-}
-
-func (q *Queries) InsertOrgCounts(ctx context.Context, arg InsertOrgCountsParams) error {
-	_, err := q.db.ExecContext(ctx, insertOrgCounts, arg.OrgID, arg.CountPersons, arg.AgeGroup)
-	return err
 }

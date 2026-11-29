@@ -5,13 +5,11 @@ import (
 
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/user"
-	"github.com/bcc-code/bcc-media-platform/backend/utils"
 )
 
 // PlaylistFrom returns a playlist from common
 func PlaylistFrom(ctx context.Context, item *common.Playlist) *Playlist {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	return &Playlist{
 		ID:          item.ID.String(),
@@ -22,8 +20,7 @@ func PlaylistFrom(ctx context.Context, item *common.Playlist) *Playlist {
 
 // PlaylistSectionItemFrom returns a section item for a playlist
 func PlaylistSectionItemFrom(ctx context.Context, item *common.Playlist, sort int, style common.ImageStyle) *SectionItem {
-	ginCtx, _ := utils.GinCtx(ctx)
-	languages := user.GetLanguagesFromCtx(ginCtx)
+	languages := user.LanguagesFrom(ctx)
 
 	return &SectionItem{
 		ID:          item.ID.String(),

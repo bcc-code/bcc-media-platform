@@ -257,7 +257,6 @@ func main() {
 	r.Use(gin.CustomRecovery(panicHandler))
 
 	r.Use(utils.GinContextToContextMiddleware())
-	r.Use(utils.FeatureFlagReporterMiddleware())
 	r.Use(unleash.MetricsMiddleware(unleashMetrics))
 
 	// Two CORS policies: the public API stays wildcard, while the admin

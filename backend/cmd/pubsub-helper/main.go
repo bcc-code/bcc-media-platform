@@ -2,7 +2,6 @@ package main
 
 // This is just a simple helper, to set up a topic & push subscription
 // on the pubsub emulator, and then send some message.
-// Cleanup is done at the end so the program can be re-run w/o errors
 import (
 	"bufio"
 	"context"
@@ -253,9 +252,16 @@ func main() {
 		_ = os.Setenv("PUBSUB_EMULATOR_HOST", *host)
 	}
 
+	if *task == "delete" {
+		del(projectId, topicId)
+		return
+	}
+
 	create(projectId, topicId)
 
 	switch *task {
+	case "create":
+		return
 	case "refreshView":
 		refreshView(projectId, topicId)
 	case "syncTranslations":
@@ -274,14 +280,9 @@ func main() {
 		directusHook(projectId, topicId, "items.update", "seasons", "1")
 	case "episode.update":
 		directusHook(projectId, topicId, "items.update", "episodes", "1")
-	case "episodes.all":
-		directusHook(projectId, topicId, "items.update", "episodes", "1")
 	case "directus.fromfile":
 		directusFromFile(projectId, topicId)
 	default:
 		refreshView(projectId, topicId)
 	}
-
-	//time.Sleep(1 * time.Second)
-	//del(projectId, topicId)
 }

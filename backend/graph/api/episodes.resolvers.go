@@ -22,8 +22,8 @@ import (
 	"github.com/bcc-code/bcc-media-platform/backend/utils"
 	"github.com/google/uuid"
 	"github.com/samber/lo"
-	"golang.org/x/exp/slices"
 	null "gopkg.in/guregu/null.v4"
+	"slices"
 )
 
 // Episode is the resolver for the episode field.
@@ -292,8 +292,8 @@ func (r *episodeResolver) Season(ctx context.Context, obj *model.Episode) (*mode
 
 // Progress is the resolver for the progress field.
 func (r *episodeResolver) Progress(ctx context.Context, obj *model.Episode) (*int, error) {
-	profileLoaders := r.ProfileLoaders(ctx)
-	if profileLoaders == nil {
+	profileLoaders, err := r.GetProfileLoaders(ctx)
+	if err != nil {
 		return nil, nil
 	}
 	progress, err := profileLoaders.ProgressLoader.Get(ctx, utils.AsInt(obj.ID))
@@ -308,8 +308,8 @@ func (r *episodeResolver) Progress(ctx context.Context, obj *model.Episode) (*in
 
 // Watched is the resolver for the watched field.
 func (r *episodeResolver) Watched(ctx context.Context, obj *model.Episode) (bool, error) {
-	profileLoaders := r.ProfileLoaders(ctx)
-	if profileLoaders == nil {
+	profileLoaders, err := r.GetProfileLoaders(ctx)
+	if err != nil {
 		return false, nil
 	}
 	progress, err := profileLoaders.ProgressLoader.Get(ctx, utils.AsInt(obj.ID))
@@ -384,8 +384,7 @@ func (r *episodeResolver) Context(ctx context.Context, obj *model.Episode) (mode
 		if err != nil {
 			return nil, err
 		}
-		ginCtx, _ := utils.GinCtx(ctx)
-		languages := user.GetLanguagesFromCtx(ginCtx)
+		languages := user.LanguagesFrom(ctx)
 
 		strID := strconv.Itoa(collectionId)
 		return &model.ContextCollection{

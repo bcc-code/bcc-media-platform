@@ -52,20 +52,6 @@ func (q *Queries) Collection(collection string) CollectionQueries {
 	}
 }
 
-// GetAchievementsForActions retrieves achievementIDs for actions
-func (cq *CollectionQueries) GetAchievementsForActions(ctx context.Context, actions []string) ([]common.Mapping[string, uuid.UUID], error) {
-	rows, err := cq.getAchievementsForActions(ctx, getAchievementsForActionsParams{
-		Column1: cq.collection,
-		Column2: actions,
-	})
-	if err != nil {
-		return nil, err
-	}
-	return lo.Map(rows, func(i getAchievementsForActionsRow, _ int) common.Mapping[string, uuid.UUID] {
-		return common.Mapping[string, uuid.UUID]{Key: i.ParentID, Value: i.ID}
-	}), nil
-}
-
 // GetAchievementsForGroups retrieves achievementIDs for actions
 func (q *Queries) GetAchievementsForGroups(ctx context.Context, groupIDs []uuid.UUID) ([]common.Mapping[uuid.UUID, uuid.UUID], error) {
 	rows, err := q.getAchievementsForGroups(ctx, groupIDs)
@@ -115,7 +101,7 @@ func (q *Queries) GetUnconfirmedAchievementsForProfiles(ctx context.Context, ids
 
 // GetAchievementsAchievedAt returns when achievements has been achieved
 func (pq *ProfileQueries) GetAchievementsAchievedAt(ctx context.Context, ids []uuid.UUID) ([]common.Achieved, error) {
-	rows, err := pq.queries.achievementAchievedAt(ctx, achievementAchievedAtParams{ProfileID: pq.profileID, Column2: ids})
+	rows, err := pq.queries.achievementAchievedAt(ctx, achievementAchievedAtParams{ProfileID: pq.profileID, AchievementIds: ids})
 	if err != nil {
 		return nil, err
 	}

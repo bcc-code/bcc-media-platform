@@ -9,27 +9,6 @@ ON CONFLICT (token, application_group_id) DO UPDATE SET updated_at = EXCLUDED.up
                                               os = EXCLUDED.os,
                                               app_build_number = EXCLUDED.app_build_number;
 
--- name: getDevicesForProfiles :many
-SELECT d.*
-FROM users.devices d
-WHERE d.profile_id = ANY ($1::uuid[])
-  AND d.updated_at > (NOW() - interval '6 months')
-ORDER BY updated_at DESC;
-
--- name: listDevicesForRoles :many
-SELECT d.*
-FROM users.devices d
-         LEFT JOIN users.profiles p ON d.profile_id = p.id
-         LEFT JOIN users.users u ON p.user_id = u.id
-WHERE
-    d.application_group_id = @appgroupid::uuid
-  AND (
-    (u.roles && @roles::varchar[] AND d.profile_id IS NOT NULL)
-        OR ('public' = ANY(@roles::varchar[]) AND d.profile_id IS NULL)
-    )
-  AND d.updated_at > (NOW() - INTERVAL '6 months')
-ORDER BY d.updated_at DESC;
-
 -- name: listDevices :many
 SELECT d.*
 FROM users.devices d

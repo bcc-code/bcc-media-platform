@@ -87,7 +87,6 @@ INSERT INTO users.surveyquestionanswers (profile_id, question_id, updated_at)
 VALUES (@profile_id::uuid, @question_id::uuid, now())
 ON CONFLICT(profile_id, question_id) DO UPDATE SET updated_at = EXCLUDED.updated_at;
 
-
 -- name: GetSurveyTranslatableText :many
 
 SELECT

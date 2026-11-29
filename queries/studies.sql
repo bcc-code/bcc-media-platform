@@ -86,8 +86,8 @@ ORDER BY t.sort;
 SELECT rl.lessons_id AS id,
        rl.item       AS parent_id
 FROM lessons_relations rl
-WHERE rl.collection = $1
-  AND rl.item = ANY ($2::varchar[])
+WHERE rl.collection = @collection
+  AND rl.item = ANY (@items::varchar[])
 ORDER BY rl.sort;
 
 -- name: getEpisodesForLessons :many
@@ -100,10 +100,10 @@ WHERE rl.collection = 'episodes'
   AND access.published
   AND access.available_to > now()
   AND (
-        (roles.roles && $2::varchar[] AND access.available_from < now()) OR
-        (roles.roles_earlyaccess && $2::varchar[])
+        (roles.roles && @roles::varchar[] AND access.available_from < now()) OR
+        (roles.roles_earlyaccess && @roles::varchar[])
     )
-  AND rl.lessons_id = ANY ($1::uuid[])
+  AND rl.lessons_id = ANY (@lesson_ids::uuid[])
 ORDER BY rl.sort;
 
 -- name: getLinksForLessons :many
@@ -122,16 +122,6 @@ SELECT qa.id, qa.title as original_title, qa.task_id, qa.is_correct, ts.title
 FROM questionalternatives qa
          LEFT JOIN ts ON ts.questionalternatives_id = qa.id
 WHERE qa.task_id = ANY ($1::uuid[])
-ORDER BY qa.sort;
-
--- name: GetQuestionAlternativesByIDs :many
-WITH ts AS (SELECT questionalternatives_id, json_object_agg(languages_code, title) AS title
-            FROM questionalternatives_translations
-            GROUP BY questionalternatives_id)
-SELECT qa.id, qa.title as original_title, qa.task_id, qa.is_correct, ts.title
-FROM questionalternatives qa
-         LEFT JOIN ts ON ts.questionalternatives_id = qa.id
-WHERE qa.id = ANY ($1::uuid[])
 ORDER BY qa.sort;
 
 -- name: getLessonsForTopics :many
@@ -179,7 +169,6 @@ WHERE completed.profile_id = ANY (@profile::uuid[])
 -- >= instead of = In case somethig has been archived later
   AND completed.completed_count >= total.task_count;
 
-
 -- name: getCompletedTopics :many
 WITH total AS (SELECT l.topic_id,
                       COUNT(t.id) task_count
@@ -201,8 +190,8 @@ WHERE completed.profile_id = ANY (@profile_ids::uuid[])
 -- name: GetAnsweredTasks :many
 SELECT ta.task_id
 FROM "users"."taskanswers" ta
-WHERE ta.profile_id = $1
-  AND ta.task_id = ANY ($2::uuid[]);
+WHERE ta.profile_id = @profile_id
+  AND ta.task_id = ANY (@task_ids::uuid[]);
 
 -- name: GetSelectedAlternativesAndLockStatus :many
 SELECT ta.task_id, ta.selected_alternatives::uuid[] as selected_alternatives, ta.locked as locked
@@ -271,7 +260,6 @@ WHERE t.translations_required
 AND (t.date_updated > @date_updated::timestamp OR t.date_updated IS NULL)
 GROUP BY t.id;
 
-
 -- name: GetStudyTopicsTranslatableText :many
 
 SELECT id, title, description FROM studytopics WHERE
@@ -293,7 +281,6 @@ SELECT
              t.question_type = 'alternatives' AND
              (t.alternatives_multiselect IS NULL OR NOT t.alternatives_multiselect)
 GROUP BY t.lesson_id;
-
 
 -- name: CreateStudyTopic :one
 INSERT INTO studytopics (
