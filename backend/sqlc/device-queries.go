@@ -31,4 +31,3 @@ func (q *Queries) ListDevices(ctx context.Context) ([]common.Device, error) {
 		return common.Device(i)
 	}), nil
 }
-

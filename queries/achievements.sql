@@ -120,8 +120,8 @@ SELECT a.achievement_id,
        a.achieved_at,
        a.confirmed_at
 FROM "users"."achievements" a
-WHERE a.profile_id = $1
-  AND a.achievement_id = ANY ($2::uuid[]);
+WHERE a.profile_id = @profile_id
+  AND a.achievement_id = ANY (@achievement_ids::uuid[]);
 
 -- name: GetAchieventsTranslatableTexts :many
 SELECT id, title, description FROM achievements a

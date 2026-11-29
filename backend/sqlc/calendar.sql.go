@@ -78,9 +78,9 @@ SELECT e.id,
                WHERE ea3.id = e.episode_id
                  AND ea3.published
                  AND ea3.published_on > now()
-                 AND NOT (er3.roles_earlyaccess && $2::varchar[]))
+                 AND NOT (er3.roles_earlyaccess && $1::varchar[]))
                                            AS episode_locked,
-       COALESCE((SELECT bool_or(cu.usergroups_code = ANY ($2::varchar[]))
+       COALESCE((SELECT bool_or(cu.usergroups_code = ANY ($1::varchar[]))
                  FROM calendarentries_usergroups_buffer cu
                  WHERE cu.calendarentries_id = e.id),
                 true)::boolean             AS buffer_allowed
@@ -89,17 +89,17 @@ FROM calendarentries e
                                    json_object_agg(ts.languages_code, ts.description) AS description
                             FROM calendarentries_translations ts
                             WHERE ts.calendarentries_id = e.id) ts ON true
-         LEFT JOIN episode_roles er ON er.id = e.episode_id AND er.roles && $2::varchar[]
+         LEFT JOIN episode_roles er ON er.id = e.episode_id AND er.roles && $1::varchar[]
          LEFT JOIN episode_availability ea ON ea.id = er.id AND ea.published
          LEFT JOIN seasons se ON se.id = e.season_id AND se.status = 'published'
          LEFT JOIN shows sh ON sh.id = e.show_id AND sh.status = 'published'
 WHERE e.status = 'published'
-  AND e.id = ANY ($1::int[])
+  AND e.id = ANY ($2::int[])
 `
 
 type getCalendarEntriesParams struct {
-	Column1 []int32  `db:"column_1" json:"column1"`
-	Column2 []string `db:"column_2" json:"column2"`
+	Roles []string `db:"roles" json:"roles"`
+	Ids   []int32  `db:"ids" json:"ids"`
 }
 
 type getCalendarEntriesRow struct {
@@ -123,7 +123,7 @@ type getCalendarEntriesRow struct {
 }
 
 func (q *Queries) getCalendarEntries(ctx context.Context, arg getCalendarEntriesParams) ([]getCalendarEntriesRow, error) {
-	rows, err := q.db.QueryContext(ctx, getCalendarEntries, pq.Array(arg.Column1), pq.Array(arg.Column2))
+	rows, err := q.db.QueryContext(ctx, getCalendarEntries, pq.Array(arg.Roles), pq.Array(arg.Ids))
 	if err != nil {
 		return nil, err
 	}
@@ -344,12 +344,12 @@ ORDER BY e.start
 `
 
 type getCalendarEntryIDsForPeriodParams struct {
-	Column1 time.Time `db:"column_1" json:"column1"`
-	Column2 time.Time `db:"column_2" json:"column2"`
+	FromDate time.Time `db:"from_date" json:"fromDate"`
+	ToDate   time.Time `db:"to_date" json:"toDate"`
 }
 
 func (q *Queries) getCalendarEntryIDsForPeriod(ctx context.Context, arg getCalendarEntryIDsForPeriodParams) ([]int32, error) {
-	rows, err := q.db.QueryContext(ctx, getCalendarEntryIDsForPeriod, arg.Column1, arg.Column2)
+	rows, err := q.db.QueryContext(ctx, getCalendarEntryIDsForPeriod, arg.FromDate, arg.ToDate)
 	if err != nil {
 		return nil, err
 	}
@@ -434,12 +434,12 @@ ORDER BY e.start
 `
 
 type getEventIDsForPeriodParams struct {
-	Column1 time.Time `db:"column_1" json:"column1"`
-	Column2 time.Time `db:"column_2" json:"column2"`
+	FromDate time.Time `db:"from_date" json:"fromDate"`
+	ToDate   time.Time `db:"to_date" json:"toDate"`
 }
 
 func (q *Queries) getEventIDsForPeriod(ctx context.Context, arg getEventIDsForPeriodParams) ([]int32, error) {
-	rows, err := q.db.QueryContext(ctx, getEventIDsForPeriod, arg.Column1, arg.Column2)
+	rows, err := q.db.QueryContext(ctx, getEventIDsForPeriod, arg.FromDate, arg.ToDate)
 	if err != nil {
 		return nil, err
 	}

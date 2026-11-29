@@ -123,12 +123,12 @@ WHERE sh.id = ANY ($1::int[])
 `
 
 type getShowIDsWithRolesParams struct {
-	Column1 []int32  `db:"column_1" json:"column1"`
-	Column2 []string `db:"column_2" json:"column2"`
+	Ids   []int32  `db:"ids" json:"ids"`
+	Roles []string `db:"roles" json:"roles"`
 }
 
 func (q *Queries) getShowIDsWithRoles(ctx context.Context, arg getShowIDsWithRolesParams) ([]int32, error) {
-	rows, err := q.db.QueryContext(ctx, getShowIDsWithRoles, pq.Array(arg.Column1), pq.Array(arg.Column2))
+	rows, err := q.db.QueryContext(ctx, getShowIDsWithRoles, pq.Array(arg.Ids), pq.Array(arg.Roles))
 	if err != nil {
 		return nil, err
 	}
@@ -165,12 +165,12 @@ WHERE sh.uuid = ANY ($1::uuid[])
 `
 
 type getShowUUIDsWithRolesParams struct {
-	Column1 []uuid.UUID `db:"column_1" json:"column1"`
-	Column2 []string    `db:"column_2" json:"column2"`
+	Ids   []uuid.UUID `db:"ids" json:"ids"`
+	Roles []string    `db:"roles" json:"roles"`
 }
 
 func (q *Queries) getShowUUIDsWithRoles(ctx context.Context, arg getShowUUIDsWithRolesParams) ([]uuid.UUID, error) {
-	rows, err := q.db.QueryContext(ctx, getShowUUIDsWithRoles, pq.Array(arg.Column1), pq.Array(arg.Column2))
+	rows, err := q.db.QueryContext(ctx, getShowUUIDsWithRoles, pq.Array(arg.Ids), pq.Array(arg.Roles))
 	if err != nil {
 		return nil, err
 	}

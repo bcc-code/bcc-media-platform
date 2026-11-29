@@ -310,8 +310,8 @@ ORDER BY watched, p.updated_at DESC
 `
 
 type getProgressForProfileParams struct {
-	Column1 uuid.UUID `db:"column_1" json:"column1"`
-	Column2 []int32   `db:"column_2" json:"column2"`
+	ProfileID  uuid.UUID `db:"profile_id" json:"profileId"`
+	EpisodeIds []int32   `db:"episode_ids" json:"episodeIds"`
 }
 
 type getProgressForProfileRow struct {
@@ -326,7 +326,7 @@ type getProgressForProfileRow struct {
 }
 
 func (q *Queries) getProgressForProfile(ctx context.Context, arg getProgressForProfileParams) ([]getProgressForProfileRow, error) {
-	rows, err := q.db.QueryContext(ctx, getProgressForProfile, arg.Column1, pq.Array(arg.Column2))
+	rows, err := q.db.QueryContext(ctx, getProgressForProfile, arg.ProfileID, pq.Array(arg.EpisodeIds))
 	if err != nil {
 		return nil, err
 	}

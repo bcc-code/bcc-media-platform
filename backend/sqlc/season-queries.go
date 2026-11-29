@@ -61,8 +61,8 @@ func (q *Queries) ListSeasons(ctx context.Context) ([]common.Season, error) {
 // GetSeasonIDsForShowsWithRoles returns episodeIDs for season filtered by roles
 func (rq *RoleQueries) GetSeasonIDsForShowsWithRoles(ctx context.Context, ids []int) ([]common.Mapping[int, int], error) {
 	rows, err := rq.queries.getSeasonIDsForShowsWithRoles(ctx, getSeasonIDsForShowsWithRolesParams{
-		Column1: intToInt32(ids),
-		Column2: rq.roles,
+		ShowIds: intToInt32(ids),
+		Roles:   rq.roles,
 	})
 	if err != nil {
 		return nil, err
@@ -75,8 +75,8 @@ func (rq *RoleQueries) GetSeasonIDsForShowsWithRoles(ctx context.Context, ids []
 // GetSeasonIDsWithRoles returns episodeIDs for season filtered by roles
 func (rq *RoleQueries) GetSeasonIDsWithRoles(ctx context.Context, ids []int) ([]int, error) {
 	rows, err := rq.queries.getSeasonIDsWithRoles(ctx, getSeasonIDsWithRolesParams{
-		Column1: intToInt32(ids),
-		Column2: rq.roles,
+		Ids:   intToInt32(ids),
+		Roles: rq.roles,
 	})
 	if err != nil {
 		return nil, err

@@ -86,8 +86,8 @@ ORDER BY t.sort;
 SELECT rl.lessons_id AS id,
        rl.item       AS parent_id
 FROM lessons_relations rl
-WHERE rl.collection = $1
-  AND rl.item = ANY ($2::varchar[])
+WHERE rl.collection = @collection
+  AND rl.item = ANY (@items::varchar[])
 ORDER BY rl.sort;
 
 -- name: getEpisodesForLessons :many
@@ -100,10 +100,10 @@ WHERE rl.collection = 'episodes'
   AND access.published
   AND access.available_to > now()
   AND (
-        (roles.roles && $2::varchar[] AND access.available_from < now()) OR
-        (roles.roles_earlyaccess && $2::varchar[])
+        (roles.roles && @roles::varchar[] AND access.available_from < now()) OR
+        (roles.roles_earlyaccess && @roles::varchar[])
     )
-  AND rl.lessons_id = ANY ($1::uuid[])
+  AND rl.lessons_id = ANY (@lesson_ids::uuid[])
 ORDER BY rl.sort;
 
 -- name: getLinksForLessons :many
@@ -190,8 +190,8 @@ WHERE completed.profile_id = ANY (@profile_ids::uuid[])
 -- name: GetAnsweredTasks :many
 SELECT ta.task_id
 FROM "users"."taskanswers" ta
-WHERE ta.profile_id = $1
-  AND ta.task_id = ANY ($2::uuid[]);
+WHERE ta.profile_id = @profile_id
+  AND ta.task_id = ANY (@task_ids::uuid[]);
 
 -- name: GetSelectedAlternativesAndLockStatus :many
 SELECT ta.task_id, ta.selected_alternatives::uuid[] as selected_alternatives, ta.locked as locked

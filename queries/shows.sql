@@ -72,12 +72,12 @@ SELECT sh.id
 FROM shows sh
          LEFT JOIN show_availability access ON access.id = sh.id
          LEFT JOIN show_roles roles ON roles.id = sh.id
-WHERE sh.id = ANY ($1::int[])
+WHERE sh.id = ANY (@ids::int[])
   AND access.published
   AND access.available_to > now()
   AND (
-        (roles.roles && $2::varchar[] AND access.available_from < now()) OR
-        (roles.roles_earlyaccess && $2::varchar[])
+        (roles.roles && @roles::varchar[] AND access.available_from < now()) OR
+        (roles.roles_earlyaccess && @roles::varchar[])
     );
 
 -- name: getShowUUIDsWithRoles :many
@@ -85,12 +85,12 @@ SELECT sh.uuid
 FROM shows sh
          LEFT JOIN show_availability access ON access.id = sh.id
          LEFT JOIN show_roles roles ON roles.id = sh.id
-WHERE sh.uuid = ANY ($1::uuid[])
+WHERE sh.uuid = ANY (@ids::uuid[])
   AND access.published
   AND access.available_to > now()
   AND (
-        (roles.roles && $2::varchar[] AND access.available_from < now()) OR
-        (roles.roles_earlyaccess && $2::varchar[])
+        (roles.roles && @roles::varchar[] AND access.available_from < now()) OR
+        (roles.roles_earlyaccess && @roles::varchar[])
     );
 
 -- name: getPermissionsForShows :many

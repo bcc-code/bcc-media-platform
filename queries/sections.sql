@@ -48,10 +48,10 @@ SELECT s.id::int AS id,
 FROM sections s
          JOIN pages p ON s.page_id = p.id
          JOIN roles r ON r.id = s.id
-WHERE p.id = ANY ($1::int[])
+WHERE p.id = ANY (@page_ids::int[])
   AND s.status = 'published'
   AND p.status = 'published'
-  AND r.roles && $2::varchar[]
+  AND r.roles && @roles::varchar[]
 ORDER BY s.sort;
 
 -- name: getPermissionsForSections :many

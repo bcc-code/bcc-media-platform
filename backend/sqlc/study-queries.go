@@ -186,7 +186,7 @@ func (rq *RoleQueries) GetLessonIDsWithRoles(ctx context.Context, ids []uuid.UUI
 func (rq *RoleQueries) GetLessonIDsForEpisodes(ctx context.Context, ids []int) ([]common.Mapping[int, uuid.UUID], error) {
 	rows, err := rq.queries.getLessonsForItemsInCollection(ctx, getLessonsForItemsInCollectionParams{
 		Collection: "episodes",
-		Column2: lo.Map(ids, func(i int, _ int) string {
+		Items: lo.Map(ids, func(i int, _ int) string {
 			return strconv.Itoa(i)
 		}),
 	})
@@ -203,7 +203,7 @@ func (rq *RoleQueries) GetLessonIDsForEpisodes(ctx context.Context, ids []int) (
 func (rq *RoleQueries) GetLessonIDsForLinks(ctx context.Context, ids []int) ([]common.Mapping[int, uuid.UUID], error) {
 	rows, err := rq.queries.getLessonsForItemsInCollection(ctx, getLessonsForItemsInCollectionParams{
 		Collection: "links",
-		Column2: lo.Map(ids, func(i int, _ int) string {
+		Items: lo.Map(ids, func(i int, _ int) string {
 			return strconv.Itoa(i)
 		}),
 	})
@@ -219,8 +219,8 @@ func (rq *RoleQueries) GetLessonIDsForLinks(ctx context.Context, ids []int) ([]c
 // GetEpisodeIDsForLessons returns episodes for lessons
 func (rq *RoleQueries) GetEpisodeIDsForLessons(ctx context.Context, ids []uuid.UUID) ([]common.Mapping[uuid.UUID, int], error) {
 	rows, err := rq.queries.getEpisodesForLessons(ctx, getEpisodesForLessonsParams{
-		Column1: ids,
-		Column2: rq.roles,
+		LessonIds: ids,
+		Roles:     rq.roles,
 	})
 	if err != nil {
 		return nil, err

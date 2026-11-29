@@ -27,7 +27,7 @@ func getLoadersForProfile(queries *sqlc.Queries, profile *common.Profile) *loade
 		TaskCompletedLoader: loaders.New(ctx, func(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error) {
 			return queries.GetAnsweredTasks(ctx, sqlc.GetAnsweredTasksParams{
 				ProfileID: profile.ID,
-				Column2:   ids,
+				TaskIds:   ids,
 			})
 		}, loaders.WithIdentityKey(), loaders.WithMemoryCache(time.Second*5), loaders.WithName("task-completed")),
 		AchievementAchievedAtLoader:        loaders.New(ctx, profileQueries.GetAchievementsAchievedAt, loaders.WithMemoryCache(time.Second*5), loaders.WithName("achieved-at")),

@@ -182,11 +182,11 @@ WHERE ta.profile_id = $1
 
 type GetAnsweredTasksParams struct {
 	ProfileID uuid.UUID   `db:"profile_id" json:"profileId"`
-	Column2   []uuid.UUID `db:"column_2" json:"column2"`
+	TaskIds   []uuid.UUID `db:"task_ids" json:"taskIds"`
 }
 
 func (q *Queries) GetAnsweredTasks(ctx context.Context, arg GetAnsweredTasksParams) ([]uuid.UUID, error) {
-	rows, err := q.db.QueryContext(ctx, getAnsweredTasks, arg.ProfileID, pq.Array(arg.Column2))
+	rows, err := q.db.QueryContext(ctx, getAnsweredTasks, arg.ProfileID, pq.Array(arg.TaskIds))
 	if err != nil {
 		return nil, err
 	}
@@ -657,16 +657,16 @@ WHERE rl.collection = 'episodes'
   AND access.published
   AND access.available_to > now()
   AND (
-        (roles.roles && $2::varchar[] AND access.available_from < now()) OR
-        (roles.roles_earlyaccess && $2::varchar[])
+        (roles.roles && $1::varchar[] AND access.available_from < now()) OR
+        (roles.roles_earlyaccess && $1::varchar[])
     )
-  AND rl.lessons_id = ANY ($1::uuid[])
+  AND rl.lessons_id = ANY ($2::uuid[])
 ORDER BY rl.sort
 `
 
 type getEpisodesForLessonsParams struct {
-	Column1 []uuid.UUID `db:"column_1" json:"column1"`
-	Column2 []string    `db:"column_2" json:"column2"`
+	Roles     []string    `db:"roles" json:"roles"`
+	LessonIds []uuid.UUID `db:"lesson_ids" json:"lessonIds"`
 }
 
 type getEpisodesForLessonsRow struct {
@@ -675,7 +675,7 @@ type getEpisodesForLessonsRow struct {
 }
 
 func (q *Queries) getEpisodesForLessons(ctx context.Context, arg getEpisodesForLessonsParams) ([]getEpisodesForLessonsRow, error) {
-	rows, err := q.db.QueryContext(ctx, getEpisodesForLessons, pq.Array(arg.Column1), pq.Array(arg.Column2))
+	rows, err := q.db.QueryContext(ctx, getEpisodesForLessons, pq.Array(arg.Roles), pq.Array(arg.LessonIds))
 	if err != nil {
 		return nil, err
 	}
@@ -780,7 +780,7 @@ ORDER BY rl.sort
 
 type getLessonsForItemsInCollectionParams struct {
 	Collection string   `db:"collection" json:"collection"`
-	Column2    []string `db:"column_2" json:"column2"`
+	Items      []string `db:"items" json:"items"`
 }
 
 type getLessonsForItemsInCollectionRow struct {
@@ -789,7 +789,7 @@ type getLessonsForItemsInCollectionRow struct {
 }
 
 func (q *Queries) getLessonsForItemsInCollection(ctx context.Context, arg getLessonsForItemsInCollectionParams) ([]getLessonsForItemsInCollectionRow, error) {
-	rows, err := q.db.QueryContext(ctx, getLessonsForItemsInCollection, arg.Collection, pq.Array(arg.Column2))
+	rows, err := q.db.QueryContext(ctx, getLessonsForItemsInCollection, arg.Collection, pq.Array(arg.Items))
 	if err != nil {
 		return nil, err
 	}

@@ -77,12 +77,12 @@ SELECT se.id,
 FROM seasons se
          LEFT JOIN season_availability access ON access.id = se.id
          LEFT JOIN season_roles roles ON roles.id = se.id
-WHERE se.show_id = ANY ($1::int[])
+WHERE se.show_id = ANY (@show_ids::int[])
   AND access.published
   AND access.available_to > now()
   AND (
-        (roles.roles && $2::varchar[] AND access.available_from < now()) OR
-        (roles.roles_earlyaccess && $2::varchar[])
+        (roles.roles && @roles::varchar[] AND access.available_from < now()) OR
+        (roles.roles_earlyaccess && @roles::varchar[])
     )
 ORDER BY se.season_number;
 
@@ -91,12 +91,12 @@ SELECT se.id
 FROM seasons se
          LEFT JOIN season_availability access ON access.id = se.id
          LEFT JOIN season_roles roles ON roles.id = se.id
-WHERE se.id = ANY ($1::int[])
+WHERE se.id = ANY (@ids::int[])
   AND access.published
   AND access.available_to > now()
   AND (
-        (roles.roles && $2::varchar[] AND access.available_from < now()) OR
-        (roles.roles_earlyaccess && $2::varchar[])
+        (roles.roles && @roles::varchar[] AND access.available_from < now()) OR
+        (roles.roles_earlyaccess && @roles::varchar[])
     );
 
 -- name: getPermissionsForSeasons :many

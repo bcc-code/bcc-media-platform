@@ -34,4 +34,3 @@ func (q *Queries) GetPlaylists(ctx context.Context, ids []uuid.UUID) ([]common.P
 		}
 	}), nil
 }
-
