@@ -136,7 +136,7 @@ func newTestHandler(t *testing.T) (*proxyHandler, *recordingTransport) {
 	live.cfDomain = "live-cf.example.com"
 	live.ioriverDomain = "live.example.com"
 
-	validator, err := newJWTValidator(handlerTestSecret, "")
+	validator, err := streamtoken.NewValidator(handlerTestSecret, "")
 	require.NoError(t, err)
 
 	transport := &recordingTransport{

@@ -1,4 +1,4 @@
-package notifications
+package push
 
 import (
 	"context"
@@ -11,12 +11,12 @@ import (
 )
 
 // ResolveTargets resolves targetIDs to device tokens
-func (u *Utils) ResolveTargets(ctx context.Context, applicationGroupID uuid.UUID, targetIDs []uuid.UUID) ([]common.Device, error) {
+func (s *Service) ResolveTargets(ctx context.Context, applicationGroupID uuid.UUID, targetIDs []uuid.UUID) ([]common.Device, error) {
 	log.L.Debug().Int("targetCount", len(targetIDs)).Msg("Resolving targets")
 
 	var devices []common.Device
 	for _, t := range targetIDs {
-		ds, err := u.queries.GetSegmentedDevicesForTarget(ctx,
+		ds, err := s.queries.GetSegmentedDevicesForTarget(ctx,
 			sqlc.GetSegmentedDevicesForTargetParams{
 				TargetID:           t,
 				ApplicationgroupID: applicationGroupID,

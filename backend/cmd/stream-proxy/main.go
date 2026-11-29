@@ -7,6 +7,7 @@ import (
 
 	"github.com/bcc-code/bcc-media-platform/backend/log"
 	"github.com/bcc-code/bcc-media-platform/backend/signing"
+	"github.com/bcc-code/bcc-media-platform/backend/streamtoken"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
@@ -69,7 +70,7 @@ func main() {
 		log.L.Fatal().Err(err).Msg("failed to init live ioriver signer")
 	}
 
-	validator, err := newJWTValidator(cfg.JWTSecret, cfg.JWTIssuer)
+	validator, err := streamtoken.NewValidator(cfg.JWTSecret, cfg.JWTIssuer)
 	if err != nil {
 		log.L.Fatal().Err(err).Msg("failed to init jwt validator")
 	}

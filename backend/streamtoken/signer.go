@@ -1,6 +1,5 @@
 // Package streamtoken mints HS256 JWTs that authorize stream access through
-// the stream-proxy service. The proxy validates these tokens (see
-// backend/cmd/stream-proxy/jwt.go) and uses the `base` claim as a path-prefix
+// the stream-proxy service. The proxy validates these tokens with Validator and uses the `base` claim as a path-prefix
 // authorization scope.
 package streamtoken
 
@@ -158,7 +157,7 @@ func (s *Signer) sign(streamPath string, ttl time.Duration, provider Provider, l
 	expiresAt := time.Now().Add(ttl)
 
 	tok := jwt.New()
-	if err := tok.Set("base", base); err != nil {
+	if err := tok.Set(claimBase, base); err != nil {
 		return "", time.Time{}, fmt.Errorf("set base claim: %w", err)
 	}
 	if err := tok.Set(jwt.ExpirationKey, expiresAt); err != nil {
@@ -169,11 +168,11 @@ func (s *Signer) sign(streamPath string, ttl time.Duration, provider Provider, l
 			return "", time.Time{}, fmt.Errorf("set iss claim: %w", err)
 		}
 	}
-	if err := tok.Set("provider", string(provider)); err != nil {
+	if err := tok.Set(claimProvider, string(provider)); err != nil {
 		return "", time.Time{}, fmt.Errorf("set provider claim: %w", err)
 	}
 	if live {
-		if err := tok.Set("live", true); err != nil {
+		if err := tok.Set(claimLive, true); err != nil {
 			return "", time.Time{}, fmt.Errorf("set live claim: %w", err)
 		}
 	}
