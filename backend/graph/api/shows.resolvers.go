@@ -106,7 +106,11 @@ func (r *showResolver) DefaultEpisode(ctx context.Context, obj *model.Show) (*mo
 	ls := r.FilteredLoaders(ctx)
 	var eID *int
 	if p, _ := getProfile(ctx); p != nil {
-		m, err := r.GetProfileLoaders(ctx).ShowDefaultEpisodeLoader.Get(ctx, s.ID)
+		pl, err := r.GetProfileLoaders(ctx)
+		if err != nil {
+			return nil, err
+		}
+		m, err := pl.ShowDefaultEpisodeLoader.Get(ctx, s.ID)
 		if err != nil {
 			return nil, err
 		}

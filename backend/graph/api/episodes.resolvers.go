@@ -292,8 +292,8 @@ func (r *episodeResolver) Season(ctx context.Context, obj *model.Episode) (*mode
 
 // Progress is the resolver for the progress field.
 func (r *episodeResolver) Progress(ctx context.Context, obj *model.Episode) (*int, error) {
-	profileLoaders := r.ProfileLoaders(ctx)
-	if profileLoaders == nil {
+	profileLoaders, err := r.GetProfileLoaders(ctx)
+	if err != nil {
 		return nil, nil
 	}
 	progress, err := profileLoaders.ProgressLoader.Get(ctx, utils.AsInt(obj.ID))
@@ -308,8 +308,8 @@ func (r *episodeResolver) Progress(ctx context.Context, obj *model.Episode) (*in
 
 // Watched is the resolver for the watched field.
 func (r *episodeResolver) Watched(ctx context.Context, obj *model.Episode) (bool, error) {
-	profileLoaders := r.ProfileLoaders(ctx)
-	if profileLoaders == nil {
+	profileLoaders, err := r.GetProfileLoaders(ctx)
+	if err != nil {
 		return false, nil
 	}
 	progress, err := profileLoaders.ProgressLoader.Get(ctx, utils.AsInt(obj.ID))
