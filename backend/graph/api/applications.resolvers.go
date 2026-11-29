@@ -16,7 +16,7 @@ import (
 // Page is the resolver for the page field.
 func (r *applicationResolver) Page(ctx context.Context, obj *gqlmodel.Application) (*gqlmodel.Page, error) {
 	ginCtx, _ := utils.GinCtx(ctx)
-	featureFlags := utils.GetFeatureFlags(ginCtx)
+	featureFlags := unleash.GetFeatureFlags(ginCtx)
 	f, ok := featureFlags.GetVariant(unleash.ApplicationPageFlag)
 	// The variant is the page code, so an empty variant overrides nothing.
 	overridden := ok && f != ""

@@ -37,8 +37,7 @@ func ctxWithFeatureFlagReporting(t *testing.T, header string) (context.Context, 
 		URL:   "http://example.invalid",
 		Token: "test",
 	})
-	// What FeatureFlagReporterMiddleware and MetricsMiddleware install per request.
-	utils.EnsureReportedFlags(c)
+	// What MetricsMiddleware installs per request.
 	unleash.MetricsMiddleware(reporter)(c)
 
 	return ctx, reporter
@@ -132,5 +131,5 @@ func TestPickStreamProvider(t *testing.T) {
 	})
 
 	// Sanity: keep test in sync with feature-flags helper.
-	_ = utils.GetFeatureFlags
+	_ = unleash.GetFeatureFlags
 }

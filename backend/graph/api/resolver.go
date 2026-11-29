@@ -154,7 +154,7 @@ func pickProviderFromFlag(ctx context.Context, flag string) streamtoken.Provider
 	if ginCtx == nil {
 		return streamtoken.ProviderUnspecified
 	}
-	flags := utils.GetFeatureFlags(ginCtx)
+	flags := unleash.GetFeatureFlags(ginCtx)
 	v, ok := flags.GetVariant(flag)
 	// Reported either way: the flag being absent here is the control
 	// observation Unleash needs to show anything but 100% adoption.

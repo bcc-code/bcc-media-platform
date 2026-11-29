@@ -1,4 +1,4 @@
-package utils
+package unleash
 
 import (
 	"github.com/gin-gonic/gin"
@@ -47,7 +47,7 @@ func TestFeatureFlag(t *testing.T) {
 }
 
 // TestReportFlagActivationConcurrent reproduces the production crash where
-// gqlgen sibling resolvers concurrently called ReportFlagActivation on the
+// gqlgen sibling resolvers concurrently called reportFlagActivation on the
 // same gin.Context, racing on the underlying http.Header map and tripping
 // `fatal error: concurrent map writes`. The reporter middleware must
 // serialize header writes; this test exercises that under -race.
@@ -57,14 +57,14 @@ func TestReportFlagActivationConcurrent(t *testing.T) {
 	const goroutines = 100
 
 	r := gin.New()
-	r.Use(FeatureFlagReporterMiddleware())
+	r.Use(MetricsMiddleware(nil))
 	r.GET("/test", func(c *gin.Context) {
 		var wg sync.WaitGroup
 		wg.Add(goroutines)
 		for range goroutines {
 			go func() {
 				defer wg.Done()
-				ReportFlagActivation(c, "cdn-provider", "streamproxy-ioriver")
+				reportFlagActivation(c, "cdn-provider", "streamproxy-ioriver")
 			}()
 		}
 		wg.Wait()
@@ -88,13 +88,13 @@ func TestReportFlagActivationDistinct(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	r := gin.New()
-	r.Use(FeatureFlagReporterMiddleware())
+	r.Use(MetricsMiddleware(nil))
 	r.GET("/test", func(c *gin.Context) {
-		ReportFlagActivation(c, "cdn-provider", "streamproxy-ioriver")
-		ReportFlagActivation(c, "cdn-provider", "streamproxy-ioriver") // dup
-		ReportFlagActivation(c, "shorts-scores", "enabled")
-		ReportFlagActivation(c, "no-variant", "")
-		ReportFlagActivation(c, "no-variant", "") // dup
+		reportFlagActivation(c, "cdn-provider", "streamproxy-ioriver")
+		reportFlagActivation(c, "cdn-provider", "streamproxy-ioriver") // dup
+		reportFlagActivation(c, "shorts-scores", "enabled")
+		reportFlagActivation(c, "no-variant", "")
+		reportFlagActivation(c, "no-variant", "") // dup
 	})
 
 	req, err := http.NewRequest(http.MethodGet, "/test", nil)
@@ -112,14 +112,14 @@ func TestReportFlagActivationDistinct(t *testing.T) {
 }
 
 // TestReportFlagActivationWithoutMiddleware verifies that calling
-// ReportFlagActivation without the middleware is a silent no-op rather than
+// reportFlagActivation without the middleware is a silent no-op rather than
 // racing on the bare header map.
 func TestReportFlagActivationWithoutMiddleware(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	r := gin.New()
 	r.GET("/test", func(c *gin.Context) {
-		ReportFlagActivation(c, "cdn-provider", "streamproxy-ioriver")
+		reportFlagActivation(c, "cdn-provider", "streamproxy-ioriver")
 	})
 
 	req, err := http.NewRequest(http.MethodGet, "/test", nil)

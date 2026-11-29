@@ -32,7 +32,7 @@ func (r *shortResolver) Score(ctx context.Context, obj *model.Short) (float64, e
 		return 0, err
 	}
 
-	featureFlags := utils.GetFeatureFlags(ginCtx)
+	featureFlags := unleash.GetFeatureFlags(ginCtx)
 	variant, enabled := featureFlags.GetVariant(unleash.DebugFlag)
 	unleash.ReportConsidered(ginCtx, unleash.DebugFlag, variant, enabled)
 	if !enabled {
