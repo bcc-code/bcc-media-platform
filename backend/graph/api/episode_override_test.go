@@ -46,7 +46,7 @@ func TestEpisodeOverrideURL(t *testing.T) {
 	exec(`INSERT INTO calendarentries_translations (calendarentries_id, languages_code, title) VALUES ($1, 'no', 'Møte')`, entryID)
 
 	live := liveapp.Config{BaseURL: "https://live.bcc-connect.org"}
-	overrideURL := func(name string) *string {
+	resolverFor := func(name string) (*Resolver, context.Context) {
 		t.Helper()
 		memorycache.Delete(timestampCacheKey("global_config"))
 		roles := []string{"bcc-members", t.Name() + "/" + name}
@@ -61,9 +61,27 @@ func TestEpisodeOverrideURL(t *testing.T) {
 		gc := &gin.Context{Request: httptest.NewRequest("POST", "/query", nil)}
 		gc.Set(user.CtxUser, &common.User{ActiveBCC: true})
 		gc.Set(user.CtxRoles, roles)
-		u, err := r.Episode().OverrideURL(utils.ContextWithGinContext(ctx, gc), &model.Episode{ID: strconv.Itoa(episodeID)})
+		return r, utils.ContextWithGinContext(ctx, gc)
+	}
+	ep := &model.Episode{ID: strconv.Itoa(episodeID)}
+	overrideURL := func(name string) *string {
+		t.Helper()
+		r, ctx := resolverFor(name)
+		u, err := r.Episode().OverrideURL(ctx, ep)
 		require.NoError(t, err)
 		return u
+	}
+	locked := func(name string) bool {
+		t.Helper()
+		r, ctx := resolverFor(name)
+		l, err := r.Episode().Locked(ctx, ep)
+		require.NoError(t, err)
+		return l
+	}
+	mediaAccess := func(name string) error {
+		t.Helper()
+		r, ctx := resolverFor(name)
+		return r.validateEpisodeMediaAccess(ctx, episodeID)
 	}
 
 	require.Equal(t, lo.ToPtr(live.RootURL()), overrideURL("on air"))
@@ -107,4 +125,17 @@ func TestEpisodeOverrideURL(t *testing.T) {
 	exec(`WITH a AS (INSERT INTO assets (name, duration, status) VALUES ('Meeting', 60, 'published') RETURNING id)
 		UPDATE mediaitems SET asset_id = (SELECT id FROM a) WHERE id = (SELECT mediaitem_id FROM episodes WHERE id = $1)`, episodeID)
 	require.Nil(t, overrideURL("published with asset"))
+
+	// An active buffer overrides a future publish date.
+	exec(`INSERT INTO usergroups (code, name, date_created, date_updated, explicitly_available) VALUES ('bcc-members', 'Members', now(), now(), false) ON CONFLICT DO NOTHING`)
+	exec(`INSERT INTO mediaitems_usergroups (mediaitems_id, usergroups_code) SELECT mediaitem_id, 'bcc-members' FROM episodes WHERE id = $1`, episodeID)
+	exec(`UPDATE mediaitems SET published_at = now() + interval '1 day' WHERE id = (SELECT mediaitem_id FROM episodes WHERE id = $1)`, episodeID)
+	exec(`REFRESH MATERIALIZED VIEW episode_availability`)
+	require.Nil(t, overrideURL("future publish with asset"))
+	require.False(t, locked("future publish in buffer"))
+	require.NoError(t, mediaAccess("future publish in buffer"))
+
+	exec(`UPDATE calendarentries SET buffer_available_hours = 0 WHERE id = $1`, entryID)
+	require.True(t, locked("future publish without buffer"))
+	require.ErrorIs(t, mediaAccess("future publish without buffer"), user.ErrPublishDateInFuture)
 }

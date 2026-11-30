@@ -415,8 +415,7 @@ type CalendarEntry struct {
 	BufferAvailableHours null.Int
 	BufferStart          null.Time
 	BufferEnd            null.Time
-	EpisodePublished     bool
-	EpisodeLocked        bool
+	EpisodePlayable      bool // linked episode is published and has an asset
 	BufferAllowed        bool
 }
 

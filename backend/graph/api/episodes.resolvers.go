@@ -51,7 +51,11 @@ func (r *episodeResolver) Locked(ctx context.Context, obj *model.Episode) (bool,
 	roles := user.GetRolesFromCtx(ginCtx)
 	earlyAccess := lo.Intersect(perms.Roles.EarlyAccess, roles)
 	unleash.ReportDecisive(ginCtx, earlyAccess)
-	return e.PublishDate.After(time.Now()) && len(earlyAccess) == 0, nil
+	if !e.PublishDate.After(time.Now()) || len(earlyAccess) > 0 {
+		return false, nil
+	}
+	active, err := r.episodeBufferActive(ctx, e.ID)
+	return !active, err
 }
 
 // OverrideURL is the resolver for the overrideUrl field.
@@ -129,10 +133,7 @@ func (r *episodeResolver) Image(ctx context.Context, obj *model.Episode, style *
 // Streams is the resolver for the streams field.
 func (r *episodeResolver) Streams(ctx context.Context, obj *model.Episode) ([]*model.Stream, error) {
 	var out []*model.Stream
-	err := user.ValidateAccess(ctx, r.Loaders.EpisodePermissionLoader, utils.AsInt(obj.ID), user.CheckConditions{
-		FromDate:    true,
-		PublishDate: true,
-	})
+	err := r.validateEpisodeMediaAccess(ctx, utils.AsInt(obj.ID))
 	if errors.Is(err, user.ErrPublishDateInFuture) {
 		return out, nil
 	} else if err != nil {

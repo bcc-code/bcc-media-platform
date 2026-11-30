@@ -106,8 +106,7 @@ func mapToCalendarEntries(items []getCalendarEntriesRow) []common.CalendarEntry 
 			BufferAvailableHours: i.BufferAvailableHours,
 			BufferStart:          i.BufferStart,
 			BufferEnd:            i.BufferEnd,
-			EpisodePublished:     i.EpisodePublished,
-			EpisodeLocked:        i.EpisodeLocked,
+			EpisodePlayable:      i.EpisodePlayable,
 			BufferAllowed:        i.BufferAllowed,
 		}
 	})

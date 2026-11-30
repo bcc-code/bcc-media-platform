@@ -44,15 +44,7 @@ SELECT e.id,
                         JOIN mediaitems mi2 ON mi2.id = e2.mediaitem_id
                WHERE ea2.id = e.episode_id
                  AND ea2.published
-                 AND mi2.asset_id IS NOT NULL) AS episode_published,
-       EXISTS (SELECT 1
-               FROM episode_availability ea3
-                        JOIN episode_roles er3 ON er3.id = ea3.id
-               WHERE ea3.id = e.episode_id
-                 AND ea3.published
-                 AND ea3.published_on > now()
-                 AND NOT (er3.roles_earlyaccess && @roles::varchar[]))
-                                           AS episode_locked,
+                 AND mi2.asset_id IS NOT NULL) AS episode_playable,
        COALESCE((SELECT bool_or(cu.usergroups_code = ANY (@roles::varchar[]))
                  FROM calendarentries_usergroups_buffer cu
                  WHERE cu.calendarentries_id = e.id),
@@ -141,13 +133,7 @@ SELECT e.id,
                         JOIN mediaitems mi2 ON mi2.id = e2.mediaitem_id
                WHERE ea2.id = e.episode_id
                  AND ea2.published
-                 AND mi2.asset_id IS NOT NULL) AS episode_published,
-       EXISTS (SELECT 1
-               FROM episode_availability ea3
-               WHERE ea3.id = e.episode_id
-                 AND ea3.published
-                 AND ea3.published_on > now())
-                                           AS episode_locked,
+                 AND mi2.asset_id IS NOT NULL) AS episode_playable,
        true                                AS buffer_allowed
 FROM calendarentries e
          LEFT JOIN LATERAL (SELECT json_object_agg(ts.languages_code, ts.title)       AS title,

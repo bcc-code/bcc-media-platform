@@ -2,6 +2,7 @@ package graph
 
 import (
 	"context"
+	"errors"
 	"net/url"
 	"strconv"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/log"
 	"github.com/bcc-code/bcc-media-platform/backend/streamtoken"
+	"github.com/bcc-code/bcc-media-platform/backend/user"
 )
 
 // livestreamURLExpiry is how long a signed livestream manifest URL stays valid.
@@ -161,4 +163,43 @@ func (r *Resolver) liveBufferOverrideURL(ctx context.Context, episodeID int) (*s
 		return &u, nil
 	}
 	return nil, nil
+}
+
+// episodeBufferActive reports whether any calendar entry linked to the episode
+// has a buffer the caller may use now. Such an episode ignores its publish date.
+func (r *Resolver) episodeBufferActive(ctx context.Context, episodeID int) (bool, error) {
+	entryIDs, err := r.Loaders.EpisodeCalendarEntriesLoader.Get(ctx, episodeID)
+	if err != nil {
+		return false, err
+	}
+	for _, entryID := range common.MappingValues(entryIDs) {
+		window, err := r.activeBufferWindow(ctx, strconv.Itoa(entryID))
+		if err != nil {
+			return false, err
+		}
+		if window != nil {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// validateEpisodeMediaAccess is ValidateAccess with FromDate and PublishDate,
+// except that an active buffer overrides the publish date.
+func (r *Resolver) validateEpisodeMediaAccess(ctx context.Context, episodeID int) error {
+	err := user.ValidateAccess(ctx, r.Loaders.EpisodePermissionLoader, episodeID, user.CheckConditions{
+		FromDate:    true,
+		PublishDate: true,
+	})
+	if !errors.Is(err, user.ErrPublishDateInFuture) {
+		return err
+	}
+	active, bErr := r.episodeBufferActive(ctx, episodeID)
+	if bErr != nil {
+		return bErr
+	}
+	if active {
+		return nil
+	}
+	return err
 }

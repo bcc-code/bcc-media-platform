@@ -49,18 +49,10 @@ type bufferWindow struct {
 	provider      streamtoken.Provider
 }
 
-// bufferWindowForEntry resolves the buffer playback window for the calendar entry
-// with the given id, or nil when no buffer should be offered to the caller. It is
-// the single gate shared by the bufferUrl and bufferAvailableUntil fields, so the
-// two are always consistent. A buffer is offered only when: a livestream URL is
-// configured; the caller passes the permission-group gate
-// (BufferAllowed — empty groups → all BCC members, else intersected with the
-// caller's roles in SQL); the linked episode is not yet watchable for the caller —
-// i.e. either not published, or published but still "locked" (publish date in the
-// future and the caller lacks early access), since a watchable published episode is
-// then the canonical way to watch; buffer_available_hours > 0; and now is within
-// [entry.start, entry.end + hours] (hours capped at maxBufferAvailableHours).
-func (r *Resolver) bufferWindowForEntry(ctx context.Context, id string) (*bufferWindow, error) {
+// activeBufferWindow returns the entry's buffer window when the caller may use
+// it now (livestream configured, buffer usergroups, buffer_available_hours, time
+// window), regardless of the linked episode.
+func (r *Resolver) activeBufferWindow(ctx context.Context, id string) (*bufferWindow, error) {
 	conf, err := withCacheAndTimestamp(ctx, "global_config", r.Queries.GetGlobalConfig, time.Second*30, nil)
 	if err != nil {
 		return nil, err
@@ -82,7 +74,7 @@ func (r *Resolver) bufferWindowForEntry(ctx context.Context, id string) (*buffer
 	if entry == nil {
 		return nil, nil
 	}
-	if !entry.BufferAllowed || (entry.EpisodePublished && !entry.EpisodeLocked) {
+	if !entry.BufferAllowed {
 		return nil, nil
 	}
 
@@ -104,6 +96,16 @@ func (r *Resolver) bufferWindowForEntry(ctx context.Context, id string) (*buffer
 	}
 
 	return &bufferWindow{entry: entry, livestreamURL: conf.LivestreamURL, until: until, provider: r.pickLiveProvider(ctx)}, nil
+}
+
+// bufferWindowForEntry is activeBufferWindow, except it reports nothing once the
+// linked episode is published and has an asset, since that is then the way to watch.
+func (r *Resolver) bufferWindowForEntry(ctx context.Context, id string) (*bufferWindow, error) {
+	window, err := r.activeBufferWindow(ctx, id)
+	if err != nil || window == nil || window.entry.EpisodePlayable {
+		return nil, err
+	}
+	return window, nil
 }
 
 // bufferPlaybackWindow returns the [start, end] window the buffer (start-over)

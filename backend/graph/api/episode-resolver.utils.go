@@ -378,10 +378,7 @@ func (r *episodeResolver) toFiles(ctx context.Context, rows []*common.File, audi
 // Returns nil (and no error) when access is denied, so the language fields
 // degrade to empty lists.
 func (r *episodeResolver) getEpisodeForLanguages(ctx context.Context, episodeID string, field string) (*common.Episode, error) {
-	err := user.ValidateAccess(ctx, r.Loaders.EpisodePermissionLoader, utils.AsInt(episodeID), user.CheckConditions{
-		FromDate:    true,
-		PublishDate: true,
-	})
+	err := r.validateEpisodeMediaAccess(ctx, utils.AsInt(episodeID))
 	if err != nil {
 		logOmitted(err, field)
 		return nil, nil //nolint:nilerr // optional field: degrade rather than fail the query
