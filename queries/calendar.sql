@@ -40,8 +40,11 @@ SELECT e.id,
        e.buffer_end,
        EXISTS (SELECT 1
                FROM episode_availability ea2
+                        JOIN episodes e2 ON e2.id = ea2.id
+                        JOIN mediaitems mi2 ON mi2.id = e2.mediaitem_id
                WHERE ea2.id = e.episode_id
-                 AND ea2.published)        AS episode_published,
+                 AND ea2.published
+                 AND mi2.asset_id IS NOT NULL) AS episode_published,
        EXISTS (SELECT 1
                FROM episode_availability ea3
                         JOIN episode_roles er3 ON er3.id = ea3.id
@@ -134,8 +137,11 @@ SELECT e.id,
        e.buffer_end,
        EXISTS (SELECT 1
                FROM episode_availability ea2
+                        JOIN episodes e2 ON e2.id = ea2.id
+                        JOIN mediaitems mi2 ON mi2.id = e2.mediaitem_id
                WHERE ea2.id = e.episode_id
-                 AND ea2.published)        AS episode_published,
+                 AND ea2.published
+                 AND mi2.asset_id IS NOT NULL) AS episode_published,
        EXISTS (SELECT 1
                FROM episode_availability ea3
                WHERE ea3.id = e.episode_id

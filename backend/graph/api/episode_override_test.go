@@ -97,4 +97,14 @@ func TestEpisodeOverrideURL(t *testing.T) {
 
 	exec(`UPDATE calendarentries SET buffer_end = (now() AT TIME ZONE 'UTC') - interval '1 minute' WHERE id = $1`, entryID)
 	require.Equal(t, lo.ToPtr(live.ReplayURL(entryID)), overrideURL("after buffer_end"))
+
+	// A published episode without an asset has nothing to play, so the buffer stays.
+	exec(`UPDATE episodes SET status = 'published' WHERE id = $1`, episodeID)
+	exec(`UPDATE mediaitems SET published_at = now() - interval '1 hour' WHERE id = (SELECT mediaitem_id FROM episodes WHERE id = $1)`, episodeID)
+	exec(`REFRESH MATERIALIZED VIEW episode_availability`)
+	require.Equal(t, lo.ToPtr(live.ReplayURL(entryID)), overrideURL("published without asset"))
+
+	exec(`WITH a AS (INSERT INTO assets (name, duration, status) VALUES ('Meeting', 60, 'published') RETURNING id)
+		UPDATE mediaitems SET asset_id = (SELECT id FROM a) WHERE id = (SELECT mediaitem_id FROM episodes WHERE id = $1)`, episodeID)
+	require.Nil(t, overrideURL("published with asset"))
 }
