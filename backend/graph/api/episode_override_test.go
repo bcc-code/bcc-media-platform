@@ -78,6 +78,13 @@ func TestEpisodeOverrideURL(t *testing.T) {
 		require.NoError(t, err)
 		return l
 	}
+	duration := func(name string) int {
+		t.Helper()
+		r, ctx := resolverFor(name)
+		d, err := r.Episode().Duration(ctx, ep)
+		require.NoError(t, err)
+		return d
+	}
 	mediaAccess := func(name string) error {
 		t.Helper()
 		r, ctx := resolverFor(name)
@@ -121,10 +128,13 @@ func TestEpisodeOverrideURL(t *testing.T) {
 	exec(`UPDATE mediaitems SET published_at = now() - interval '1 hour' WHERE id = (SELECT mediaitem_id FROM episodes WHERE id = $1)`, episodeID)
 	exec(`REFRESH MATERIALIZED VIEW episode_availability`)
 	require.Equal(t, lo.ToPtr(live.ReplayURL(entryID)), overrideURL("published without asset"))
+	exec(`UPDATE calendarentries SET buffer_start = start, buffer_end = start + interval '45 minutes' WHERE id = $1`, entryID)
+	require.Equal(t, 45*60, duration("buffer duration"))
 
 	exec(`WITH a AS (INSERT INTO assets (name, duration, status) VALUES ('Meeting', 60, 'published') RETURNING id)
 		UPDATE mediaitems SET asset_id = (SELECT id FROM a) WHERE id = (SELECT mediaitem_id FROM episodes WHERE id = $1)`, episodeID)
 	require.Nil(t, overrideURL("published with asset"))
+	require.Equal(t, 0, duration("asset duration"))
 
 	// An active buffer overrides a future publish date.
 	exec(`INSERT INTO usergroups (code, name, date_created, date_updated, explicitly_available) VALUES ('bcc-members', 'Members', now(), now(), false) ON CONFLICT DO NOTHING`)

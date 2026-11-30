@@ -138,11 +138,12 @@ func appendTimeShiftTags(signedURL string, start time.Time, end *time.Time) stri
 	return out
 }
 
-func (r *Resolver) liveBufferOverrideURL(ctx context.Context, episodeID int) (*string, error) {
+// liveBufferEntry returns the first calendar entry linked to the episode whose
+// buffer overrideUrl points to, or nil.
+func (r *Resolver) liveBufferEntry(ctx context.Context, episodeID int) (*common.CalendarEntry, error) {
 	if r.LiveApp.BaseURL == "" {
 		return nil, nil
 	}
-
 	entryIDs, err := r.Loaders.EpisodeCalendarEntriesLoader.Get(ctx, episodeID)
 	if err != nil {
 		return nil, err
@@ -152,17 +153,24 @@ func (r *Resolver) liveBufferOverrideURL(ctx context.Context, episodeID int) (*s
 		if err != nil {
 			return nil, err
 		}
-		if window == nil {
-			continue
+		if window != nil {
+			return window.entry, nil
 		}
-		_, end := bufferPlaybackWindow(window.entry)
-		u := r.LiveApp.ReplayURL(entryID)
-		if time.Now().Before(end) {
-			u = r.LiveApp.RootURL()
-		}
-		return &u, nil
 	}
 	return nil, nil
+}
+
+func (r *Resolver) liveBufferOverrideURL(ctx context.Context, episodeID int) (*string, error) {
+	entry, err := r.liveBufferEntry(ctx, episodeID)
+	if err != nil || entry == nil {
+		return nil, err
+	}
+	_, end := bufferPlaybackWindow(entry)
+	u := r.LiveApp.ReplayURL(entry.ID)
+	if time.Now().Before(end) {
+		u = r.LiveApp.RootURL()
+	}
+	return &u, nil
 }
 
 // episodeBufferActive reports whether any calendar entry linked to the episode

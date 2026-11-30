@@ -1257,7 +1257,7 @@ type EpisodeResolver interface {
 	SkipToChapter(ctx context.Context, obj *model.Episode) (*model.Chapter, error)
 
 	Season(ctx context.Context, obj *model.Episode) (*model.Season, error)
-
+	Duration(ctx context.Context, obj *model.Episode) (int, error)
 	Progress(ctx context.Context, obj *model.Episode) (*int, error)
 	Watched(ctx context.Context, obj *model.Episode) (bool, error)
 	AudioLanguages(ctx context.Context, obj *model.Episode) ([]string, error)
@@ -7475,7 +7475,8 @@ type Episode implements CollectionItem & PlaylistItem & MediaItem {
     assetVersion: String!
 
     season: Season @goField(forceResolver: true)
-    duration: Int!
+    "Seconds. While overrideUrl points to the live buffer, the buffer's length."
+    duration: Int! @goField(forceResolver: true)
     progress: Int @goField(forceResolver: true)
     watched: Boolean! @goField(forceResolver: true)
     audioLanguages: [Language!]! @goField(forceResolver: true)
@@ -21533,7 +21534,7 @@ func (ec *executionContext) _Episode_duration(ctx context.Context, field graphql
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
 		ctx = rctx // use context from middleware stack in children
-		return obj.Duration, nil
+		return ec.resolvers.Episode().Duration(rctx, obj)
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -21554,8 +21555,8 @@ func (ec *executionContext) fieldContext_Episode_duration(_ context.Context, fie
 	fc = &graphql.FieldContext{
 		Object:     "Episode",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type Int does not have child fields")
 		},
@@ -55871,10 +55872,41 @@ func (ec *executionContext) _Episode(ctx context.Context, sel ast.SelectionSet, 
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
 		case "duration":
-			out.Values[i] = ec._Episode_duration(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Episode_duration(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
 			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
 		case "progress":
 			field := field
 

@@ -8,6 +8,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -23,7 +24,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/samber/lo"
 	null "gopkg.in/guregu/null.v4"
-	"slices"
 )
 
 // Episode is the resolver for the episode field.
@@ -289,6 +289,20 @@ func (r *episodeResolver) Season(ctx context.Context, obj *model.Episode) (*mode
 		return r.QueryRoot().Season(ctx, obj.Season.ID)
 	}
 	return nil, nil
+}
+
+// Duration is the resolver for the duration field.
+func (r *episodeResolver) Duration(ctx context.Context, obj *model.Episode) (int, error) {
+	e, err := r.Loaders.EpisodeLoader.Get(ctx, utils.AsInt(obj.ID))
+	if err != nil || e == nil || e.OverrideURL.ValueOrZero() != "" {
+		return obj.Duration, err
+	}
+	entry, err := r.liveBufferEntry(ctx, e.ID)
+	if err != nil || entry == nil {
+		return obj.Duration, err
+	}
+	start, end := bufferPlaybackWindow(entry)
+	return int(end.Sub(start).Seconds()), nil
 }
 
 // Progress is the resolver for the progress field.

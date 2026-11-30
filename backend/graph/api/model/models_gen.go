@@ -509,16 +509,17 @@ type Episode struct {
 	ImageURL              *string     `json:"imageUrl,omitempty"`
 	Streams               []*Stream   `json:"streams"`
 	// videoLanguages: null = original (`no` too, unless a separate `no` version exists). Omitted = original only.
-	Files             []*File    `json:"files"`
-	Chapters          []*Chapter `json:"chapters"`
-	SkipToChapter     *Chapter   `json:"skipToChapter,omitempty"`
-	AssetVersion      string     `json:"assetVersion"`
-	Season            *Season    `json:"season,omitempty"`
-	Duration          int        `json:"duration"`
-	Progress          *int       `json:"progress,omitempty"`
-	Watched           bool       `json:"watched"`
-	AudioLanguages    []string   `json:"audioLanguages"`
-	SubtitleLanguages []string   `json:"subtitleLanguages"`
+	Files         []*File    `json:"files"`
+	Chapters      []*Chapter `json:"chapters"`
+	SkipToChapter *Chapter   `json:"skipToChapter,omitempty"`
+	AssetVersion  string     `json:"assetVersion"`
+	Season        *Season    `json:"season,omitempty"`
+	// Seconds. While overrideUrl points to the live buffer, the buffer's length.
+	Duration          int      `json:"duration"`
+	Progress          *int     `json:"progress,omitempty"`
+	Watched           bool     `json:"watched"`
+	AudioLanguages    []string `json:"audioLanguages"`
+	SubtitleLanguages []string `json:"subtitleLanguages"`
 	// The original counts as `no`.
 	VideoLanguages   []LanguageCode         `json:"videoLanguages"`
 	Context          EpisodeContextUnion    `json:"context,omitempty"`
