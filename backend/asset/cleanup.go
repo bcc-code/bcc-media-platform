@@ -58,9 +58,9 @@ func CleanupUnused(ctx context.Context, s cleanupServices, c cleanupConfig, msg 
 		l := log.L.With().Int32("assetID", a.ID).Str("path", a.MainStoragePath.String).Str("arn", a.AwsArn.String).Logger()
 
 		var keys []string
-		prefix := strings.TrimSpace(a.MainStoragePath.String)
+		prefix := strings.TrimRight(strings.TrimSpace(a.MainStoragePath.String), "/")
 		if prefix != "" && !a.PathShared {
-			keys, err = listKeys(ctx, s.GetS3Client(), bucket, prefix)
+			keys, err = listKeys(ctx, s.GetS3Client(), bucket, prefix+"/")
 			if err != nil {
 				l.Error().Err(err).Msg("listing S3 objects")
 				failed++
