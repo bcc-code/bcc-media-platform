@@ -100,3 +100,23 @@ resource "google_cloud_scheduler_job" "shorts_scores_sync" {
     }))
   }
 }
+
+resource "google_cloud_scheduler_job" "assets_cleanup" {
+  project     = google_project.brunstadtv.project_id
+  name        = "assets-cleanup"
+  description = "Delete unused assets from S3, MediaPackage and Postgres (dry run until dryRun is false)"
+  schedule    = "0 3 1 * *"
+  region      = "europe-west1" // Cloud scheduler is not available in europe-west4
+
+  pubsub_target {
+    topic_name = google_pubsub_topic.background_worker.id
+    data = base64encode(jsonencode({
+      "specversion" : "1.0",
+      "id" : "cloudscheduler-assets-cleanup",
+      "source" : "cloudscheduler",
+      "type" : "assets.cleanup",
+      "datacontenttype" : "application/json",
+      "data" : { "dryRun" : true }
+    }))
+  }
+}

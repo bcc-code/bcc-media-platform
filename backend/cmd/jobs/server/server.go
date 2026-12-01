@@ -154,6 +154,16 @@ func (s Server) ProcessMessage(c *gin.Context) {
 			}
 			return nil
 		})
+	case events.TypeAssetsCleanup:
+		msg := events.AssetsCleanup{}
+		if len(e.Data()) > 0 {
+			if err = e.DataAs(&msg); err != nil {
+				break
+			}
+		}
+		err = s.runIfNotLocked(ctx, "event:"+events.TypeAssetsCleanup, func() error {
+			return asset.CleanupUnused(ctx, s.services, s.config, msg)
+		})
 	case events.TypeExportStart:
 		err = export.HandleExportMessage(ctx, s.services, s.config.GetTempBucketName(), e)
 	default:
