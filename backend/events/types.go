@@ -20,6 +20,12 @@ type RefreshView struct {
 	Force    bool   `json:"force"`
 }
 
+// AssetsCleanup runs as a dry run unless DryRun is explicitly false.
+type AssetsCleanup struct {
+	DryRun *bool `json:"dryRun"`
+	Limit  int   `json:"limit"`
+}
+
 type StartExport struct {
 	ExportID string `json:"exportId"`
 }

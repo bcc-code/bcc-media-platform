@@ -18,4 +18,5 @@ const (
 	TypeExportAnswersToBQ           = "statistics.exportanswers"
 	TypeImportShortsScores          = "statistics.importshortsscores"
 	TypeExportStart                 = "export.start"
+	TypeAssetsCleanup               = "assets.cleanup"
 )

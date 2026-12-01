@@ -272,6 +272,10 @@ func main() {
 		simpleEvent(projectId, topicId, events.TypeSearchReindex)
 	case "shortsScores":
 		simpleEvent(projectId, topicId, events.TypeImportShortsScores)
+	case "assetsCleanup":
+		assetsCleanup(projectId, topicId, true)
+	case "assetsCleanupDelete":
+		assetsCleanup(projectId, topicId, false)
 	case "ingest":
 		send(projectId, topicId)
 	case "show.update":
@@ -285,4 +289,25 @@ func main() {
 	default:
 		refreshView(projectId, topicId)
 	}
+}
+
+func assetsCleanup(projectID, topicID string, dryRun bool) {
+	ctx := context.Background()
+	client, err := pubsub.NewClient(ctx, projectID)
+	if err != nil {
+		fmt.Printf("pubsub.NewClient: %v", err)
+	}
+	defer client.Close()
+
+	e := cloudevents.NewEvent()
+	e.SetID(uuid.New().String())
+	e.SetSource("pubsub-helper")
+	e.SetType(events.TypeAssetsCleanup)
+	_ = e.SetData(cloudevents.ApplicationJSON, &events.AssetsCleanup{DryRun: &dryRun})
+
+	data, err := json.Marshal(e)
+	spew.Dump(string(data))
+	msg := client.Topic(topicID).Publish(ctx, &pubsub.Message{Data: data})
+	_, err = msg.Get(ctx)
+	fmt.Printf("Sent: %v\n", err)
 }

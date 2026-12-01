@@ -64,14 +64,14 @@ func (q *Queries) AssetIDsByMediabankenIDAndMinimumDuration(ctx context.Context,
 	return items, nil
 }
 
-const deletePath = `-- name: DeletePath :exec
+const deleteAssetByID = `-- name: DeleteAssetByID :exec
 DELETE
 FROM assets
-WHERE main_storage_path = $1
+WHERE id = $1
 `
 
-func (q *Queries) DeletePath(ctx context.Context, path null_v4.String) error {
-	_, err := q.db.ExecContext(ctx, deletePath, path)
+func (q *Queries) DeleteAssetByID(ctx context.Context, id int32) error {
+	_, err := q.db.ExecContext(ctx, deleteAssetByID, id)
 	return err
 }
 
@@ -241,36 +241,51 @@ func (q *Queries) InsertAssetStreamSubtitleLanguage(ctx context.Context, arg Ins
 	return id, err
 }
 
-const listAssets = `-- name: ListAssets :many
-SELECT date_created, date_updated, duration, encoding_version, id, legacy_id, main_storage_path, mediabanken_id, name, status, user_created, user_updated, aws_arn, source, primary_media_type
-FROM assets
+const listUnusedAssets = `-- name: ListUnusedAssets :many
+SELECT a.id,
+       a.main_storage_path,
+       a.aws_arn,
+       EXISTS (SELECT 1
+               FROM assets o
+               WHERE o.main_storage_path = a.main_storage_path
+                 AND o.id <> a.id)::bool AS path_shared
+FROM assets a
+WHERE a.date_created < $1::timestamptz
+  AND a.encoding_version IS DISTINCT FROM 'azure_media_services'
+  AND NOT EXISTS (SELECT 1 FROM episodes e WHERE e.asset_id = a.id)
+  AND NOT EXISTS (SELECT 1 FROM episodes_assets ea WHERE ea.assets_id = a.id)
+  AND NOT EXISTS (SELECT 1 FROM mediaitems m WHERE m.asset_id = a.id)
+  AND NOT EXISTS (SELECT 1 FROM mediaitems_assets ma WHERE ma.assets_id = a.id)
+ORDER BY a.date_created
+LIMIT $2::int
 `
 
-func (q *Queries) ListAssets(ctx context.Context) ([]Asset, error) {
-	rows, err := q.db.QueryContext(ctx, listAssets)
+type ListUnusedAssetsParams struct {
+	CreatedBefore time.Time `db:"created_before" json:"createdBefore"`
+	MaxCount      int32     `db:"max_count" json:"maxCount"`
+}
+
+type ListUnusedAssetsRow struct {
+	ID              int32          `db:"id" json:"id"`
+	MainStoragePath null_v4.String `db:"main_storage_path" json:"mainStoragePath"`
+	AwsArn          null_v4.String `db:"aws_arn" json:"awsArn"`
+	PathShared      bool           `db:"path_shared" json:"pathShared"`
+}
+
+func (q *Queries) ListUnusedAssets(ctx context.Context, arg ListUnusedAssetsParams) ([]ListUnusedAssetsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listUnusedAssets, arg.CreatedBefore, arg.MaxCount)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Asset
+	var items []ListUnusedAssetsRow
 	for rows.Next() {
-		var i Asset
+		var i ListUnusedAssetsRow
 		if err := rows.Scan(
-			&i.DateCreated,
-			&i.DateUpdated,
-			&i.Duration,
-			&i.EncodingVersion,
 			&i.ID,
-			&i.LegacyID,
 			&i.MainStoragePath,
-			&i.MediabankenID,
-			&i.Name,
-			&i.Status,
-			&i.UserCreated,
-			&i.UserUpdated,
 			&i.AwsArn,
-			&i.Source,
-			&i.PrimaryMediaType,
+			&i.PathShared,
 		); err != nil {
 			return nil, err
 		}

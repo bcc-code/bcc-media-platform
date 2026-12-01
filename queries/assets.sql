@@ -96,14 +96,28 @@ GROUP BY s.id, s.asset_id, s.date_created, s.date_updated, s.encryption_key_id,
          s.extra_metadata::text, s.legacy_videourl_id, s.path, s.service, s.status,
          s.type, s.url, s.user_created, s.user_updated, s.configuration_id, a.primary_media_type;
 
--- name: ListAssets :many
-SELECT *
-FROM assets;
+-- name: ListUnusedAssets :many
+SELECT a.id,
+       a.main_storage_path,
+       a.aws_arn,
+       EXISTS (SELECT 1
+               FROM assets o
+               WHERE o.main_storage_path = a.main_storage_path
+                 AND o.id <> a.id)::bool AS path_shared
+FROM assets a
+WHERE a.date_created < @created_before::timestamptz
+  AND a.encoding_version IS DISTINCT FROM 'azure_media_services'
+  AND NOT EXISTS (SELECT 1 FROM episodes e WHERE e.asset_id = a.id)
+  AND NOT EXISTS (SELECT 1 FROM episodes_assets ea WHERE ea.assets_id = a.id)
+  AND NOT EXISTS (SELECT 1 FROM mediaitems m WHERE m.asset_id = a.id)
+  AND NOT EXISTS (SELECT 1 FROM mediaitems_assets ma WHERE ma.assets_id = a.id)
+ORDER BY a.date_created
+LIMIT @max_count::int;
 
--- name: DeletePath :exec
+-- name: DeleteAssetByID :exec
 DELETE
 FROM assets
-WHERE main_storage_path = @path;
+WHERE id = @id;
 
 -- name: AssetIDByARN :one
 SELECT id
