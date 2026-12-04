@@ -1,4 +1,4 @@
-import { MediaElement } from "@videojs/html"
+import { UIElement } from "@videojs/html"
 import { getLanguage, onLanguageChange, t } from "../i18n/strings"
 
 const TAG = "bccm-live-button"
@@ -16,7 +16,7 @@ type LiveHost = HTMLElement & { liveEdgeStart?: number }
 const EDGE_TOLERANCE = 5
 const SEEKABLE_END_OFFSET = 10
 
-export class LiveButtonElement extends MediaElement {
+export class LiveButtonElement extends UIElement {
     static readonly tagName = TAG
 
     #disconnect: AbortController | null = null

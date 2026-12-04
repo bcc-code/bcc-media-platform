@@ -1,8 +1,9 @@
 // Side-effect imports register the v10 custom elements; we ship our own
 // ejected skin (see ./skin) instead of @videojs/html/video/skin.
+import "@videojs/html/video/player"
 import "@videojs/html/video/ui"
 import "@videojs/html/media/hlsjs-video"
-import "@videojs/html/media/google-cast"
+import "@videojs/html/extensions/google-cast"
 import "./components/settings-trigger"
 import "./components/live-button"
 import "./components/dismiss-controls-button"
@@ -549,10 +550,8 @@ function setupErrorHandling(
 function renderErrorDialog(skin: HTMLElement, lang: Lang): void {
     const codeStr = skin.dataset.bccmErrorCode
     if (codeStr == null || codeStr === "") return
-    const titleEl = skin.querySelector<HTMLElement>("media-alert-dialog-title")
-    const descEl = skin.querySelector<HTMLElement>(
-        "media-alert-dialog-description"
-    )
+    const titleEl = skin.querySelector<HTMLElement>("media-dialog-title")
+    const descEl = skin.querySelector<HTMLElement>("media-dialog-description")
     if (!titleEl || !descEl) return
     const code = Number(codeStr)
     if (code === 401 || code === 403) {

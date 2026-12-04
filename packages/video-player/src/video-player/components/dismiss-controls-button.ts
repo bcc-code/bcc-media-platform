@@ -1,5 +1,5 @@
 import {
-    MediaElement,
+    UIElement,
     PlayerController,
     playerContext,
     type PropertyValues,
@@ -10,7 +10,7 @@ import ICON_DISMISS from "../skin/icons/dismiss.svg?raw"
 
 const TAG = "bccm-dismiss-controls-button"
 
-export class DismissControlsButtonElement extends MediaElement {
+export class DismissControlsButtonElement extends UIElement {
     static readonly tagName = TAG
 
     #controls = new PlayerController(this, playerContext, selectControls)

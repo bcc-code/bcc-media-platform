@@ -150,11 +150,11 @@ export function buildSkin(
     // The group is left empty here and filled by renderVideoLanguageMenu, which
     // also runs on every UI-language change — "Original" has to follow it.
     const videoLanguagePanel = showVideoLanguages
-        ? `<media-menu id="${ID_VIDEO_LANG_MENU}" class="bccm-menu__panel">
+        ? `<media-menu-content id="${ID_VIDEO_LANG_MENU}" class="bccm-menu__panel">
                 <media-menu-item class="bccm-menu__item bccm-menu__back">${ICON_CHEVRON}<span data-i18n="videoLanguage"></span></media-menu-item>
                 <div class="bccm-menu__separator"></div>
                 <media-menu-radio-group class="bccm-menu__group" data-bccm-video-languages></media-menu-radio-group>
-              </media-menu>`
+              </media-menu-content>`
         : ""
 
     // Current time sits left of the slider; duration (VOD) or the LIVE badge
@@ -200,11 +200,11 @@ export function buildSkin(
       <media-error-dialog class="media-error">
         <div class="media-error__dialog">
           <div class="media-error__content">
-            <media-alert-dialog-title class="media-error__title" data-i18n="somethingWentWrong"></media-alert-dialog-title>
-            <media-alert-dialog-description class="media-error__description"></media-alert-dialog-description>
+            <media-dialog-title class="media-error__title" data-i18n="somethingWentWrong"></media-dialog-title>
+            <media-dialog-description class="media-error__description"></media-dialog-description>
           </div>
           <div class="media-error__actions">
-            <media-alert-dialog-close class="media-button media-button--primary" data-i18n="ok"></media-alert-dialog-close>
+            <media-dialog-close class="media-button media-button--primary" data-i18n="ok"></media-dialog-close>
           </div>
         </div>
       </media-error-dialog>
@@ -236,6 +236,7 @@ export function buildSkin(
             <bccm-settings-trigger commandfor="${ID_SETTINGS}" menu="${ID_SETTINGS_MENU}"></bccm-settings-trigger>
             <media-tooltip id="${ID_SETTINGS}" side="top" class="media-tooltip"><span data-i18n="settings"></span></media-tooltip>
             <media-menu id="${ID_SETTINGS_MENU}" side="top" align="center" class="media-popover bccm-menu bccm-menu--settings">
+              <media-menu-content class="bccm-menu__page">
               <div class="bccm-menu__group">
                 <media-menu-item commandfor="${ID_QUALITY_MENU}" class="bccm-menu__item bccm-menu__item--submenu">
                   ${ICON_QUALITY}<span data-i18n="quality"></span>
@@ -259,7 +260,7 @@ ${videoLanguageRow}
                 </media-menu-item>`
                 }
               </div>
-              <media-menu id="${ID_QUALITY_MENU}" class="bccm-menu__panel">
+              <media-menu-content id="${ID_QUALITY_MENU}" class="bccm-menu__panel">
                 <media-menu-item class="bccm-menu__item bccm-menu__back">${ICON_CHEVRON}<span data-i18n="quality"></span></media-menu-item>
                 <div class="bccm-menu__separator"></div>
                 <media-quality-radio-group class="bccm-menu__group">
@@ -267,8 +268,8 @@ ${videoLanguageRow}
                     <media-menu-radio-item class="bccm-menu__item"><span><span data-part="label"></span><sup data-part="tier" class="bccm-menu__tier" hidden></sup></span><span data-part="badge" class="bccm-menu__badge" hidden></span><media-menu-item-indicator force-mount class="bccm-menu__indicator">${ICON_CHECK}</media-menu-item-indicator></media-menu-radio-item>
                   </template>
                 </media-quality-radio-group>
-              </media-menu>
-              <media-menu id="${ID_AUDIO_MENU}" class="bccm-menu__panel">
+              </media-menu-content>
+              <media-menu-content id="${ID_AUDIO_MENU}" class="bccm-menu__panel">
                 <media-menu-item class="bccm-menu__item bccm-menu__back">${ICON_CHEVRON}<span data-i18n="audio"></span></media-menu-item>
                 <div class="bccm-menu__separator"></div>
                 <media-audio-track-radio-group class="bccm-menu__group">
@@ -276,11 +277,11 @@ ${videoLanguageRow}
                     <media-menu-radio-item class="bccm-menu__item"><span data-part="label"></span><media-menu-item-indicator force-mount class="bccm-menu__indicator">${ICON_CHECK}</media-menu-item-indicator></media-menu-radio-item>
                   </template>
                 </media-audio-track-radio-group>
-              </media-menu>
+              </media-menu-content>
               ${
                   live
                       ? ""
-                      : `<media-menu id="${ID_RATE_MENU}" class="bccm-menu__panel">
+                      : `<media-menu-content id="${ID_RATE_MENU}" class="bccm-menu__panel">
                 <media-menu-item class="bccm-menu__item bccm-menu__back">${ICON_CHEVRON}<span data-i18n="playbackSpeed"></span></media-menu-item>
                 <div class="bccm-menu__separator"></div>
                 <media-playback-rate-radio-group class="bccm-menu__group">
@@ -288,9 +289,9 @@ ${videoLanguageRow}
                     <media-menu-radio-item class="bccm-menu__item"><span data-part="label"></span><media-menu-item-indicator force-mount class="bccm-menu__indicator">${ICON_CHECK}</media-menu-item-indicator></media-menu-radio-item>
                   </template>
                 </media-playback-rate-radio-group>
-              </media-menu>`
+              </media-menu-content>`
               }
-              <media-menu id="${ID_SUBS_MENU}" class="bccm-menu__panel">
+              <media-menu-content id="${ID_SUBS_MENU}" class="bccm-menu__panel">
                 <media-menu-item class="bccm-menu__item bccm-menu__back">${ICON_CHEVRON}<span data-i18n="subtitles"></span></media-menu-item>
                 <div class="bccm-menu__separator"></div>
                 <media-captions-radio-group class="bccm-menu__group">
@@ -298,8 +299,9 @@ ${videoLanguageRow}
                     <media-menu-radio-item class="bccm-menu__item"><span data-part="label"></span><media-menu-item-indicator force-mount class="bccm-menu__indicator">${ICON_CHECK}</media-menu-item-indicator></media-menu-radio-item>
                   </template>
                 </media-captions-radio-group>
-              </media-menu>
+              </media-menu-content>
               ${videoLanguagePanel}
+              </media-menu-content>
             </media-menu>
 
             <media-cast-button commandfor="${ID_CAST}" class="media-button media-button--subtle media-button--icon media-button--cast">

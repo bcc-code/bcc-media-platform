@@ -1,4 +1,4 @@
-import { MediaElement } from "@videojs/html"
+import { UIElement } from "@videojs/html"
 import { getLanguage, onLanguageChange, t } from "../i18n/strings"
 import ICON_SETTINGS from "../skin/icons/settings.svg?raw"
 
@@ -6,7 +6,7 @@ const TAG = "bccm-settings-trigger"
 
 // Opens the settings menu. Unlike the per-control triggers it has no state to
 // reflect — the submenu rows show their own current values via [data-part=hint].
-export class SettingsTriggerElement extends MediaElement {
+export class SettingsTriggerElement extends UIElement {
     static readonly tagName = TAG
 
     #disconnect: AbortController | null = null

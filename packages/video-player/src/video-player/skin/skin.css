@@ -1534,8 +1534,7 @@ bccm-settings-trigger {
     flex-direction: column;
     height: auto;
 }
-/* Must generate a box: core measures these to size the menu, and the root
-   group is what slides out when a submenu opens. */
+/* Must generate a box: core measures these to size the menu. */
 .media-minimal-skin .bccm-menu__group {
     display: flex;
     flex-direction: column;
@@ -1564,15 +1563,24 @@ bccm-settings-trigger {
 .media-minimal-skin .bccm-menu--settings[data-ending-style] {
     transition-property: scale, opacity, filter;
 }
-.media-minimal-skin .bccm-menu--settings > :not([data-submenu]) {
+/* The root page. v10 hoists every nested <media-menu-content> out to be a
+   sibling of this one, so sliding the root never drags the open panel with
+   it. Positioned against the menu's padding box, hence the inset. */
+.media-minimal-skin .bccm-menu__page {
+    position: absolute;
+    inset-inline: var(--bccm-space);
+    top: var(--bccm-space);
+    overflow-y: auto;
+    overscroll-behavior: none;
+    outline: none;
     translate: 0 0;
     transition:
         translate var(--bccm-menu-transition-duration) ease-out,
         filter var(--bccm-menu-transition-duration) ease-out;
 }
-.media-minimal-skin
-    .bccm-menu--settings[data-submenu-expanded="true"]
-    > :not([data-submenu]) {
+/* [data-child-open] is on the page whose submenu is open — v10's rename of
+   beta's [data-submenu-expanded] on the menu itself. */
+.media-minimal-skin .bccm-menu__page[data-child-open] {
     filter: blur(8px);
     translate: -100% 0;
 }
