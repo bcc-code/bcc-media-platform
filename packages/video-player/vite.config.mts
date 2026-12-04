@@ -8,12 +8,12 @@ export default defineConfig({
     plugins: [vue()],
     resolve: {
         alias: {
-            "@": path.resolve(__dirname, "src"),
+            "@": path.resolve(import.meta.dirname, "src"),
         },
     },
     build: {
         lib: {
-            entry: path.resolve(__dirname, "src"),
+            entry: path.resolve(import.meta.dirname, "src"),
             name: "btv-video",
         },
         outDir: "build",
