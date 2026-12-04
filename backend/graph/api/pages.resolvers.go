@@ -47,7 +47,7 @@ func (r *pageResolver) Image(ctx context.Context, obj *model.Page, style *model.
 // Sections is the resolver for the sections field.
 func (r *pageResolver) Sections(ctx context.Context, obj *model.Page, first *int, offset *int, cursor *string) (*model.SectionPagination, error) {
 	if ref, ok := parseItemPageCode(obj.Code); ok {
-		return itemPageSectionPagination(ref), nil
+		return itemPageSectionPagination(ref, first, offset, cursor), nil
 	}
 	intID, err := strconv.ParseInt(obj.ID, 10, 64)
 	if err != nil {

@@ -156,15 +156,17 @@ func itemPageSections(ref itemPageRef) []model.Section {
 	}
 }
 
-func itemPageSectionPagination(ref itemPageRef) *model.SectionPagination {
-	sections := itemPageSections(ref)
-	c := cursors.NewOffsetCursor(0).Encode()
+func itemPageSectionPagination(ref itemPageRef, first, offset *int, cursor *string) *model.SectionPagination {
+	page := utils.Paginate(itemPageSections(ref), first, offset, nil, cursors.ParseOrDefaultOffsetCursor(cursor))
 	return &model.SectionPagination{
-		Total:      len(sections),
-		First:      len(sections),
-		Items:      sections,
-		Cursor:     c,
-		NextCursor: c,
+		Offset:      page.Offset,
+		First:       page.First,
+		Total:       page.Total,
+		Items:       page.Items,
+		Cursor:      page.Cursor.Encode(),
+		NextCursor:  page.NextCursor.Encode(),
+		HasNext:     page.HasNext,
+		HasPrevious: page.HasPrevious,
 	}
 }
 
@@ -297,7 +299,11 @@ func (r *Resolver) calendarEntryEpisodeIDs(ctx context.Context, e *common.Calend
 	itemID := int(e.ItemID.Int64)
 	switch e.Type.String {
 	case "episode":
-		return []int{itemID}, nil
+		allowed, err := r.GetFilteredLoaders(ctx).EpisodeFilterLoader.Get(ctx, itemID)
+		if err != nil || allowed == nil {
+			return nil, err
+		}
+		return []int{*allowed}, nil
 	case "season":
 		episodes, err := r.GetFilteredLoaders(ctx).EpisodesLoader.Get(ctx, itemID)
 		return common.MappingValues(episodes), err
