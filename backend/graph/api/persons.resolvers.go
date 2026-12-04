@@ -183,6 +183,11 @@ func (r *personResolver) Contributions(ctx context.Context, obj *model.Person, f
 	}, nil
 }
 
+// Page is the resolver for the page field.
+func (r *personResolver) Page(ctx context.Context, obj *model.Person) (*model.Page, error) {
+	return r.itemPage(ctx, itemPageRef{kind: itemPagePerson, id: obj.ID})
+}
+
 // ContentType returns generated.ContentTypeResolver implementation.
 func (r *Resolver) ContentType() generated.ContentTypeResolver { return &contentTypeResolver{r} }
 

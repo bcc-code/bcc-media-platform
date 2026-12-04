@@ -2,47 +2,13 @@ package graph
 
 import (
 	"context"
-	"fmt"
-	"github.com/bcc-code/bcc-media-platform/backend/cursors"
-	"github.com/bcc-code/bcc-media-platform/backend/items/collection"
-	"strconv"
 
 	"github.com/bcc-code/bcc-media-platform/backend/common"
+	"github.com/bcc-code/bcc-media-platform/backend/cursors"
 	"github.com/bcc-code/bcc-media-platform/backend/graph/api/model"
-	"github.com/bcc-code/bcc-media-platform/backend/user"
+	"github.com/bcc-code/bcc-media-platform/backend/items/collection"
 	"github.com/bcc-code/bcc-media-platform/backend/utils"
 )
-
-func getPageForCollection(ctx context.Context, r *queryRootResolver, collectionId string) (*model.Page, error) {
-	collection, err := r.Loaders.CollectionLoader.Get(ctx, utils.AsInt(collectionId))
-	if err != nil {
-		return nil, err
-	}
-	if collection == nil {
-		return nil, nil
-	}
-
-	languages := user.LanguagesFrom(ctx)
-
-	return &model.Page{
-		Code:        fmt.Sprintf("c-%d", collection.ID),
-		Title:       collection.Title.Get(languages),
-		Description: nil,
-	}, nil
-}
-
-func getSectionsForCollectionPage(collectionID int) (*model.SectionPagination, error) {
-	return &model.SectionPagination{
-		Total:  1,
-		First:  1,
-		Offset: 0,
-		Items: []model.Section{
-			&model.ListSection{
-				ID: fmt.Sprintf("c-%s", strconv.Itoa(collectionID)),
-			},
-		},
-	}, nil
-}
 
 func getSectionItemsForCollectionPage(ctx context.Context, r *Resolver, collectionId int, first, offset *int, cursor *string) (*model.SectionItemPagination, error) {
 	ls := r.GetLoaders()
@@ -69,14 +35,5 @@ func getSectionItemsForCollectionPage(ctx context.Context, r *Resolver, collecti
 		return nil, err
 	}
 
-	return &model.SectionItemPagination{
-		Total:       pagination.Total,
-		First:       pagination.First,
-		Offset:      pagination.Offset,
-		Items:       items,
-		Cursor:      pagination.Cursor.Encode(),
-		NextCursor:  pagination.NextCursor.Encode(),
-		HasNext:     pagination.HasNext,
-		HasPrevious: pagination.HasPrevious,
-	}, nil
+	return sectionItemPagination(&pagination, items), nil
 }

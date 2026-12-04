@@ -214,6 +214,17 @@ func (this AchievementSection) GetID() string           { return this.ID }
 func (this AchievementSection) GetTitle() *string       { return this.Title }
 func (this AchievementSection) GetDescription() *string { return this.Description }
 
+type ActionsSection struct {
+	ID          string  `json:"id"`
+	Title       *string `json:"title,omitempty"`
+	Description *string `json:"description,omitempty"`
+}
+
+func (ActionsSection) IsSection()                   {}
+func (this ActionsSection) GetID() string           { return this.ID }
+func (this ActionsSection) GetTitle() *string       { return this.Title }
+func (this ActionsSection) GetDescription() *string { return this.Description }
+
 type AddToCollectionResult struct {
 	EntryID    string          `json:"entryId"`
 	Collection *UserCollection `json:"collection"`
@@ -295,11 +306,28 @@ type CalendarDay struct {
 	Entries []CalendarEntry `json:"entries"`
 }
 
+type CalendarEntriesSection struct {
+	ID          string                `json:"id"`
+	Title       *string               `json:"title,omitempty"`
+	Description *string               `json:"description,omitempty"`
+	Groups      []*CalendarEntryGroup `json:"groups"`
+}
+
+func (CalendarEntriesSection) IsSection()                   {}
+func (this CalendarEntriesSection) GetID() string           { return this.ID }
+func (this CalendarEntriesSection) GetTitle() *string       { return this.Title }
+func (this CalendarEntriesSection) GetDescription() *string { return this.Description }
+
 type CalendarEntryBuffer struct {
 	URL            string `json:"url"`
 	AvailableUntil string `json:"availableUntil"`
 	Start          string `json:"start"`
 	End            string `json:"end"`
+}
+
+type CalendarEntryGroup struct {
+	Entry    CalendarEntry `json:"entry"`
+	Episodes []*Episode    `json:"episodes"`
 }
 
 type CalendarPeriod struct {
@@ -679,6 +707,7 @@ type Event struct {
 	End     string          `json:"end"`
 	Image   string          `json:"image"`
 	Entries []CalendarEntry `json:"entries"`
+	Page    *Page           `json:"page"`
 }
 
 type Export struct {
@@ -1066,6 +1095,7 @@ type Person struct {
 	ContributionTypes        []*ContributionTypeCount `json:"contributionTypes"`
 	ContributionContentTypes []*ContentTypeCount      `json:"contributionContentTypes"`
 	Contributions            *ContributionsPagination `json:"contributions"`
+	Page                     *Page                    `json:"page"`
 }
 
 func (Person) IsSectionItemType() {}
@@ -1076,6 +1106,7 @@ type Playlist struct {
 	Description *string                 `json:"description,omitempty"`
 	Image       *string                 `json:"image,omitempty"`
 	Items       *PlaylistItemPagination `json:"items"`
+	Page        *Page                   `json:"page"`
 }
 
 func (Playlist) IsEpisodeContextUnion() {}
@@ -1457,6 +1488,7 @@ type Show struct {
 	// The default episode.
 	// Should not be used actively in lists, as it could affect query speeds.
 	DefaultEpisode *Episode `json:"defaultEpisode"`
+	Page           *Page    `json:"page"`
 }
 
 func (Show) IsSectionItemType() {}

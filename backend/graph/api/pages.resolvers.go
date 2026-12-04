@@ -7,7 +7,6 @@ package graph
 import (
 	"context"
 	"strconv"
-	"strings"
 
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/cursors"
@@ -27,20 +26,14 @@ func (r *contextCollectionResolver) Items(ctx context.Context, obj *model.Contex
 		return nil, err
 	}
 
-	return &model.SectionItemPagination{
-		Total:       pagination.Total,
-		First:       pagination.First,
-		Offset:      pagination.Offset,
-		Items:       pagination.Items,
-		Cursor:      pagination.Cursor.Encode(),
-		NextCursor:  pagination.NextCursor.Encode(),
-		HasNext:     pagination.HasNext,
-		HasPrevious: pagination.HasPrevious,
-	}, nil
+	return sectionItemPagination(pagination, pagination.Items), nil
 }
 
 // Image is the resolver for the image field.
 func (r *pageResolver) Image(ctx context.Context, obj *model.Page, style *model.ImageStyle) (*string, error) {
+	if ref, ok := parseItemPageCode(obj.Code); ok {
+		return r.itemPageImage(ctx, ref, style)
+	}
 	e, err := r.Loaders.PageLoader.Get(ctx, utils.AsInt(obj.ID))
 	if err != nil {
 		return nil, err
@@ -53,15 +46,9 @@ func (r *pageResolver) Image(ctx context.Context, obj *model.Page, style *model.
 
 // Sections is the resolver for the sections field.
 func (r *pageResolver) Sections(ctx context.Context, obj *model.Page, first *int, offset *int, cursor *string) (*model.SectionPagination, error) {
-	if strings.HasPrefix(obj.Code, "c-") {
-		collectionId := strings.TrimPrefix(obj.Code, "c-")
-		intID, err := strconv.ParseInt(collectionId, 10, 64)
-		if err != nil {
-			return nil, err
-		}
-		return getSectionsForCollectionPage(int(intID))
+	if ref, ok := parseItemPageCode(obj.Code); ok {
+		return itemPageSectionPagination(ref), nil
 	}
-
 	intID, err := strconv.ParseInt(obj.ID, 10, 64)
 	if err != nil {
 		return nil, err

@@ -46,6 +46,11 @@ func (r *playlistResolver) Items(ctx context.Context, obj *model.Playlist, first
 	return r.getPlaylistItemsPage(ctx, int(i.CollectionID.Int64), first, offset, cursor)
 }
 
+// Page is the resolver for the page field.
+func (r *playlistResolver) Page(ctx context.Context, obj *model.Playlist) (*model.Page, error) {
+	return r.itemPage(ctx, itemPageRef{kind: itemPagePlaylist, id: obj.ID})
+}
+
 // Playlist returns generated.PlaylistResolver implementation.
 func (r *Resolver) Playlist() generated.PlaylistResolver { return &playlistResolver{r} }
 

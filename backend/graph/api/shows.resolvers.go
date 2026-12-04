@@ -139,6 +139,11 @@ func (r *showResolver) DefaultEpisode(ctx context.Context, obj *model.Show) (*mo
 	return episode, nil
 }
 
+// Page is the resolver for the page field.
+func (r *showResolver) Page(ctx context.Context, obj *model.Show) (*model.Page, error) {
+	return r.itemPage(ctx, itemPageRef{kind: itemPageShow, id: obj.ID})
+}
+
 // Show returns generated.ShowResolver implementation.
 func (r *Resolver) Show() generated.ShowResolver { return &showResolver{r} }
 

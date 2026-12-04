@@ -1,0 +1,308 @@
+package graph
+
+import (
+	"context"
+	"strconv"
+	"strings"
+
+	"github.com/ansel1/merry/v2"
+	"github.com/bcc-code/bcc-media-platform/backend/common"
+	"github.com/bcc-code/bcc-media-platform/backend/cursors"
+	"github.com/bcc-code/bcc-media-platform/backend/graph/api/model"
+	"github.com/bcc-code/bcc-media-platform/backend/items/collection"
+	"github.com/bcc-code/bcc-media-platform/backend/user"
+	"github.com/bcc-code/bcc-media-platform/backend/utils"
+	"github.com/google/uuid"
+	"github.com/samber/lo"
+)
+
+type itemPageKind string
+
+const (
+	itemPageShow     itemPageKind = "show"
+	itemPagePlaylist itemPageKind = "playlist"
+	itemPageEvent    itemPageKind = "event"
+	itemPagePerson   itemPageKind = "person"
+	// Collection pages: a single list section whose id is the page code.
+	itemPageCollection itemPageKind = "c"
+)
+
+const (
+	itemSectionDetails = "details"
+	itemSectionActions = "actions"
+	itemSectionItems   = "items"
+)
+
+// itemPageRef identifies a generated page: code "<kind>-<id>", sections "<code>:<part>".
+type itemPageRef struct {
+	kind itemPageKind
+	id   string
+}
+
+func (p itemPageRef) code() string { return string(p.kind) + "-" + p.id }
+
+func (p itemPageRef) sectionID(part string) string {
+	if p.kind == itemPageCollection {
+		return p.code()
+	}
+	return p.code() + ":" + part
+}
+
+// The id must parse for its kind, so CMS page codes like "show-highlights" are not taken over.
+func parseItemPageCode(code string) (itemPageRef, bool) {
+	kind, id, ok := strings.Cut(code, "-")
+	if !ok {
+		return itemPageRef{}, false
+	}
+	ref := itemPageRef{kind: itemPageKind(kind), id: id}
+	switch ref.kind {
+	case itemPageShow, itemPageEvent, itemPageCollection:
+		_, err := strconv.Atoi(id)
+		return ref, err == nil
+	case itemPagePlaylist, itemPagePerson:
+		_, err := uuid.Parse(id)
+		return ref, err == nil
+	}
+	return itemPageRef{}, false
+}
+
+func parseItemSectionID(id string) (itemPageRef, string, bool) {
+	code, part, ok := strings.Cut(id, ":")
+	if !ok {
+		ref, ok := parseItemPageCode(id)
+		if ok && ref.kind == itemPageCollection {
+			return ref, itemSectionItems, true
+		}
+		return itemPageRef{}, "", false
+	}
+	ref, ok := parseItemPageCode(code)
+	if !ok {
+		return itemPageRef{}, "", false
+	}
+	switch part {
+	case itemSectionDetails, itemSectionActions, itemSectionItems:
+		return ref, part, true
+	}
+	return itemPageRef{}, "", false
+}
+
+func (r *Resolver) itemPage(ctx context.Context, ref itemPageRef) (*model.Page, error) {
+	page := &model.Page{ID: ref.code(), Code: ref.code()}
+	switch ref.kind {
+	case itemPageShow:
+		s, err := r.QueryRoot().Show(ctx, ref.id)
+		if err != nil || s == nil {
+			return nil, err
+		}
+		page.Title, page.Description = s.Title, &s.Description
+	case itemPagePlaylist:
+		p, err := r.QueryRoot().Playlist(ctx, ref.id)
+		if err != nil || p == nil {
+			return nil, err
+		}
+		page.Title, page.Description = p.Title, p.Description
+	case itemPageEvent:
+		e, err := r.QueryRoot().Event(ctx, ref.id)
+		if err != nil || e == nil {
+			return nil, err
+		}
+		page.Title = e.Title
+	case itemPagePerson:
+		p, err := r.QueryRoot().Person(ctx, ref.id)
+		if err != nil || p == nil {
+			return nil, err
+		}
+		page.Title = p.Name
+	case itemPageCollection:
+		c, err := r.Loaders.CollectionLoader.Get(ctx, utils.AsInt(ref.id))
+		if err != nil || c == nil {
+			return nil, err
+		}
+		page.Title = c.Title.Get(user.LanguagesFrom(ctx))
+	}
+	return page, nil
+}
+
+func (r *Resolver) itemPageImage(ctx context.Context, ref itemPageRef, style *model.ImageStyle) (*string, error) {
+	switch ref.kind {
+	case itemPageShow:
+		return r.Show().Image(ctx, &model.Show{ID: ref.id}, style)
+	case itemPagePlaylist:
+		return r.Playlist().Image(ctx, &model.Playlist{ID: ref.id}, style)
+	case itemPagePerson:
+		return r.Person().Image(ctx, &model.Person{ID: ref.id}, style)
+	case itemPageEvent:
+		e, err := r.QueryRoot().Event(ctx, ref.id)
+		if err != nil || e == nil {
+			return nil, err
+		}
+		return &e.Image, nil
+	}
+	return nil, nil
+}
+
+func itemPageSections(ref itemPageRef) []model.Section {
+	if ref.kind == itemPageCollection {
+		return []model.Section{&model.ListSection{ID: ref.sectionID(itemSectionItems)}}
+	}
+	var items model.Section = &model.ListSection{ID: ref.sectionID(itemSectionItems), Size: model.SectionSizeMedium}
+	if ref.kind == itemPageEvent {
+		items = &model.CalendarEntriesSection{ID: ref.sectionID(itemSectionItems)}
+	}
+	return []model.Section{
+		&model.PageDetailsSection{ID: ref.sectionID(itemSectionDetails)},
+		&model.ActionsSection{ID: ref.sectionID(itemSectionActions)},
+		items,
+	}
+}
+
+func itemPageSectionPagination(ref itemPageRef) *model.SectionPagination {
+	sections := itemPageSections(ref)
+	c := cursors.NewOffsetCursor(0).Encode()
+	return &model.SectionPagination{
+		Total:      len(sections),
+		First:      len(sections),
+		Items:      sections,
+		Cursor:     c,
+		NextCursor: c,
+	}
+}
+
+func itemPageSection(id string) (model.Section, bool) {
+	ref, _, ok := parseItemSectionID(id)
+	if !ok {
+		return nil, false
+	}
+	return lo.Find(itemPageSections(ref), func(s model.Section) bool { return s.GetID() == id })
+}
+
+func (r *Resolver) itemPageListItems(ctx context.Context, ref itemPageRef, first, offset *int, cursor *string) (*model.SectionItemPagination, error) {
+	var episodeIDs []int
+	var err error
+	switch ref.kind {
+	case itemPageCollection:
+		return getSectionItemsForCollectionPage(ctx, r, utils.AsInt(ref.id), first, offset, cursor)
+	case itemPagePlaylist:
+		p, err := r.Loaders.PlaylistLoader.Get(ctx, utils.AsUuid(ref.id))
+		if err != nil {
+			return nil, err
+		}
+		if p != nil && p.CollectionID.Valid {
+			return getSectionItemsForCollectionPage(ctx, r, int(p.CollectionID.Int64), first, offset, cursor)
+		}
+	case itemPageShow:
+		episodeIDs, err = r.showEpisodeIDs(ctx, utils.AsInt(ref.id))
+	case itemPagePerson:
+		episodeIDs, err = r.personEpisodeIDs(ctx, utils.AsUuid(ref.id))
+	default:
+		return nil, merry.Errorf("no list items for %s pages", ref.kind)
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	entries := lo.Map(episodeIDs, func(id int, i int) collection.Entry {
+		return collection.Entry{ID: strconv.Itoa(id), Collection: common.CollectionEpisodes, Sort: i}
+	})
+	page := utils.Paginate(entries, first, offset, nil, cursors.ParseOrDefaultOffsetCursor(cursor))
+
+	ls := r.GetLoaders()
+	preloadEntryLoaders(ctx, ls, page.Items)
+	items, err := mapCollectionEntriesToSectionItems(ctx, ls, page.Items, common.ImageStyleDefault, false)
+	if err != nil {
+		return nil, err
+	}
+
+	return sectionItemPagination(&page, items), nil
+}
+
+// Episodes of all seasons the caller can access, in season order.
+func (r *Resolver) showEpisodeIDs(ctx context.Context, showID int) ([]int, error) {
+	fl := r.GetFilteredLoaders(ctx)
+	seasonIDs, err := fl.SeasonsLoader.Get(ctx, showID)
+	if err != nil {
+		return nil, err
+	}
+	perSeason, err := fl.EpisodesLoader.GetMany(ctx, common.MappingValues(seasonIDs))
+	if err != nil {
+		return nil, err
+	}
+	var ids []int
+	for _, episodes := range perSeason {
+		ids = append(ids, common.MappingValues(episodes)...)
+	}
+	return ids, nil
+}
+
+// Chapter contributions count as their primary episode.
+func (r *Resolver) personEpisodeIDs(ctx context.Context, personID uuid.UUID) ([]int, error) {
+	contributions, err := r.GetPersonalizedLoaders(ctx).ContributionsForPersonLoader.Get(ctx, personID)
+	if err != nil {
+		return nil, err
+	}
+	var ids []int
+	for _, c := range contributions {
+		switch c.ItemType {
+		case "episode":
+			ids = append(ids, utils.AsInt(c.ItemID))
+		case "chapter":
+			m, err := r.Loaders.MediaItemPrimaryEpisodeIDLoader.Get(ctx, c.MediaItemID)
+			if err != nil {
+				return nil, err
+			}
+			if m != nil {
+				ids = append(ids, m.Value)
+			}
+		}
+	}
+	return lo.Uniq(ids), nil
+}
+
+func (r *Resolver) calendarEntriesSectionGroups(ctx context.Context, sectionID string) ([]*model.CalendarEntryGroup, error) {
+	ref, _, ok := parseItemSectionID(sectionID)
+	if !ok || ref.kind != itemPageEvent {
+		return nil, merry.Errorf("invalid calendar entries section id: %s", sectionID)
+	}
+	ids, err := r.GetLoaders().EventEntriesLoader.Get(ctx, utils.AsInt(ref.id))
+	if err != nil {
+		return nil, err
+	}
+	entries, err := r.GetFilteredLoaders(ctx).CalendarEntryLoader.GetMany(ctx, common.MappingValues(ids))
+	if err != nil {
+		return nil, err
+	}
+
+	groups := make([]*model.CalendarEntryGroup, 0, len(entries))
+	for _, e := range entries {
+		episodeIDs, err := r.calendarEntryEpisodeIDs(ctx, e)
+		if err != nil {
+			return nil, err
+		}
+		episodes, err := r.Loaders.EpisodeLoader.GetMany(ctx, episodeIDs)
+		if err != nil {
+			return nil, err
+		}
+		groups = append(groups, &model.CalendarEntryGroup{
+			Entry:    model.CalendarEntryFrom(ctx, e),
+			Episodes: utils.MapWithCtx(ctx, episodes, model.EpisodeFrom),
+		})
+	}
+	return groups, nil
+}
+
+func (r *Resolver) calendarEntryEpisodeIDs(ctx context.Context, e *common.CalendarEntry) ([]int, error) {
+	if !e.ItemID.Valid {
+		return nil, nil
+	}
+	itemID := int(e.ItemID.Int64)
+	switch e.Type.String {
+	case "episode":
+		return []int{itemID}, nil
+	case "season":
+		episodes, err := r.GetFilteredLoaders(ctx).EpisodesLoader.Get(ctx, itemID)
+		return common.MappingValues(episodes), err
+	case "show":
+		return r.showEpisodeIDs(ctx, itemID)
+	}
+	return nil, nil
+}

@@ -18,6 +18,11 @@ func (r *avatarSectionResolver) Items(ctx context.Context, obj *model.AvatarSect
 	return sectionCollectionItemResolver(ctx, r.Resolver, obj.ID, first, offset, cursor)
 }
 
+// Groups is the resolver for the groups field.
+func (r *calendarEntriesSectionResolver) Groups(ctx context.Context, obj *model.CalendarEntriesSection) ([]*model.CalendarEntryGroup, error) {
+	return r.calendarEntriesSectionGroups(ctx, obj.ID)
+}
+
 // Items is the resolver for the items field.
 func (r *cardListSectionResolver) Items(ctx context.Context, obj *model.CardListSection, first *int, offset *int, cursor *string) (*model.SectionItemPagination, error) {
 	return sectionCollectionItemResolver(ctx, r.Resolver, obj.ID, first, offset, cursor)
@@ -133,6 +138,11 @@ func (r *sectionItemResolver) Image(ctx context.Context, obj *model.SectionItem)
 // AvatarSection returns generated.AvatarSectionResolver implementation.
 func (r *Resolver) AvatarSection() generated.AvatarSectionResolver { return &avatarSectionResolver{r} }
 
+// CalendarEntriesSection returns generated.CalendarEntriesSectionResolver implementation.
+func (r *Resolver) CalendarEntriesSection() generated.CalendarEntriesSectionResolver {
+	return &calendarEntriesSectionResolver{r}
+}
+
 // CardListSection returns generated.CardListSectionResolver implementation.
 func (r *Resolver) CardListSection() generated.CardListSectionResolver {
 	return &cardListSectionResolver{r}
@@ -195,6 +205,7 @@ func (r *Resolver) PosterSection() generated.PosterSectionResolver { return &pos
 func (r *Resolver) SectionItem() generated.SectionItemResolver { return &sectionItemResolver{r} }
 
 type avatarSectionResolver struct{ *Resolver }
+type calendarEntriesSectionResolver struct{ *Resolver }
 type cardListSectionResolver struct{ *Resolver }
 type cardSectionResolver struct{ *Resolver }
 type defaultGridSectionResolver struct{ *Resolver }
