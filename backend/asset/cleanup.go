@@ -15,6 +15,7 @@ import (
 	"github.com/bcc-code/bcc-media-platform/backend/events"
 	"github.com/bcc-code/bcc-media-platform/backend/log"
 	"github.com/bcc-code/bcc-media-platform/backend/sqlc"
+	"github.com/dustin/go-humanize"
 	"go.opentelemetry.io/otel"
 )
 
@@ -54,13 +55,15 @@ func CleanupUnused(ctx context.Context, s cleanupServices, c cleanupConfig, msg 
 
 	bucket := c.GetStorageBucket()
 	var deleted, failed, objectsTotal int
+	var bytesTotal int64
 	for _, a := range assets {
 		l := log.L.With().Int32("assetID", a.ID).Str("path", a.MainStoragePath.String).Str("arn", a.AwsArn.String).Logger()
 
 		var keys []string
+		var size int64
 		prefix := strings.TrimRight(strings.TrimSpace(a.MainStoragePath.String), "/")
 		if prefix != "" && !a.PathShared {
-			keys, err = listKeys(ctx, s.GetS3Client(), bucket, prefix+"/")
+			keys, size, err = listKeys(ctx, s.GetS3Client(), bucket, prefix+"/")
 			if err != nil {
 				l.Error().Err(err).Msg("listing S3 objects")
 				failed++
@@ -68,9 +71,10 @@ func CleanupUnused(ctx context.Context, s cleanupServices, c cleanupConfig, msg 
 			}
 		}
 		objectsTotal += len(keys)
+		bytesTotal += size
 
 		if dryRun {
-			l.Info().Int("objects", len(keys)).Bool("pathShared", a.PathShared).Msg("dry run: would delete unused asset")
+			l.Info().Int("objects", len(keys)).Str("size", humanize.IBytes(uint64(size))).Bool("pathShared", a.PathShared).Msg("dry run: would delete unused asset")
 			continue
 		}
 
@@ -91,7 +95,7 @@ func CleanupUnused(ctx context.Context, s cleanupServices, c cleanupConfig, msg 
 			failed++
 			continue
 		}
-		l.Info().Int("objects", len(keys)).Msg("deleted unused asset")
+		l.Info().Int("objects", len(keys)).Str("size", humanize.IBytes(uint64(size))).Msg("deleted unused asset")
 		deleted++
 	}
 
@@ -101,23 +105,27 @@ func CleanupUnused(ctx context.Context, s cleanupServices, c cleanupConfig, msg 
 		Int("deleted", deleted).
 		Int("failed", failed).
 		Int("objects", objectsTotal).
+		Int64("bytes", bytesTotal).
+		Str("size", humanize.IBytes(uint64(bytesTotal))).
 		Msg("unused asset cleanup finished")
 	return nil
 }
 
-func listKeys(ctx context.Context, client *s3.Client, bucket *string, prefix string) ([]string, error) {
+func listKeys(ctx context.Context, client *s3.Client, bucket *string, prefix string) ([]string, int64, error) {
 	var keys []string
+	var size int64
 	p := s3.NewListObjectsV2Paginator(client, &s3.ListObjectsV2Input{Bucket: bucket, Prefix: aws.String(prefix)})
 	for p.HasMorePages() {
 		page, err := p.NextPage(ctx)
 		if err != nil {
-			return nil, merry.Wrap(err)
+			return nil, 0, merry.Wrap(err)
 		}
 		for _, o := range page.Contents {
 			keys = append(keys, *o.Key)
+			size += o.Size
 		}
 	}
-	return keys, nil
+	return keys, size, nil
 }
 
 func deleteKeys(ctx context.Context, client *s3.Client, bucket *string, keys []string) error {
