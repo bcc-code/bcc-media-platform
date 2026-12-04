@@ -155,6 +155,11 @@ func (r *eventResolver) Entries(ctx context.Context, obj *model.Event) ([]model.
 	return utils.MapWithCtx(ctx, entries, model.CalendarEntryFrom), nil
 }
 
+// Page is the resolver for the page field.
+func (r *eventResolver) Page(ctx context.Context, obj *model.Event) (*model.Page, error) {
+	return r.itemPage(ctx, itemPageRef{kind: itemPageEvent, id: obj.ID})
+}
+
 // Event is the resolver for the event field.
 func (r *seasonCalendarEntryResolver) Event(ctx context.Context, obj *model.SeasonCalendarEntry) (*model.Event, error) {
 	if obj.Event == nil {

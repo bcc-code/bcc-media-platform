@@ -27,4 +27,5 @@ type Show implements CollectionItem {
     Should not be used actively in lists, as it could affect query speeds.
     """
     defaultEpisode: Episode! @goField(forceResolver: true)
+    page: Page! @goField(forceResolver: true)
 }

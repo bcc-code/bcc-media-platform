@@ -15,6 +15,7 @@ type Event {
     end: String!
     image: String!
     entries: [CalendarEntry!]! @goField(forceResolver: true)
+    page: Page! @goField(forceResolver: true)
 }
 
 # Buffer (start-over) playback for a calendar entry: the signed livestream URL

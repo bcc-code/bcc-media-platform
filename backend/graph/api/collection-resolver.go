@@ -5,7 +5,6 @@ import (
 	"github.com/bcc-code/bcc-media-platform/backend/cursors"
 	"github.com/bcc-code/bcc-media-platform/backend/loaders"
 	"strconv"
-	"strings"
 
 	merry "github.com/ansel1/merry/v2"
 	"github.com/bcc-code/bcc-media-platform/backend/common"
@@ -307,32 +306,48 @@ func (r *Resolver) sectionCollectionEntryResolver(
 		return nil, err
 	}
 
-	return &utils.PaginationResult[*model.SectionItem]{
-		Total:       pagination.Total,
-		First:       pagination.First,
-		Offset:      pagination.Offset,
+	page := utils.WithItems(pagination, items)
+	return &page, nil
+}
+
+func sectionPagination[T any](p *utils.PaginationResult[T], items []model.Section) *model.SectionPagination {
+	return &model.SectionPagination{
+		Total:       p.Total,
+		First:       p.First,
+		Offset:      p.Offset,
 		Items:       items,
-		Cursor:      pagination.Cursor,
-		NextCursor:  pagination.NextCursor,
-		HasNext:     pagination.HasNext,
-		HasPrevious: pagination.HasPrevious,
-	}, nil
+		Cursor:      p.Cursor.Encode(),
+		NextCursor:  p.NextCursor.Encode(),
+		HasNext:     p.HasNext,
+		HasPrevious: p.HasPrevious,
+	}
+}
+
+func sectionItemPagination[T any](p *utils.PaginationResult[T], items []*model.SectionItem) *model.SectionItemPagination {
+	return &model.SectionItemPagination{
+		Total:       p.Total,
+		First:       p.First,
+		Offset:      p.Offset,
+		Items:       items,
+		Cursor:      p.Cursor.Encode(),
+		NextCursor:  p.NextCursor.Encode(),
+		HasNext:     p.HasNext,
+		HasPrevious: p.HasPrevious,
+	}
 }
 
 func sectionCollectionItemResolver(ctx context.Context, r *Resolver, id string, first *int, offset *int, cursor *string) (*model.SectionItemPagination, error) {
-	if strings.HasPrefix(id, "c-") {
-		collectionId := utils.AsIntOrNil(strings.TrimPrefix(id, "c-"))
-		if collectionId != nil {
-			return getSectionItemsForCollectionPage(ctx, r, *collectionId, first, offset, cursor)
-		}
-		return nil, merry.New("invalid collection id")
+	if ref, part, ok := parseItemSectionID(id); ok && part == itemSectionItems {
+		return r.itemPageListItems(ctx, ref, first, offset, cursor)
 	}
-
 	int64ID, _ := strconv.ParseInt(id, 10, 32)
 
 	section, err := r.Loaders.SectionLoader.Get(ctx, int(int64ID))
 	if err != nil {
 		return nil, err
+	}
+	if section == nil {
+		return nil, merry.Errorf("section not found: %s", id)
 	}
 
 	pagination, err := r.sectionCollectionEntryResolver(ctx, section, first, offset, cursor, section.Options.Limit)
@@ -340,14 +355,5 @@ func sectionCollectionItemResolver(ctx context.Context, r *Resolver, id string, 
 		return nil, err
 	}
 
-	return &model.SectionItemPagination{
-		Total:       pagination.Total,
-		First:       pagination.First,
-		Offset:      pagination.Offset,
-		Items:       pagination.Items,
-		Cursor:      pagination.Cursor.Encode(),
-		NextCursor:  pagination.NextCursor.Encode(),
-		HasNext:     pagination.HasNext,
-		HasPrevious: pagination.HasPrevious,
-	}, nil
+	return sectionItemPagination(pagination, pagination.Items), nil
 }

@@ -440,16 +440,7 @@ func (r *episodeResolver) RelatedItems(ctx context.Context, obj *model.Episode, 
 		if err != nil {
 			return nil, err
 		}
-		return &model.SectionItemPagination{
-			Total:       page.Total,
-			First:       page.First,
-			Offset:      page.Offset,
-			Items:       page.Items,
-			Cursor:      page.Cursor.Encode(),
-			NextCursor:  page.NextCursor.Encode(),
-			HasNext:     page.HasNext,
-			HasPrevious: page.HasPrevious,
-		}, nil
+		return sectionItemPagination(page, page.Items), nil
 	}
 	return nil, nil
 }

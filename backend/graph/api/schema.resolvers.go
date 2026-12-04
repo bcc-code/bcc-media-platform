@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"net/url"
 	"strconv"
-	"strings"
 	"time"
 
 	gpubsub "cloud.google.com/go/pubsub"
@@ -318,10 +317,14 @@ func (r *queryRootResolver) Redirect(ctx context.Context, id string) (*model.Red
 
 // Page is the resolver for the page field.
 func (r *queryRootResolver) Page(ctx context.Context, id *string, code *string) (*model.Page, error) {
+	if code == nil && id != nil {
+		if _, ok := parseItemPageCode(*id); ok {
+			code = id
+		}
+	}
 	if code != nil {
-		if strings.HasPrefix(*code, "c-") {
-			collectionId := (*code)[2:]
-			return getPageForCollection(ctx, r, collectionId)
+		if ref, ok := parseItemPageCode(*code); ok {
+			return r.itemPage(ctx, ref)
 		}
 		intID, err := r.Loaders.PageIDFromCodeLoader.Get(ctx, *code)
 		if err != nil {
@@ -346,17 +349,8 @@ func (r *queryRootResolver) Page(ctx context.Context, id *string, code *string) 
 
 // Section is the resolver for the section field.
 func (r *queryRootResolver) Section(ctx context.Context, id string, timestamp *string) (model.Section, error) {
-	if strings.HasPrefix(id, "c-") {
-		collectionId := strings.TrimPrefix(id, "c-")
-		intID, err := strconv.ParseInt(collectionId, 10, 64)
-		if err != nil {
-			return nil, err
-		}
-		section, err := getSectionsForCollectionPage(int(intID))
-		if err != nil {
-			return nil, err
-		}
-		return section.Items[0], nil
+	if s, ok := itemPageSection(id); ok {
+		return s, nil
 	}
 	if timestamp != nil {
 		intID, err := strconv.ParseInt(id, 10, 64)

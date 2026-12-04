@@ -210,6 +210,24 @@ type PageDetailsSection implements Section {
     description: String
 }
 
+type ActionsSection implements Section {
+    id: ID!
+    title: String
+    description: String
+}
+
+type CalendarEntriesSection implements Section {
+    id: ID!
+    title: String
+    description: String
+    groups: [CalendarEntryGroup!]! @goField(forceResolver: true)
+}
+
+type CalendarEntryGroup {
+    entry: CalendarEntry!
+    episodes: [Episode!]!
+}
+
 union SectionItemType = Show | Season | Episode | Page | Link | StudyTopic | Game | Playlist | Short | Person
 
 type SectionItem {

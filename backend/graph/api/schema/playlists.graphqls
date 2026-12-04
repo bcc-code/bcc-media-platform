@@ -4,6 +4,7 @@ type Playlist implements CollectionItem {
     description: String
     image(style: ImageStyle): String @goField(forceResolver: true)
     items(first: Int, offset: Int, cursor: Cursor): PlaylistItemPagination! @goField(forceResolver: true)
+    page: Page! @goField(forceResolver: true)
 }
 
 type PlaylistItemPagination implements Pagination {

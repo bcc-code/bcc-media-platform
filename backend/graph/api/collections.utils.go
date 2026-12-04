@@ -281,16 +281,8 @@ func getItemsPageAs[T any](ctx context.Context, r *Resolver, collectionID int, f
 		}
 	}
 
-	return &utils.PaginationResult[T]{
-		Total:       pagination.Total,
-		First:       pagination.First,
-		Offset:      pagination.Offset,
-		Items:       result,
-		Cursor:      pagination.Cursor,
-		NextCursor:  pagination.NextCursor,
-		HasNext:     pagination.HasNext,
-		HasPrevious: pagination.HasPrevious,
-	}, nil
+	page := utils.WithItems(pagination, result)
+	return &page, nil
 }
 
 func (r *Resolver) getPlaylistItemsPage(ctx context.Context, collectionID int, first, offset *int, cursor *string) (*model.PlaylistItemPagination, error) {
