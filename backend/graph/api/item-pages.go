@@ -189,9 +189,10 @@ func (r *Resolver) itemPageListItems(ctx context.Context, ref itemPageRef, first
 		if err != nil {
 			return nil, err
 		}
-		if p != nil && p.CollectionID.Valid {
-			return getSectionItemsForCollectionPage(ctx, r, int(p.CollectionID.Int64), first, offset, cursor)
+		if p == nil || !p.CollectionID.Valid {
+			return nil, merry.Errorf("no list items for playlist %s", ref.id)
 		}
+		return getSectionItemsForCollectionPage(ctx, r, int(p.CollectionID.Int64), first, offset, cursor)
 	case itemPageShow:
 		episodeIDs, err = r.showEpisodeIDs(ctx, utils.AsInt(ref.id))
 	case itemPagePerson:
