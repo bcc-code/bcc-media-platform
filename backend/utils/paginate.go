@@ -20,6 +20,20 @@ type PaginationResult[t any] struct {
 	HasPrevious bool
 }
 
+// WithItems returns p with its items replaced, e.g. after mapping them to another type.
+func WithItems[T, U any](p PaginationResult[T], items []U) PaginationResult[U] {
+	return PaginationResult[U]{
+		Items:       items,
+		Total:       p.Total,
+		First:       p.First,
+		Offset:      p.Offset,
+		Cursor:      p.Cursor,
+		NextCursor:  p.NextCursor,
+		HasNext:     p.HasNext,
+		HasPrevious: p.HasPrevious,
+	}
+}
+
 type Cursor interface {
 	Encode() string
 }

@@ -306,16 +306,21 @@ func (r *Resolver) sectionCollectionEntryResolver(
 		return nil, err
 	}
 
-	return &utils.PaginationResult[*model.SectionItem]{
-		Total:       pagination.Total,
-		First:       pagination.First,
-		Offset:      pagination.Offset,
+	page := utils.WithItems(pagination, items)
+	return &page, nil
+}
+
+func sectionPagination[T any](p *utils.PaginationResult[T], items []model.Section) *model.SectionPagination {
+	return &model.SectionPagination{
+		Total:       p.Total,
+		First:       p.First,
+		Offset:      p.Offset,
 		Items:       items,
-		Cursor:      pagination.Cursor,
-		NextCursor:  pagination.NextCursor,
-		HasNext:     pagination.HasNext,
-		HasPrevious: pagination.HasPrevious,
-	}, nil
+		Cursor:      p.Cursor.Encode(),
+		NextCursor:  p.NextCursor.Encode(),
+		HasNext:     p.HasNext,
+		HasPrevious: p.HasPrevious,
+	}
 }
 
 func sectionItemPagination[T any](p *utils.PaginationResult[T], items []*model.SectionItem) *model.SectionItemPagination {

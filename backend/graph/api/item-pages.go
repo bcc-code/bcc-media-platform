@@ -158,16 +158,7 @@ func itemPageSections(ref itemPageRef) []model.Section {
 
 func itemPageSectionPagination(ref itemPageRef, first, offset *int, cursor *string) *model.SectionPagination {
 	page := utils.Paginate(itemPageSections(ref), first, offset, nil, cursors.ParseOrDefaultOffsetCursor(cursor))
-	return &model.SectionPagination{
-		Offset:      page.Offset,
-		First:       page.First,
-		Total:       page.Total,
-		Items:       page.Items,
-		Cursor:      page.Cursor.Encode(),
-		NextCursor:  page.NextCursor.Encode(),
-		HasNext:     page.HasNext,
-		HasPrevious: page.HasPrevious,
-	}
+	return sectionPagination(&page, page.Items)
 }
 
 func itemPageSection(id string) (model.Section, bool) {
