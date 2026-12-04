@@ -1,0 +1,47 @@
+type: http_request
+model: http_request
+id: rq_itemPageSectionsPaginated
+createdAt: 2026-12-04T11:30:00
+updatedAt: 2026-12-04T11:30:00
+workspaceId: wk_hGg2sqajat
+folderId: fl_itemPages
+authentication: {}
+authenticationType: null
+body:
+  query: |-
+    # Expect only the ActionsSection (show-<id>:actions): total 3, first 1,
+    # offset 1, hasNext true, hasPrevious true. Feed nextCursor into the
+    # "Show page sections (cursor)" request to get the items section.
+    query ItemPageSectionsPaginated($code: String!, $first: Int, $offset: Int) {
+      page(code: $code) {
+        id
+        sections(first: $first, offset: $offset) {
+          total
+          first
+          offset
+          hasNext
+          hasPrevious
+          cursor
+          nextCursor
+          items { __typename id }
+        }
+      }
+    }
+  variables: |-
+    {
+      "code": "show-10",
+      "first": 1,
+      "offset": 1
+    }
+bodyType: graphql
+description: Page.sections first/offset on a generated page (review thread t_8db6).
+headers:
+- enabled: true
+  name: Content-Type
+  value: application/json
+  id: h_ct_itemPageSectionsPaginated
+method: POST
+name: Show page sections (first/offset)
+sortPriority: 200.0
+url: ${[ BASE_URL ]}/query
+urlParameters: []

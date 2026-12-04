@@ -1,0 +1,59 @@
+type: http_request
+model: http_request
+id: rq_itemPageShow
+createdAt: 2026-12-04T11:30:00
+updatedAt: 2026-12-04T11:30:00
+workspaceId: wk_hGg2sqajat
+folderId: fl_itemPages
+authentication: {}
+authenticationType: null
+body:
+  query: |-
+    # Expect sections: PageDetailsSection, ActionsSection, ListSection with
+    # ids show-<id>:details|actions|items, total 3, hasNext false.
+    query ItemPageShow($code: String!) {
+      page(code: $code) {
+        id
+        code
+        title
+        description
+        image
+        sections {
+          total
+          first
+          offset
+          hasNext
+          hasPrevious
+          cursor
+          nextCursor
+          items {
+            __typename
+            id
+            ... on ListSection {
+              size
+              items(first: 5) {
+                total
+                hasNext
+                items { id title item { __typename ... on Episode { id title } } }
+              }
+            }
+          }
+        }
+      }
+    }
+  variables: |-
+    {
+      "code": "show-10"
+    }
+bodyType: graphql
+description: page(code "show-<id>") with all generated sections and the first episodes of the items section.
+headers:
+- enabled: true
+  name: Content-Type
+  value: application/json
+  id: h_ct_itemPageShow
+method: POST
+name: Show page (all sections)
+sortPriority: 100.0
+url: ${[ BASE_URL ]}/query
+urlParameters: []

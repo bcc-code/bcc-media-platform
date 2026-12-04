@@ -1,0 +1,56 @@
+type: http_request
+model: http_request
+id: rq_itemPagePlaylist
+createdAt: 2026-12-04T11:30:00
+updatedAt: 2026-12-04T11:30:00
+workspaceId: wk_hGg2sqajat
+folderId: fl_itemPages
+authentication: {}
+authenticationType: null
+body:
+  query: |-
+    # Items come from the playlist's collection. A playlist without a
+    # collection must return the error "no list items for playlist <id>"
+    # on items (review thread t_d99c).
+    query ItemPagePlaylist($id: ID!) {
+      playlist(id: $id) {
+        id
+        title
+        page {
+          id
+          code
+          title
+          description
+          sections {
+            total
+            items {
+              __typename
+              id
+              ... on ListSection {
+                items(first: 5) {
+                  total
+                  hasNext
+                  items { id title item { __typename ... on Episode { id title } } }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  variables: |-
+    {
+      "id": "00000000-0000-0000-0000-000000000000"
+    }
+bodyType: graphql
+description: Playlist.page with collection-backed items. Use a playlist without a collection to check the error.
+headers:
+- enabled: true
+  name: Content-Type
+  value: application/json
+  id: h_ct_itemPagePlaylist
+method: POST
+name: Playlist page
+sortPriority: 700.0
+url: ${[ BASE_URL ]}/query
+urlParameters: []

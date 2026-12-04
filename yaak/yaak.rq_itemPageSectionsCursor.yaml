@@ -1,0 +1,46 @@
+type: http_request
+model: http_request
+id: rq_itemPageSectionsCursor
+createdAt: 2026-12-04T11:30:00
+updatedAt: 2026-12-04T11:30:00
+workspaceId: wk_hGg2sqajat
+folderId: fl_itemPages
+authentication: {}
+authenticationType: null
+body:
+  query: |-
+    # Paste nextCursor from "Show page sections (first/offset)" into cursor.
+    # Expect only the items section (show-<id>:items), hasNext false.
+    query ItemPageSectionsCursor($code: String!, $first: Int, $cursor: Cursor) {
+      page(code: $code) {
+        id
+        sections(first: $first, cursor: $cursor) {
+          total
+          first
+          offset
+          hasNext
+          hasPrevious
+          cursor
+          nextCursor
+          items { __typename id }
+        }
+      }
+    }
+  variables: |-
+    {
+      "code": "show-10",
+      "first": 1,
+      "cursor": ""
+    }
+bodyType: graphql
+description: Page.sections resumed by cursor on a generated page (review thread t_8db6).
+headers:
+- enabled: true
+  name: Content-Type
+  value: application/json
+  id: h_ct_itemPageSectionsCursor
+method: POST
+name: Show page sections (cursor)
+sortPriority: 300.0
+url: ${[ BASE_URL ]}/query
+urlParameters: []

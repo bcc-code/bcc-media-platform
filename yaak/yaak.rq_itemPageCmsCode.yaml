@@ -1,0 +1,40 @@
+type: http_request
+model: http_request
+id: rq_itemPageCmsCode
+createdAt: 2026-12-04T11:30:00
+updatedAt: 2026-12-04T11:30:00
+workspaceId: wk_hGg2sqajat
+folderId: fl_itemPages
+authentication: {}
+authenticationType: null
+body:
+  query: |-
+    # A CMS code that only looks like an item code ("show-highlights") must
+    # still resolve to the CMS page, not a generated one.
+    query ItemPageCmsCode($code: String!) {
+      page(code: $code) {
+        id
+        code
+        title
+        sections(first: 3) {
+          total
+          items { __typename id title }
+        }
+      }
+    }
+  variables: |-
+    {
+      "code": "show-highlights"
+    }
+bodyType: graphql
+description: CMS page codes with an item-like prefix are not taken over by generated pages.
+headers:
+- enabled: true
+  name: Content-Type
+  value: application/json
+  id: h_ct_itemPageCmsCode
+method: POST
+name: CMS code with item prefix
+sortPriority: 900.0
+url: ${[ BASE_URL ]}/query
+urlParameters: []

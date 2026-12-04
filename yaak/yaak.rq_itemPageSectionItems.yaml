@@ -1,0 +1,60 @@
+type: http_request
+model: http_request
+id: rq_itemPageSectionItems
+createdAt: 2026-12-04T11:30:00
+updatedAt: 2026-12-04T11:30:00
+workspaceId: wk_hGg2sqajat
+folderId: fl_itemPages
+authentication: {}
+authenticationType: null
+body:
+  query: |-
+    # Works for show-<id>:items, person-<uuid>:items, playlist-<uuid>:items
+    # and c-<id>. Episodes are role/availability filtered; page through
+    # with first/offset/cursor.
+    query ItemPageSectionItems($id: ID!, $first: Int, $offset: Int, $cursor: Cursor) {
+      section(id: $id) {
+        __typename
+        id
+        ... on ListSection {
+          size
+          items(first: $first, offset: $offset, cursor: $cursor) {
+            total
+            first
+            offset
+            hasNext
+            hasPrevious
+            nextCursor
+            items {
+              id
+              sort
+              title
+              item {
+                __typename
+                ... on Episode { id title }
+                ... on Show { id title }
+                ... on Playlist { id title }
+              }
+            }
+          }
+        }
+      }
+    }
+  variables: |-
+    {
+      "id": "show-10:items",
+      "first": 5,
+      "offset": 0
+    }
+bodyType: graphql
+description: section(id "<code>:items") list items with pagination.
+headers:
+- enabled: true
+  name: Content-Type
+  value: application/json
+  id: h_ct_itemPageSectionItems
+method: POST
+name: Items section (paginated)
+sortPriority: 400.0
+url: ${[ BASE_URL ]}/query
+urlParameters: []

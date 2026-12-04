@@ -1,0 +1,54 @@
+type: http_request
+model: http_request
+id: rq_itemPageEvent
+createdAt: 2026-12-04T11:30:00
+updatedAt: 2026-12-04T11:30:00
+workspaceId: wk_hGg2sqajat
+folderId: fl_itemPages
+authentication: {}
+authenticationType: null
+body:
+  query: |-
+    # The third section is a CalendarEntriesSection. Entries linked to an
+    # episode outside its availability window (or not visible to your roles)
+    # must come back with episodes: [] (review thread t_40c9).
+    query ItemPageEvent($id: ID!) {
+      event(id: $id) {
+        id
+        title
+        page {
+          id
+          code
+          title
+          sections {
+            total
+            items {
+              __typename
+              id
+              ... on CalendarEntriesSection {
+                groups {
+                  entry { __typename id title start end }
+                  episodes { id title availableFrom availableTo }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  variables: |-
+    {
+      "id": "1"
+    }
+bodyType: graphql
+description: Event.page with calendar entry groups. Checks that episode-linked entries only return available episodes.
+headers:
+- enabled: true
+  name: Content-Type
+  value: application/json
+  id: h_ct_itemPageEvent
+method: POST
+name: Event page (calendar entries)
+sortPriority: 500.0
+url: ${[ BASE_URL ]}/query
+urlParameters: []

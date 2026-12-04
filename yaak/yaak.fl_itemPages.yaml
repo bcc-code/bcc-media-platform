@@ -1,0 +1,13 @@
+type: folder
+model: folder
+id: fl_itemPages
+createdAt: 2026-12-04T11:30:00
+updatedAt: 2026-12-04T11:30:00
+workspaceId: wk_hGg2sqajat
+folderId: null
+authentication: {}
+authenticationType: null
+description: Generated item pages (feat/item-pages) for shows, playlists, events, persons and collections. Page codes are "<kind>-<id>", section ids "<code>:<details|actions|items>". Set the ids in the variables to items that exist in your database.
+headers: []
+name: Item pages
+sortPriority: 2000.0

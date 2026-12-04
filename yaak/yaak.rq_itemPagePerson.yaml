@@ -1,0 +1,55 @@
+type: http_request
+model: http_request
+id: rq_itemPagePerson
+createdAt: 2026-12-04T11:30:00
+updatedAt: 2026-12-04T11:30:00
+workspaceId: wk_hGg2sqajat
+folderId: fl_itemPages
+authentication: {}
+authenticationType: null
+body:
+  query: |-
+    # Items are the person's contributed episodes (chapters count as their
+    # primary episode).
+    query ItemPagePerson($id: ID!) {
+      person(id: $id) {
+        id
+        name
+        page {
+          id
+          code
+          title
+          image
+          sections {
+            total
+            items {
+              __typename
+              id
+              ... on ListSection {
+                items(first: 5) {
+                  total
+                  hasNext
+                  items { id title item { __typename ... on Episode { id title } } }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  variables: |-
+    {
+      "id": "00000000-0000-0000-0000-000000000000"
+    }
+bodyType: graphql
+description: Person.page with the contributed-episodes items section.
+headers:
+- enabled: true
+  name: Content-Type
+  value: application/json
+  id: h_ct_itemPagePerson
+method: POST
+name: Person page
+sortPriority: 600.0
+url: ${[ BASE_URL ]}/query
+urlParameters: []

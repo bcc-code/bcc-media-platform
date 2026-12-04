@@ -1,0 +1,50 @@
+type: http_request
+model: http_request
+id: rq_itemPageCollection
+createdAt: 2026-12-04T11:30:00
+updatedAt: 2026-12-04T11:30:00
+workspaceId: wk_hGg2sqajat
+folderId: fl_itemPages
+authentication: {}
+authenticationType: null
+body:
+  query: |-
+    # Collection pages have a single ListSection whose id is the page code.
+    query ItemPageCollection($code: String!) {
+      page(code: $code) {
+        id
+        code
+        title
+        sections {
+          total
+          items {
+            __typename
+            id
+            ... on ListSection {
+              items(first: 5) {
+                total
+                hasNext
+                nextCursor
+                items { id title item { __typename } }
+              }
+            }
+          }
+        }
+      }
+    }
+  variables: |-
+    {
+      "code": "c-1"
+    }
+bodyType: graphql
+description: page(code "c-<id>") collection page with its single list section.
+headers:
+- enabled: true
+  name: Content-Type
+  value: application/json
+  id: h_ct_itemPageCollection
+method: POST
+name: Collection page
+sortPriority: 800.0
+url: ${[ BASE_URL ]}/query
+urlParameters: []
