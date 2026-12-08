@@ -343,6 +343,31 @@ func (r *episodesResolver) ImportTimedMetadata(ctx context.Context, obj *model.E
 	return true, nil
 }
 
+// ScrubUser is the resolver for the scrubUser field.
+func (r *gdprMutationsResolver) ScrubUser(ctx context.Context, obj *model.GdprMutations, id string, note *string) (*model.GdprScrubResult, error) {
+	return r.scrubUser(ctx, id, note)
+}
+
+// UnblockUser is the resolver for the unblockUser field.
+func (r *gdprMutationsResolver) UnblockUser(ctx context.Context, obj *model.GdprMutations, blockedUserID string) (bool, error) {
+	return r.unblockUser(ctx, blockedUserID)
+}
+
+// FindUser is the resolver for the findUser field.
+func (r *gdprQueriesResolver) FindUser(ctx context.Context, obj *model.GdprQueries, query string) ([]*model.GdprUser, error) {
+	return r.findGdprUsers(ctx, query)
+}
+
+// IsBlocked is the resolver for the isBlocked field.
+func (r *gdprQueriesResolver) IsBlocked(ctx context.Context, obj *model.GdprQueries, id string) (bool, error) {
+	return r.isUserBlocked(ctx, id)
+}
+
+// BlockedUsers is the resolver for the blockedUsers field.
+func (r *gdprQueriesResolver) BlockedUsers(ctx context.Context, obj *model.GdprQueries, first *int, offset *int) (*model.BlockedUserResult, error) {
+	return r.listBlockedUsers(ctx, first, offset)
+}
+
 // ImportTimedMetadata is the resolver for the importTimedMetadata field.
 func (r *mediaItemsResolver) ImportTimedMetadata(ctx context.Context, obj *model.MediaItems, mediaItemID string) (bool, error) {
 	uid, err := uuid.Parse(mediaItemID)
@@ -399,6 +424,11 @@ func (r *mutationRootResolver) Access(ctx context.Context) (*model.AccessMutatio
 // EpisodeAccess is the resolver for the episodeAccess field.
 func (r *mutationRootResolver) EpisodeAccess(ctx context.Context) (*model.EpisodeAccessMutations, error) {
 	return &model.EpisodeAccessMutations{}, nil
+}
+
+// Gdpr is the resolver for the gdpr field.
+func (r *mutationRootResolver) Gdpr(ctx context.Context) (*model.GdprMutations, error) {
+	return &model.GdprMutations{}, nil
 }
 
 // Collection is the resolver for the collection field.
@@ -483,6 +513,11 @@ func (r *queryRootResolver) Access(ctx context.Context) (*model.AccessQueries, e
 // EpisodeAccess is the resolver for the episodeAccess field.
 func (r *queryRootResolver) EpisodeAccess(ctx context.Context) (*model.EpisodeAccessQueries, error) {
 	return &model.EpisodeAccessQueries{}, nil
+}
+
+// Gdpr is the resolver for the gdpr field.
+func (r *queryRootResolver) Gdpr(ctx context.Context) (*model.GdprQueries, error) {
+	return &model.GdprQueries{}, nil
 }
 
 // Permissions is the resolver for the permissions field.
@@ -655,6 +690,12 @@ func (r *Resolver) EpisodeAccessQueries() generated.EpisodeAccessQueriesResolver
 // Episodes returns generated.EpisodesResolver implementation.
 func (r *Resolver) Episodes() generated.EpisodesResolver { return &episodesResolver{r} }
 
+// GdprMutations returns generated.GdprMutationsResolver implementation.
+func (r *Resolver) GdprMutations() generated.GdprMutationsResolver { return &gdprMutationsResolver{r} }
+
+// GdprQueries returns generated.GdprQueriesResolver implementation.
+func (r *Resolver) GdprQueries() generated.GdprQueriesResolver { return &gdprQueriesResolver{r} }
+
 // MediaItems returns generated.MediaItemsResolver implementation.
 func (r *Resolver) MediaItems() generated.MediaItemsResolver { return &mediaItemsResolver{r} }
 
@@ -693,6 +734,8 @@ type episodeResolver struct{ *Resolver }
 type episodeAccessMutationsResolver struct{ *Resolver }
 type episodeAccessQueriesResolver struct{ *Resolver }
 type episodesResolver struct{ *Resolver }
+type gdprMutationsResolver struct{ *Resolver }
+type gdprQueriesResolver struct{ *Resolver }
 type mediaItemsResolver struct{ *Resolver }
 type mutationRootResolver struct{ *Resolver }
 type previewResolver struct{ *Resolver }

@@ -315,7 +315,10 @@ func main() {
 	pub.Use(authClient.ValidateToken())
 	pub.Use(commonMiddleware.ApplicationMiddleware(queries))
 	pub.Use(commonMiddleware.LanguagePreferencesMiddleware(ls))
-	pub.Use(userMiddleware.NewUserMiddleware(queries, remoteCache, ls, authClient))
+	blocklist := user.NewBlocklist(queries)
+	blocklist.Start(context.Background(), time.Hour)
+
+	pub.Use(userMiddleware.NewUserMiddleware(queries, remoteCache, ls, authClient, blocklist))
 	pub.Use(userMiddleware.NewFakeUserMiddleware(os.Getenv("FAKE_USER_SECRET")))
 	pub.Use(userMiddleware.NewProfileMiddleware(queries, remoteCache))
 	pub.Use(commonMiddleware.RoleMiddleware)

@@ -106,6 +106,19 @@ type Availability struct {
 	PublishedOn *string `json:"publishedOn,omitempty"`
 }
 
+type BlockedUser struct {
+	ID        string  `json:"id"`
+	Note      *string `json:"note,omitempty"`
+	BlockedBy string  `json:"blockedBy"`
+	// RFC3339
+	BlockedAt string `json:"blockedAt"`
+}
+
+type BlockedUserResult struct {
+	Total int            `json:"total"`
+	Items []*BlockedUser `json:"items"`
+}
+
 type CollectionItem struct {
 	Collection Collection `json:"collection"`
 	ID         string     `json:"id"`
@@ -155,6 +168,31 @@ type EpisodeAccessScopeInput struct {
 
 type Episodes struct {
 	ImportTimedMetadata bool `json:"importTimedMetadata"`
+}
+
+type GdprMutations struct {
+	// Hard-deletes all data for the id and blocks it from being re-created. Works without an existing user row.
+	ScrubUser   *GdprScrubResult `json:"scrubUser"`
+	UnblockUser bool             `json:"unblockUser"`
+}
+
+type GdprQueries struct {
+	// Matches users.users id (personId / Auth0 sub), exact email, or a profile user_id.
+	FindUser []*GdprUser `json:"findUser"`
+	// Whether this id is blocked; the id is hashed before lookup.
+	IsBlocked bool `json:"isBlocked"`
+	// Newest first. first is capped at 200.
+	BlockedUsers *BlockedUserResult `json:"blockedUsers"`
+}
+
+type GdprScrubResult struct {
+	DeletedRows     int `json:"deletedRows"`
+	ProfilesDeleted int `json:"profilesDeleted"`
+}
+
+type GdprUser struct {
+	ID      string `json:"id"`
+	Blocked bool   `json:"blocked"`
 }
 
 type Group struct {

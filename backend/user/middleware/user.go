@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"github.com/bcc-code/bcc-media-platform/backend/loaders"
 	"slices"
 	"strconv"
@@ -140,7 +141,7 @@ func recordFlagRoleCandidates(ctx *gin.Context, queries *sqlc.Queries, featureFl
 
 // NewUserMiddleware returns a gin middleware that ingests a populated User struct
 // into the gin context
-func NewUserMiddleware(queries *sqlc.Queries, remoteCache *remotecache.Client, ls *loaders.BatchLoaders, auth0Client *auth0.Client) func(*gin.Context) {
+func NewUserMiddleware(queries *sqlc.Queries, remoteCache *remotecache.Client, ls *loaders.BatchLoaders, auth0Client *auth0.Client, blocklist *user.Blocklist) func(*gin.Context) {
 	return func(ctx *gin.Context) {
 		reqCtx, span := otel.Tracer("user/middleware").Start(ctx.Request.Context(), "run")
 		defer span.End()
@@ -170,6 +171,12 @@ func NewUserMiddleware(queries *sqlc.Queries, remoteCache *remotecache.Client, l
 		}
 
 		userID := ctx.GetString(auth0.CtxUserID)
+
+		if blocklist.IsBlocked(userID, ctx.GetString(auth0.CtxPersonID)) {
+			span.AddEvent("Blocked")
+			ctx.AbortWithStatusJSON(http.StatusForbidden, gin.H{"code": "user_blocked", "message": "This account has been deleted"})
+			return
+		}
 
 		if u, ok := userCache.Get(userID); ok {
 			span.AddEvent("User From Cache")

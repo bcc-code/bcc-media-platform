@@ -2098,6 +2098,14 @@ type UsersApiKey struct {
 	RevokedAt null_v4.Time  `db:"revoked_at" json:"revokedAt"`
 }
 
+type UsersBlockedUser struct {
+	ID           uuid.UUID      `db:"id" json:"id"`
+	IdentityHash string         `db:"identity_hash" json:"identityHash"`
+	Note         null_v4.String `db:"note" json:"note"`
+	BlockedBy    string         `db:"blocked_by" json:"blockedBy"`
+	BlockedAt    time.Time      `db:"blocked_at" json:"blockedAt"`
+}
+
 type UsersCollection struct {
 	ID                 uuid.UUID `db:"id" json:"id"`
 	ProfileID          uuid.UUID `db:"profile_id" json:"profileId"`

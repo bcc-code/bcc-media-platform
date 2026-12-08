@@ -36,7 +36,8 @@
       "collections": "Collections",
       "apiKeys": "API keys",
       "roles": "Roles",
-      "auditLog": "Audit log"
+      "auditLog": "Audit log",
+      "gdpr": "GDPR"
     }
   },
   "settings": {
@@ -206,6 +207,62 @@
       "status": {
         "success": "Succeeded",
         "failed": "Failed"
+      }
+    },
+    "gdpr": {
+      "title": "GDPR",
+      "intro": "Scrubbing permanently deletes everything this app stores about a person: user record, profiles, devices, watch progress, lesson answers, achievements, My List, subscriptions and exports. The id is then blocked, so the person cannot use the app again until unblocked. Free-text answers and feedback are not linked to any user and are kept.",
+      "outOfScope": "Not covered: Auth0, the Members API, data already exported to BigQuery/analytics, BMM task submissions, support emails and email addresses in user group lists. Handle those separately.",
+      "scrubById": "Scrub by id",
+      "search": {
+        "title": "Find user",
+        "label": "User id or email",
+        "placeholder": "Person id, Auth0 id or email",
+        "button": "Search",
+        "empty": "No user found. You can still scrub and block an id manually."
+      },
+      "columns": {
+        "id": "User id",
+        "status": "Status",
+        "blockedAt": "Blocked",
+        "blockedBy": "Blocked by",
+        "note": "Note"
+      },
+      "status": {
+        "blocked": "Blocked",
+        "active": "Active"
+      },
+      "scrub": {
+        "button": "Scrub",
+        "title": "Scrub and block user",
+        "description": "This permanently deletes all data for this id and blocks it. It cannot be undone.",
+        "idLabel": "User id",
+        "idHelper": "Person id for BCC members, Auth0 id for others.",
+        "confirmLabel": "Type the user id again to confirm",
+        "noteLabel": "Note (optional)",
+        "noteHelper": "For example a ticket reference. Do not enter personal data.",
+        "confirm": "Scrub and block"
+      },
+      "blocked": {
+        "title": "Blocked ids",
+        "empty": "No blocked ids."
+      },
+      "check": {
+        "label": "Check whether an id is blocked",
+        "button": "Check",
+        "blocked": "This id is blocked.",
+        "notBlocked": "This id is not blocked."
+      },
+      "unblock": {
+        "button": "Unblock",
+        "title": "Unblock this id?",
+        "description": "The person will be able to use the app again and will start with no data.",
+        "confirm": "Unblock"
+      },
+      "toast": {
+        "scrubbedTitle": "User scrubbed",
+        "scrubbedDescription": "Deleted {rows} rows across {profiles} profiles. The id is now blocked.",
+        "unblockedTitle": "Id unblocked"
       }
     }
   },

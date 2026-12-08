@@ -69,6 +69,11 @@ export function useNav() {
       label: t('nav.tabs.auditLog'),
       to: '/access/audit-log',
       icon: 'tabler:history'
+    },
+    {
+      label: t('nav.tabs.gdpr'),
+      to: '/access/gdpr',
+      icon: 'tabler:user-x'
     }
   ])
 

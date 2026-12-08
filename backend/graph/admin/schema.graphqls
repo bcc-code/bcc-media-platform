@@ -369,6 +369,44 @@ type EpisodeAccessMutations {
     revoke(input: EpisodeAccessInput!): EpisodeAccessResult! @goField(forceResolver: true) @access(resource: episodeAccess, level: write) @audit
 }
 
+type GdprQueries {
+    "Matches users.users id (personId / Auth0 sub), exact email, or a profile user_id."
+    findUser(query: String!): [GdprUser!]! @goField(forceResolver: true)
+    "Whether this id is blocked; the id is hashed before lookup."
+    isBlocked(id: ID!): Boolean! @goField(forceResolver: true)
+    "Newest first. first is capped at 200."
+    blockedUsers(first: Int = 50, offset: Int = 0): BlockedUserResult! @goField(forceResolver: true)
+}
+
+type GdprUser {
+    id: ID!
+    blocked: Boolean!
+}
+
+type BlockedUser {
+    id: ID!
+    note: String
+    blockedBy: String!
+    "RFC3339"
+    blockedAt: String!
+}
+
+type BlockedUserResult {
+    total: Int!
+    items: [BlockedUser!]!
+}
+
+type GdprScrubResult {
+    deletedRows: Int!
+    profilesDeleted: Int!
+}
+
+type GdprMutations {
+    "Hard-deletes all data for the id and blocks it from being re-created. Works without an existing user row."
+    scrubUser(id: ID!, note: String): GdprScrubResult! @goField(forceResolver: true) @audit
+    unblockUser(blockedUserId: ID!): Boolean! @goField(forceResolver: true) @audit
+}
+
 type QueryRoot {
     preview: Preview! @access(resource: preview, level: read)
     statistics: Statistics! @access(resource: statistics, level: read)
@@ -377,12 +415,14 @@ type QueryRoot {
     search: Search! @access(resource: search, level: read)
     access: AccessQueries! @superuser
     episodeAccess: EpisodeAccessQueries! @access(resource: episodeAccess, level: read)
+    gdpr: GdprQueries! @superuser
 }
 
 type MutationRoot {
     auth: Auth!
     access: AccessMutations! @superuser
     episodeAccess: EpisodeAccessMutations! @access(resource: episodeAccess, level: read)
+    gdpr: GdprMutations! @superuser
 }
 
 schema{
