@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"strings"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/bcc-code/bcc-media-platform/backend/graph/admin/model"
 	"github.com/bcc-code/bcc-media-platform/backend/log"
 	"github.com/bcc-code/bcc-media-platform/backend/sqlc"
+	"github.com/bcc-code/bcc-media-platform/backend/user"
 	"github.com/google/uuid"
 	"github.com/samber/lo"
 	"github.com/vektah/gqlparser/v2/gqlerror"
@@ -57,7 +59,8 @@ func (r *Resolver) AuditDirective(ctx context.Context, _ any, next graphql.Resol
 	}
 
 	fc := graphql.GetFieldContext(ctx)
-	entry, buildErr := auditEntry(p, auditAction(fc), fc.Args, err)
+	action := auditAction(fc)
+	entry, buildErr := auditEntry(p, action, redactAuditArgs(action, fc.Args), err)
 	if buildErr != nil {
 		log.L.Error().Err(buildErr).Str("action", entry.Action).Msg("Admin audit entry could not be built")
 	}
@@ -65,6 +68,18 @@ func (r *Resolver) AuditDirective(ctx context.Context, _ any, next graphql.Resol
 		log.L.Error().Err(insertErr).Str("action", entry.Action).Msg("Admin audit entry could not be saved")
 	}
 	return res, err
+}
+
+// redactAuditArgs keeps raw app user ids out of the audit log; they are stored hashed like users.blocked_users.
+func redactAuditArgs(action string, args map[string]any) map[string]any {
+	if action != "gdpr.scrubUser" {
+		return args
+	}
+	out := maps.Clone(args)
+	if id, ok := out["id"].(string); ok {
+		out["id"] = user.IdentityHash(strings.TrimSpace(id))
+	}
+	return out
 }
 
 // auditAction is the field path by field name (not alias), e.g. access.createApiKey.

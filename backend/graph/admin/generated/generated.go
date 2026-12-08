@@ -47,6 +47,8 @@ type ResolverRoot interface {
 	EpisodeAccessMutations() EpisodeAccessMutationsResolver
 	EpisodeAccessQueries() EpisodeAccessQueriesResolver
 	Episodes() EpisodesResolver
+	GdprMutations() GdprMutationsResolver
+	GdprQueries() GdprQueriesResolver
 	MediaItems() MediaItemsResolver
 	MutationRoot() MutationRootResolver
 	Preview() PreviewResolver
@@ -140,6 +142,18 @@ type ComplexityRoot struct {
 		Unlisted    func(childComplexity int) int
 	}
 
+	BlockedUser struct {
+		BlockedAt func(childComplexity int) int
+		BlockedBy func(childComplexity int) int
+		ID        func(childComplexity int) int
+		Note      func(childComplexity int) int
+	}
+
+	BlockedUserResult struct {
+		Items func(childComplexity int) int
+		Total func(childComplexity int) int
+	}
+
 	CollectionItem struct {
 		Collection func(childComplexity int) int
 		ID         func(childComplexity int) int
@@ -189,6 +203,27 @@ type ComplexityRoot struct {
 		ImportTimedMetadata func(childComplexity int, episodeID string) int
 	}
 
+	GdprMutations struct {
+		ScrubUser   func(childComplexity int, id string, note *string) int
+		UnblockUser func(childComplexity int, blockedUserID string) int
+	}
+
+	GdprQueries struct {
+		BlockedUsers func(childComplexity int, first *int, offset *int) int
+		FindUser     func(childComplexity int, query string) int
+		IsBlocked    func(childComplexity int, id string) int
+	}
+
+	GdprScrubResult struct {
+		DeletedRows     func(childComplexity int) int
+		ProfilesDeleted func(childComplexity int) int
+	}
+
+	GdprUser struct {
+		Blocked func(childComplexity int) int
+		ID      func(childComplexity int) int
+	}
+
 	Group struct {
 		Code func(childComplexity int) int
 		Name func(childComplexity int) int
@@ -207,6 +242,7 @@ type ComplexityRoot struct {
 		Access        func(childComplexity int) int
 		Auth          func(childComplexity int) int
 		EpisodeAccess func(childComplexity int) int
+		Gdpr          func(childComplexity int) int
 	}
 
 	Permission struct {
@@ -243,6 +279,7 @@ type ComplexityRoot struct {
 		Access        func(childComplexity int) int
 		EpisodeAccess func(childComplexity int) int
 		Episodes      func(childComplexity int) int
+		Gdpr          func(childComplexity int) int
 		MediaItems    func(childComplexity int) int
 		Preview       func(childComplexity int) int
 		Search        func(childComplexity int) int
@@ -352,6 +389,15 @@ type EpisodeAccessQueriesResolver interface {
 type EpisodesResolver interface {
 	ImportTimedMetadata(ctx context.Context, obj *model.Episodes, episodeID string) (bool, error)
 }
+type GdprMutationsResolver interface {
+	ScrubUser(ctx context.Context, obj *model.GdprMutations, id string, note *string) (*model.GdprScrubResult, error)
+	UnblockUser(ctx context.Context, obj *model.GdprMutations, blockedUserID string) (bool, error)
+}
+type GdprQueriesResolver interface {
+	FindUser(ctx context.Context, obj *model.GdprQueries, query string) ([]*model.GdprUser, error)
+	IsBlocked(ctx context.Context, obj *model.GdprQueries, id string) (bool, error)
+	BlockedUsers(ctx context.Context, obj *model.GdprQueries, first *int, offset *int) (*model.BlockedUserResult, error)
+}
 type MediaItemsResolver interface {
 	ImportTimedMetadata(ctx context.Context, obj *model.MediaItems, mediaItemID string) (bool, error)
 }
@@ -359,6 +405,7 @@ type MutationRootResolver interface {
 	Auth(ctx context.Context) (*model.Auth, error)
 	Access(ctx context.Context) (*model.AccessMutations, error)
 	EpisodeAccess(ctx context.Context) (*model.EpisodeAccessMutations, error)
+	Gdpr(ctx context.Context) (*model.GdprMutations, error)
 }
 type PreviewResolver interface {
 	Collection(ctx context.Context, obj *model.Preview, filter string) (*model.PreviewCollection, error)
@@ -372,6 +419,7 @@ type QueryRootResolver interface {
 	Search(ctx context.Context) (*model.Search, error)
 	Access(ctx context.Context) (*model.AccessQueries, error)
 	EpisodeAccess(ctx context.Context) (*model.EpisodeAccessQueries, error)
+	Gdpr(ctx context.Context) (*model.GdprQueries, error)
 }
 type RoleResolver interface {
 	Permissions(ctx context.Context, obj *model.Role) ([]*model.Permission, error)
@@ -779,6 +827,48 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.Availability.Unlisted(childComplexity), true
 
+	case "BlockedUser.blockedAt":
+		if e.complexity.BlockedUser.BlockedAt == nil {
+			break
+		}
+
+		return e.complexity.BlockedUser.BlockedAt(childComplexity), true
+
+	case "BlockedUser.blockedBy":
+		if e.complexity.BlockedUser.BlockedBy == nil {
+			break
+		}
+
+		return e.complexity.BlockedUser.BlockedBy(childComplexity), true
+
+	case "BlockedUser.id":
+		if e.complexity.BlockedUser.ID == nil {
+			break
+		}
+
+		return e.complexity.BlockedUser.ID(childComplexity), true
+
+	case "BlockedUser.note":
+		if e.complexity.BlockedUser.Note == nil {
+			break
+		}
+
+		return e.complexity.BlockedUser.Note(childComplexity), true
+
+	case "BlockedUserResult.items":
+		if e.complexity.BlockedUserResult.Items == nil {
+			break
+		}
+
+		return e.complexity.BlockedUserResult.Items(childComplexity), true
+
+	case "BlockedUserResult.total":
+		if e.complexity.BlockedUserResult.Total == nil {
+			break
+		}
+
+		return e.complexity.BlockedUserResult.Total(childComplexity), true
+
 	case "CollectionItem.collection":
 		if e.complexity.CollectionItem.Collection == nil {
 			break
@@ -969,6 +1059,94 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.Episodes.ImportTimedMetadata(childComplexity, args["episodeId"].(string)), true
 
+	case "GdprMutations.scrubUser":
+		if e.complexity.GdprMutations.ScrubUser == nil {
+			break
+		}
+
+		args, err := ec.field_GdprMutations_scrubUser_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.GdprMutations.ScrubUser(childComplexity, args["id"].(string), args["note"].(*string)), true
+
+	case "GdprMutations.unblockUser":
+		if e.complexity.GdprMutations.UnblockUser == nil {
+			break
+		}
+
+		args, err := ec.field_GdprMutations_unblockUser_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.GdprMutations.UnblockUser(childComplexity, args["blockedUserId"].(string)), true
+
+	case "GdprQueries.blockedUsers":
+		if e.complexity.GdprQueries.BlockedUsers == nil {
+			break
+		}
+
+		args, err := ec.field_GdprQueries_blockedUsers_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.GdprQueries.BlockedUsers(childComplexity, args["first"].(*int), args["offset"].(*int)), true
+
+	case "GdprQueries.findUser":
+		if e.complexity.GdprQueries.FindUser == nil {
+			break
+		}
+
+		args, err := ec.field_GdprQueries_findUser_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.GdprQueries.FindUser(childComplexity, args["query"].(string)), true
+
+	case "GdprQueries.isBlocked":
+		if e.complexity.GdprQueries.IsBlocked == nil {
+			break
+		}
+
+		args, err := ec.field_GdprQueries_isBlocked_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.GdprQueries.IsBlocked(childComplexity, args["id"].(string)), true
+
+	case "GdprScrubResult.deletedRows":
+		if e.complexity.GdprScrubResult.DeletedRows == nil {
+			break
+		}
+
+		return e.complexity.GdprScrubResult.DeletedRows(childComplexity), true
+
+	case "GdprScrubResult.profilesDeleted":
+		if e.complexity.GdprScrubResult.ProfilesDeleted == nil {
+			break
+		}
+
+		return e.complexity.GdprScrubResult.ProfilesDeleted(childComplexity), true
+
+	case "GdprUser.blocked":
+		if e.complexity.GdprUser.Blocked == nil {
+			break
+		}
+
+		return e.complexity.GdprUser.Blocked(childComplexity), true
+
+	case "GdprUser.id":
+		if e.complexity.GdprUser.ID == nil {
+			break
+		}
+
+		return e.complexity.GdprUser.ID(childComplexity), true
+
 	case "Group.code":
 		if e.complexity.Group.Code == nil {
 			break
@@ -1029,6 +1207,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.MutationRoot.EpisodeAccess(childComplexity), true
+
+	case "MutationRoot.gdpr":
+		if e.complexity.MutationRoot.Gdpr == nil {
+			break
+		}
+
+		return e.complexity.MutationRoot.Gdpr(childComplexity), true
 
 	case "Permission.level":
 		if e.complexity.Permission.Level == nil {
@@ -1144,6 +1329,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.QueryRoot.Episodes(childComplexity), true
+
+	case "QueryRoot.gdpr":
+		if e.complexity.QueryRoot.Gdpr == nil {
+			break
+		}
+
+		return e.complexity.QueryRoot.Gdpr(childComplexity), true
 
 	case "QueryRoot.mediaItems":
 		if e.complexity.QueryRoot.MediaItems == nil {
@@ -1933,6 +2125,44 @@ type EpisodeAccessMutations {
     revoke(input: EpisodeAccessInput!): EpisodeAccessResult! @goField(forceResolver: true) @access(resource: episodeAccess, level: write) @audit
 }
 
+type GdprQueries {
+    "Matches users.users id (personId / Auth0 sub), exact email, or a profile user_id."
+    findUser(query: String!): [GdprUser!]! @goField(forceResolver: true)
+    "Whether this id is blocked; the id is hashed before lookup."
+    isBlocked(id: ID!): Boolean! @goField(forceResolver: true)
+    "Newest first. first is capped at 200."
+    blockedUsers(first: Int = 50, offset: Int = 0): BlockedUserResult! @goField(forceResolver: true)
+}
+
+type GdprUser {
+    id: ID!
+    blocked: Boolean!
+}
+
+type BlockedUser {
+    id: ID!
+    note: String
+    blockedBy: String!
+    "RFC3339"
+    blockedAt: String!
+}
+
+type BlockedUserResult {
+    total: Int!
+    items: [BlockedUser!]!
+}
+
+type GdprScrubResult {
+    deletedRows: Int!
+    profilesDeleted: Int!
+}
+
+type GdprMutations {
+    "Hard-deletes all data for the id and blocks it from being re-created. Works without an existing user row."
+    scrubUser(id: ID!, note: String): GdprScrubResult! @goField(forceResolver: true) @audit
+    unblockUser(blockedUserId: ID!): Boolean! @goField(forceResolver: true) @audit
+}
+
 type QueryRoot {
     preview: Preview! @access(resource: preview, level: read)
     statistics: Statistics! @access(resource: statistics, level: read)
@@ -1941,12 +2171,14 @@ type QueryRoot {
     search: Search! @access(resource: search, level: read)
     access: AccessQueries! @superuser
     episodeAccess: EpisodeAccessQueries! @access(resource: episodeAccess, level: read)
+    gdpr: GdprQueries! @superuser
 }
 
 type MutationRoot {
     auth: Auth!
     access: AccessMutations! @superuser
     episodeAccess: EpisodeAccessMutations! @access(resource: episodeAccess, level: read)
+    gdpr: GdprMutations! @superuser
 }
 
 schema{
@@ -2395,6 +2627,192 @@ func (ec *executionContext) field_Episodes_importTimedMetadata_argsEpisodeID(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("episodeId"))
 	if tmp, ok := rawArgs["episodeId"]; ok {
+		return ec.unmarshalNID2string(ctx, tmp)
+	}
+
+	var zeroVal string
+	return zeroVal, nil
+}
+
+func (ec *executionContext) field_GdprMutations_scrubUser_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := ec.field_GdprMutations_scrubUser_argsID(ctx, rawArgs)
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	arg1, err := ec.field_GdprMutations_scrubUser_argsNote(ctx, rawArgs)
+	if err != nil {
+		return nil, err
+	}
+	args["note"] = arg1
+	return args, nil
+}
+func (ec *executionContext) field_GdprMutations_scrubUser_argsID(
+	ctx context.Context,
+	rawArgs map[string]any,
+) (string, error) {
+	if _, ok := rawArgs["id"]; !ok {
+		var zeroVal string
+		return zeroVal, nil
+	}
+
+	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("id"))
+	if tmp, ok := rawArgs["id"]; ok {
+		return ec.unmarshalNID2string(ctx, tmp)
+	}
+
+	var zeroVal string
+	return zeroVal, nil
+}
+
+func (ec *executionContext) field_GdprMutations_scrubUser_argsNote(
+	ctx context.Context,
+	rawArgs map[string]any,
+) (*string, error) {
+	if _, ok := rawArgs["note"]; !ok {
+		var zeroVal *string
+		return zeroVal, nil
+	}
+
+	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("note"))
+	if tmp, ok := rawArgs["note"]; ok {
+		return ec.unmarshalOString2ᚖstring(ctx, tmp)
+	}
+
+	var zeroVal *string
+	return zeroVal, nil
+}
+
+func (ec *executionContext) field_GdprMutations_unblockUser_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := ec.field_GdprMutations_unblockUser_argsBlockedUserID(ctx, rawArgs)
+	if err != nil {
+		return nil, err
+	}
+	args["blockedUserId"] = arg0
+	return args, nil
+}
+func (ec *executionContext) field_GdprMutations_unblockUser_argsBlockedUserID(
+	ctx context.Context,
+	rawArgs map[string]any,
+) (string, error) {
+	if _, ok := rawArgs["blockedUserId"]; !ok {
+		var zeroVal string
+		return zeroVal, nil
+	}
+
+	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("blockedUserId"))
+	if tmp, ok := rawArgs["blockedUserId"]; ok {
+		return ec.unmarshalNID2string(ctx, tmp)
+	}
+
+	var zeroVal string
+	return zeroVal, nil
+}
+
+func (ec *executionContext) field_GdprQueries_blockedUsers_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := ec.field_GdprQueries_blockedUsers_argsFirst(ctx, rawArgs)
+	if err != nil {
+		return nil, err
+	}
+	args["first"] = arg0
+	arg1, err := ec.field_GdprQueries_blockedUsers_argsOffset(ctx, rawArgs)
+	if err != nil {
+		return nil, err
+	}
+	args["offset"] = arg1
+	return args, nil
+}
+func (ec *executionContext) field_GdprQueries_blockedUsers_argsFirst(
+	ctx context.Context,
+	rawArgs map[string]any,
+) (*int, error) {
+	if _, ok := rawArgs["first"]; !ok {
+		var zeroVal *int
+		return zeroVal, nil
+	}
+
+	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("first"))
+	if tmp, ok := rawArgs["first"]; ok {
+		return ec.unmarshalOInt2ᚖint(ctx, tmp)
+	}
+
+	var zeroVal *int
+	return zeroVal, nil
+}
+
+func (ec *executionContext) field_GdprQueries_blockedUsers_argsOffset(
+	ctx context.Context,
+	rawArgs map[string]any,
+) (*int, error) {
+	if _, ok := rawArgs["offset"]; !ok {
+		var zeroVal *int
+		return zeroVal, nil
+	}
+
+	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("offset"))
+	if tmp, ok := rawArgs["offset"]; ok {
+		return ec.unmarshalOInt2ᚖint(ctx, tmp)
+	}
+
+	var zeroVal *int
+	return zeroVal, nil
+}
+
+func (ec *executionContext) field_GdprQueries_findUser_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := ec.field_GdprQueries_findUser_argsQuery(ctx, rawArgs)
+	if err != nil {
+		return nil, err
+	}
+	args["query"] = arg0
+	return args, nil
+}
+func (ec *executionContext) field_GdprQueries_findUser_argsQuery(
+	ctx context.Context,
+	rawArgs map[string]any,
+) (string, error) {
+	if _, ok := rawArgs["query"]; !ok {
+		var zeroVal string
+		return zeroVal, nil
+	}
+
+	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("query"))
+	if tmp, ok := rawArgs["query"]; ok {
+		return ec.unmarshalNString2string(ctx, tmp)
+	}
+
+	var zeroVal string
+	return zeroVal, nil
+}
+
+func (ec *executionContext) field_GdprQueries_isBlocked_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := ec.field_GdprQueries_isBlocked_argsID(ctx, rawArgs)
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	return args, nil
+}
+func (ec *executionContext) field_GdprQueries_isBlocked_argsID(
+	ctx context.Context,
+	rawArgs map[string]any,
+) (string, error) {
+	if _, ok := rawArgs["id"]; !ok {
+		var zeroVal string
+		return zeroVal, nil
+	}
+
+	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("id"))
+	if tmp, ok := rawArgs["id"]; ok {
 		return ec.unmarshalNID2string(ctx, tmp)
 	}
 
@@ -5133,6 +5551,277 @@ func (ec *executionContext) fieldContext_Availability_publishedOn(_ context.Cont
 	return fc, nil
 }
 
+func (ec *executionContext) _BlockedUser_id(ctx context.Context, field graphql.CollectedField, obj *model.BlockedUser) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_BlockedUser_id(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.ID, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(string)
+	fc.Result = res
+	return ec.marshalNID2string(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_BlockedUser_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "BlockedUser",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _BlockedUser_note(ctx context.Context, field graphql.CollectedField, obj *model.BlockedUser) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_BlockedUser_note(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Note, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*string)
+	fc.Result = res
+	return ec.marshalOString2ᚖstring(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_BlockedUser_note(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "BlockedUser",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _BlockedUser_blockedBy(ctx context.Context, field graphql.CollectedField, obj *model.BlockedUser) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_BlockedUser_blockedBy(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.BlockedBy, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(string)
+	fc.Result = res
+	return ec.marshalNString2string(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_BlockedUser_blockedBy(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "BlockedUser",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _BlockedUser_blockedAt(ctx context.Context, field graphql.CollectedField, obj *model.BlockedUser) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_BlockedUser_blockedAt(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.BlockedAt, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(string)
+	fc.Result = res
+	return ec.marshalNString2string(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_BlockedUser_blockedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "BlockedUser",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _BlockedUserResult_total(ctx context.Context, field graphql.CollectedField, obj *model.BlockedUserResult) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_BlockedUserResult_total(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Total, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(int)
+	fc.Result = res
+	return ec.marshalNInt2int(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_BlockedUserResult_total(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "BlockedUserResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _BlockedUserResult_items(ctx context.Context, field graphql.CollectedField, obj *model.BlockedUserResult) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_BlockedUserResult_items(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Items, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.([]*model.BlockedUser)
+	fc.Result = res
+	return ec.marshalNBlockedUser2ᚕᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐBlockedUserᚄ(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_BlockedUserResult_items(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "BlockedUserResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_BlockedUser_id(ctx, field)
+			case "note":
+				return ec.fieldContext_BlockedUser_note(ctx, field)
+			case "blockedBy":
+				return ec.fieldContext_BlockedUser_blockedBy(ctx, field)
+			case "blockedAt":
+				return ec.fieldContext_BlockedUser_blockedAt(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type BlockedUser", field.Name)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _CollectionItem_collection(ctx context.Context, field graphql.CollectedField, obj *model.CollectionItem) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_CollectionItem_collection(ctx, field)
 	if err != nil {
@@ -6493,6 +7182,519 @@ func (ec *executionContext) fieldContext_Episodes_importTimedMetadata(ctx contex
 	return fc, nil
 }
 
+func (ec *executionContext) _GdprMutations_scrubUser(ctx context.Context, field graphql.CollectedField, obj *model.GdprMutations) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_GdprMutations_scrubUser(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		directive0 := func(rctx context.Context) (any, error) {
+			ctx = rctx // use context from middleware stack in children
+			return ec.resolvers.GdprMutations().ScrubUser(rctx, obj, fc.Args["id"].(string), fc.Args["note"].(*string))
+		}
+
+		directive1 := func(ctx context.Context) (any, error) {
+			if ec.directives.Audit == nil {
+				var zeroVal *model.GdprScrubResult
+				return zeroVal, errors.New("directive audit is not implemented")
+			}
+			return ec.directives.Audit(ctx, obj, directive0)
+		}
+
+		tmp, err := directive1(rctx)
+		if err != nil {
+			return nil, graphql.ErrorOnPath(ctx, err)
+		}
+		if tmp == nil {
+			return nil, nil
+		}
+		if data, ok := tmp.(*model.GdprScrubResult); ok {
+			return data, nil
+		}
+		return nil, fmt.Errorf(`unexpected type %T from directive, should be *github.com/bcc-code/bcc-media-platform/backend/graph/admin/model.GdprScrubResult`, tmp)
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(*model.GdprScrubResult)
+	fc.Result = res
+	return ec.marshalNGdprScrubResult2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐGdprScrubResult(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_GdprMutations_scrubUser(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprMutations",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "deletedRows":
+				return ec.fieldContext_GdprScrubResult_deletedRows(ctx, field)
+			case "profilesDeleted":
+				return ec.fieldContext_GdprScrubResult_profilesDeleted(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type GdprScrubResult", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_GdprMutations_scrubUser_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprMutations_unblockUser(ctx context.Context, field graphql.CollectedField, obj *model.GdprMutations) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_GdprMutations_unblockUser(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		directive0 := func(rctx context.Context) (any, error) {
+			ctx = rctx // use context from middleware stack in children
+			return ec.resolvers.GdprMutations().UnblockUser(rctx, obj, fc.Args["blockedUserId"].(string))
+		}
+
+		directive1 := func(ctx context.Context) (any, error) {
+			if ec.directives.Audit == nil {
+				var zeroVal bool
+				return zeroVal, errors.New("directive audit is not implemented")
+			}
+			return ec.directives.Audit(ctx, obj, directive0)
+		}
+
+		tmp, err := directive1(rctx)
+		if err != nil {
+			return nil, graphql.ErrorOnPath(ctx, err)
+		}
+		if tmp == nil {
+			return nil, nil
+		}
+		if data, ok := tmp.(bool); ok {
+			return data, nil
+		}
+		return nil, fmt.Errorf(`unexpected type %T from directive, should be bool`, tmp)
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(bool)
+	fc.Result = res
+	return ec.marshalNBoolean2bool(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_GdprMutations_unblockUser(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprMutations",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_GdprMutations_unblockUser_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprQueries_findUser(ctx context.Context, field graphql.CollectedField, obj *model.GdprQueries) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_GdprQueries_findUser(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return ec.resolvers.GdprQueries().FindUser(rctx, obj, fc.Args["query"].(string))
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.([]*model.GdprUser)
+	fc.Result = res
+	return ec.marshalNGdprUser2ᚕᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐGdprUserᚄ(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_GdprQueries_findUser(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprQueries",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_GdprUser_id(ctx, field)
+			case "blocked":
+				return ec.fieldContext_GdprUser_blocked(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type GdprUser", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_GdprQueries_findUser_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprQueries_isBlocked(ctx context.Context, field graphql.CollectedField, obj *model.GdprQueries) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_GdprQueries_isBlocked(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return ec.resolvers.GdprQueries().IsBlocked(rctx, obj, fc.Args["id"].(string))
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(bool)
+	fc.Result = res
+	return ec.marshalNBoolean2bool(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_GdprQueries_isBlocked(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprQueries",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_GdprQueries_isBlocked_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprQueries_blockedUsers(ctx context.Context, field graphql.CollectedField, obj *model.GdprQueries) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_GdprQueries_blockedUsers(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return ec.resolvers.GdprQueries().BlockedUsers(rctx, obj, fc.Args["first"].(*int), fc.Args["offset"].(*int))
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(*model.BlockedUserResult)
+	fc.Result = res
+	return ec.marshalNBlockedUserResult2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐBlockedUserResult(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_GdprQueries_blockedUsers(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprQueries",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "total":
+				return ec.fieldContext_BlockedUserResult_total(ctx, field)
+			case "items":
+				return ec.fieldContext_BlockedUserResult_items(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type BlockedUserResult", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_GdprQueries_blockedUsers_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprScrubResult_deletedRows(ctx context.Context, field graphql.CollectedField, obj *model.GdprScrubResult) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_GdprScrubResult_deletedRows(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.DeletedRows, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(int)
+	fc.Result = res
+	return ec.marshalNInt2int(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_GdprScrubResult_deletedRows(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprScrubResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprScrubResult_profilesDeleted(ctx context.Context, field graphql.CollectedField, obj *model.GdprScrubResult) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_GdprScrubResult_profilesDeleted(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.ProfilesDeleted, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(int)
+	fc.Result = res
+	return ec.marshalNInt2int(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_GdprScrubResult_profilesDeleted(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprScrubResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprUser_id(ctx context.Context, field graphql.CollectedField, obj *model.GdprUser) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_GdprUser_id(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.ID, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(string)
+	fc.Result = res
+	return ec.marshalNID2string(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_GdprUser_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprUser",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprUser_blocked(ctx context.Context, field graphql.CollectedField, obj *model.GdprUser) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_GdprUser_blocked(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Blocked, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(bool)
+	fc.Result = res
+	return ec.marshalNBoolean2bool(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_GdprUser_blocked(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprUser",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Group_code(ctx context.Context, field graphql.CollectedField, obj *model.Group) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_Group_code(ctx, field)
 	if err != nil {
@@ -6968,6 +8170,78 @@ func (ec *executionContext) fieldContext_MutationRoot_episodeAccess(_ context.Co
 				return ec.fieldContext_EpisodeAccessMutations_revoke(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type EpisodeAccessMutations", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _MutationRoot_gdpr(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_MutationRoot_gdpr(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		directive0 := func(rctx context.Context) (any, error) {
+			ctx = rctx // use context from middleware stack in children
+			return ec.resolvers.MutationRoot().Gdpr(rctx)
+		}
+
+		directive1 := func(ctx context.Context) (any, error) {
+			if ec.directives.Superuser == nil {
+				var zeroVal *model.GdprMutations
+				return zeroVal, errors.New("directive superuser is not implemented")
+			}
+			return ec.directives.Superuser(ctx, nil, directive0)
+		}
+
+		tmp, err := directive1(rctx)
+		if err != nil {
+			return nil, graphql.ErrorOnPath(ctx, err)
+		}
+		if tmp == nil {
+			return nil, nil
+		}
+		if data, ok := tmp.(*model.GdprMutations); ok {
+			return data, nil
+		}
+		return nil, fmt.Errorf(`unexpected type %T from directive, should be *github.com/bcc-code/bcc-media-platform/backend/graph/admin/model.GdprMutations`, tmp)
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(*model.GdprMutations)
+	fc.Result = res
+	return ec.marshalNGdprMutations2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐGdprMutations(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_MutationRoot_gdpr(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "MutationRoot",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "scrubUser":
+				return ec.fieldContext_GdprMutations_scrubUser(ctx, field)
+			case "unblockUser":
+				return ec.fieldContext_GdprMutations_unblockUser(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type GdprMutations", field.Name)
 		},
 	}
 	return fc, nil
@@ -8101,6 +9375,80 @@ func (ec *executionContext) fieldContext_QueryRoot_episodeAccess(_ context.Conte
 				return ec.fieldContext_EpisodeAccessQueries_groups(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type EpisodeAccessQueries", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QueryRoot_gdpr(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_QueryRoot_gdpr(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		directive0 := func(rctx context.Context) (any, error) {
+			ctx = rctx // use context from middleware stack in children
+			return ec.resolvers.QueryRoot().Gdpr(rctx)
+		}
+
+		directive1 := func(ctx context.Context) (any, error) {
+			if ec.directives.Superuser == nil {
+				var zeroVal *model.GdprQueries
+				return zeroVal, errors.New("directive superuser is not implemented")
+			}
+			return ec.directives.Superuser(ctx, nil, directive0)
+		}
+
+		tmp, err := directive1(rctx)
+		if err != nil {
+			return nil, graphql.ErrorOnPath(ctx, err)
+		}
+		if tmp == nil {
+			return nil, nil
+		}
+		if data, ok := tmp.(*model.GdprQueries); ok {
+			return data, nil
+		}
+		return nil, fmt.Errorf(`unexpected type %T from directive, should be *github.com/bcc-code/bcc-media-platform/backend/graph/admin/model.GdprQueries`, tmp)
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(*model.GdprQueries)
+	fc.Result = res
+	return ec.marshalNGdprQueries2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐGdprQueries(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_QueryRoot_gdpr(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QueryRoot",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "findUser":
+				return ec.fieldContext_GdprQueries_findUser(ctx, field)
+			case "isBlocked":
+				return ec.fieldContext_GdprQueries_isBlocked(ctx, field)
+			case "blockedUsers":
+				return ec.fieldContext_GdprQueries_blockedUsers(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type GdprQueries", field.Name)
 		},
 	}
 	return fc, nil
@@ -13153,6 +14501,101 @@ func (ec *executionContext) _Availability(ctx context.Context, sel ast.Selection
 	return out
 }
 
+var blockedUserImplementors = []string{"BlockedUser"}
+
+func (ec *executionContext) _BlockedUser(ctx context.Context, sel ast.SelectionSet, obj *model.BlockedUser) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, blockedUserImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("BlockedUser")
+		case "id":
+			out.Values[i] = ec._BlockedUser_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "note":
+			out.Values[i] = ec._BlockedUser_note(ctx, field, obj)
+		case "blockedBy":
+			out.Values[i] = ec._BlockedUser_blockedBy(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "blockedAt":
+			out.Values[i] = ec._BlockedUser_blockedAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var blockedUserResultImplementors = []string{"BlockedUserResult"}
+
+func (ec *executionContext) _BlockedUserResult(ctx context.Context, sel ast.SelectionSet, obj *model.BlockedUserResult) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, blockedUserResultImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("BlockedUserResult")
+		case "total":
+			out.Values[i] = ec._BlockedUserResult_total(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "items":
+			out.Values[i] = ec._BlockedUserResult_items(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
 var collectionItemImplementors = []string{"CollectionItem"}
 
 func (ec *executionContext) _CollectionItem(ctx context.Context, sel ast.SelectionSet, obj *model.CollectionItem) graphql.Marshaler {
@@ -13786,6 +15229,342 @@ func (ec *executionContext) _Episodes(ctx context.Context, sel ast.SelectionSet,
 	return out
 }
 
+var gdprMutationsImplementors = []string{"GdprMutations"}
+
+func (ec *executionContext) _GdprMutations(ctx context.Context, sel ast.SelectionSet, obj *model.GdprMutations) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, gdprMutationsImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("GdprMutations")
+		case "scrubUser":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._GdprMutations_scrubUser(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "unblockUser":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._GdprMutations_unblockUser(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var gdprQueriesImplementors = []string{"GdprQueries"}
+
+func (ec *executionContext) _GdprQueries(ctx context.Context, sel ast.SelectionSet, obj *model.GdprQueries) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, gdprQueriesImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("GdprQueries")
+		case "findUser":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._GdprQueries_findUser(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "isBlocked":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._GdprQueries_isBlocked(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "blockedUsers":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._GdprQueries_blockedUsers(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var gdprScrubResultImplementors = []string{"GdprScrubResult"}
+
+func (ec *executionContext) _GdprScrubResult(ctx context.Context, sel ast.SelectionSet, obj *model.GdprScrubResult) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, gdprScrubResultImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("GdprScrubResult")
+		case "deletedRows":
+			out.Values[i] = ec._GdprScrubResult_deletedRows(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "profilesDeleted":
+			out.Values[i] = ec._GdprScrubResult_profilesDeleted(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var gdprUserImplementors = []string{"GdprUser"}
+
+func (ec *executionContext) _GdprUser(ctx context.Context, sel ast.SelectionSet, obj *model.GdprUser) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, gdprUserImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("GdprUser")
+		case "id":
+			out.Values[i] = ec._GdprUser_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "blocked":
+			out.Values[i] = ec._GdprUser_blocked(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
 var groupImplementors = []string{"Group"}
 
 func (ec *executionContext) _Group(ctx context.Context, sel ast.SelectionSet, obj *model.Group) graphql.Marshaler {
@@ -13980,6 +15759,13 @@ func (ec *executionContext) _MutationRoot(ctx context.Context, sel ast.Selection
 		case "episodeAccess":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._MutationRoot_episodeAccess(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "gdpr":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._MutationRoot_gdpr(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
@@ -14485,6 +16271,28 @@ func (ec *executionContext) _QueryRoot(ctx context.Context, sel ast.SelectionSet
 					}
 				}()
 				res = ec._QueryRoot_episodeAccess(ctx, field)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "gdpr":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._QueryRoot_gdpr(ctx, field)
 				if res == graphql.Null {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}
@@ -15976,6 +17784,74 @@ func (ec *executionContext) marshalNAvailability2ᚖgithubᚗcomᚋbccᚑcodeᚋ
 	return ec._Availability(ctx, sel, v)
 }
 
+func (ec *executionContext) marshalNBlockedUser2ᚕᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐBlockedUserᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.BlockedUser) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNBlockedUser2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐBlockedUser(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNBlockedUser2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐBlockedUser(ctx context.Context, sel ast.SelectionSet, v *model.BlockedUser) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._BlockedUser(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNBlockedUserResult2githubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐBlockedUserResult(ctx context.Context, sel ast.SelectionSet, v model.BlockedUserResult) graphql.Marshaler {
+	return ec._BlockedUserResult(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNBlockedUserResult2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐBlockedUserResult(ctx context.Context, sel ast.SelectionSet, v *model.BlockedUserResult) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._BlockedUserResult(ctx, sel, v)
+}
+
 func (ec *executionContext) unmarshalNBoolean2bool(ctx context.Context, v any) (bool, error) {
 	res, err := graphql.UnmarshalBoolean(v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -16199,6 +18075,102 @@ func (ec *executionContext) marshalNFloat2float64(ctx context.Context, sel ast.S
 		}
 	}
 	return graphql.WrapContextMarshaler(ctx, res)
+}
+
+func (ec *executionContext) marshalNGdprMutations2githubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐGdprMutations(ctx context.Context, sel ast.SelectionSet, v model.GdprMutations) graphql.Marshaler {
+	return ec._GdprMutations(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNGdprMutations2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐGdprMutations(ctx context.Context, sel ast.SelectionSet, v *model.GdprMutations) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._GdprMutations(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNGdprQueries2githubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐGdprQueries(ctx context.Context, sel ast.SelectionSet, v model.GdprQueries) graphql.Marshaler {
+	return ec._GdprQueries(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNGdprQueries2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐGdprQueries(ctx context.Context, sel ast.SelectionSet, v *model.GdprQueries) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._GdprQueries(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNGdprScrubResult2githubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐGdprScrubResult(ctx context.Context, sel ast.SelectionSet, v model.GdprScrubResult) graphql.Marshaler {
+	return ec._GdprScrubResult(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNGdprScrubResult2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐGdprScrubResult(ctx context.Context, sel ast.SelectionSet, v *model.GdprScrubResult) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._GdprScrubResult(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNGdprUser2ᚕᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐGdprUserᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.GdprUser) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNGdprUser2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐGdprUser(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNGdprUser2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐGdprUser(ctx context.Context, sel ast.SelectionSet, v *model.GdprUser) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._GdprUser(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNGroup2ᚕᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐGroupᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Group) graphql.Marshaler {

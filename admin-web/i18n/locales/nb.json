@@ -36,7 +36,8 @@
       "collections": "Samlinger",
       "apiKeys": "API-nøkler",
       "roles": "Roller",
-      "auditLog": "Endringslogg"
+      "auditLog": "Endringslogg",
+      "gdpr": "GDPR"
     }
   },
   "settings": {
@@ -206,6 +207,62 @@
       "status": {
         "success": "Vellykket",
         "failed": "Feilet"
+      }
+    },
+    "gdpr": {
+      "title": "GDPR",
+      "intro": "Sletting fjerner permanent alt denne appen lagrer om en person: brukeroppføring, profiler, enheter, seerfremdrift, leksjonssvar, prestasjoner, Min liste, abonnementer og eksporter. ID-en blir deretter blokkert, slik at personen ikke kan bruke appen igjen før blokkeringen oppheves. Fritekstsvar og tilbakemeldinger er ikke knyttet til noen bruker og beholdes.",
+      "outOfScope": "Ikke dekket: Auth0, Members API, data som allerede er eksportert til BigQuery/analyse, BMM-oppgaveinnsendinger, support-e-poster og e-postadresser i brukergruppelister. Disse må håndteres separat.",
+      "scrubById": "Slett etter ID",
+      "search": {
+        "title": "Finn bruker",
+        "label": "Bruker-ID eller e-post",
+        "placeholder": "Person-ID, Auth0-ID eller e-post",
+        "button": "Søk",
+        "empty": "Fant ingen bruker. Du kan likevel slette og blokkere en ID manuelt."
+      },
+      "columns": {
+        "id": "Bruker-ID",
+        "status": "Status",
+        "blockedAt": "Blokkert",
+        "blockedBy": "Blokkert av",
+        "note": "Notat"
+      },
+      "status": {
+        "blocked": "Blokkert",
+        "active": "Aktiv"
+      },
+      "scrub": {
+        "button": "Slett",
+        "title": "Slett og blokker bruker",
+        "description": "Dette sletter permanent alle data for denne ID-en og blokkerer den. Det kan ikke angres.",
+        "idLabel": "Bruker-ID",
+        "idHelper": "Person-ID for BCC-medlemmer, Auth0-ID for andre.",
+        "confirmLabel": "Skriv bruker-ID-en på nytt for å bekrefte",
+        "noteLabel": "Notat (valgfritt)",
+        "noteHelper": "For eksempel en saksreferanse. Ikke skriv inn personopplysninger.",
+        "confirm": "Slett og blokker"
+      },
+      "blocked": {
+        "title": "Blokkerte ID-er",
+        "empty": "Ingen blokkerte ID-er."
+      },
+      "check": {
+        "label": "Sjekk om en ID er blokkert",
+        "button": "Sjekk",
+        "blocked": "Denne ID-en er blokkert.",
+        "notBlocked": "Denne ID-en er ikke blokkert."
+      },
+      "unblock": {
+        "button": "Opphev blokkering",
+        "title": "Oppheve blokkering av denne ID-en?",
+        "description": "Personen kan bruke appen igjen og starter uten data.",
+        "confirm": "Opphev blokkering"
+      },
+      "toast": {
+        "scrubbedTitle": "Bruker slettet",
+        "scrubbedDescription": "Slettet {rows} rader fordelt på {profiles} profiler. ID-en er nå blokkert.",
+        "unblockedTitle": "Blokkering opphevet"
       }
     }
   },

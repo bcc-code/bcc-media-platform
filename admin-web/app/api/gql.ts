@@ -27,6 +27,11 @@ type Documents = {
     "\n  query GetAuditLog($first: Int, $offset: Int, $filter: AuditLogFilter) {\n    access {\n      auditLog(first: $first, offset: $offset, filter: $filter) {\n        total\n        items {\n          ...AuditLogEntryFields\n        }\n      }\n    }\n  }\n": typeof types.GetAuditLogDocument,
     "\n  query GetAuditLogActions {\n    access {\n      auditLogActions\n    }\n  }\n": typeof types.GetAuditLogActionsDocument,
     "\n  query GetEpisodes($filter: String!) {\n    preview {\n      collection(filter: $filter) {\n        items {\n          id\n          title\n          collection\n        }\n      }\n    }\n  }\n": typeof types.GetEpisodesDocument,
+    "\n  query FindGdprUser($query: String!) {\n    gdpr {\n      findUser(query: $query) {\n        id\n        blocked\n      }\n    }\n  }\n": typeof types.FindGdprUserDocument,
+    "\n  query IsGdprBlocked($id: ID!) {\n    gdpr {\n      isBlocked(id: $id)\n    }\n  }\n": typeof types.IsGdprBlockedDocument,
+    "\n  query GetBlockedUsers($first: Int, $offset: Int) {\n    gdpr {\n      blockedUsers(first: $first, offset: $offset) {\n        total\n        items {\n          id\n          note\n          blockedBy\n          blockedAt\n        }\n      }\n    }\n  }\n": typeof types.GetBlockedUsersDocument,
+    "\n  mutation ScrubUser($id: ID!, $note: String) {\n    gdpr {\n      scrubUser(id: $id, note: $note) {\n        deletedRows\n        profilesDeleted\n      }\n    }\n  }\n": typeof types.ScrubUserDocument,
+    "\n  mutation UnblockUser($blockedUserId: ID!) {\n    gdpr {\n      unblockUser(blockedUserId: $blockedUserId)\n    }\n  }\n": typeof types.UnblockUserDocument,
 };
 const documents: Documents = {
     "\n  fragment PermissionFields on Permission {\n    resource\n    level\n    scope {\n      search {\n        groups\n        types\n      }\n      episodeAccess {\n        groups\n      }\n    }\n  }\n": types.PermissionFieldsFragmentDoc,
@@ -42,6 +47,11 @@ const documents: Documents = {
     "\n  query GetAuditLog($first: Int, $offset: Int, $filter: AuditLogFilter) {\n    access {\n      auditLog(first: $first, offset: $offset, filter: $filter) {\n        total\n        items {\n          ...AuditLogEntryFields\n        }\n      }\n    }\n  }\n": types.GetAuditLogDocument,
     "\n  query GetAuditLogActions {\n    access {\n      auditLogActions\n    }\n  }\n": types.GetAuditLogActionsDocument,
     "\n  query GetEpisodes($filter: String!) {\n    preview {\n      collection(filter: $filter) {\n        items {\n          id\n          title\n          collection\n        }\n      }\n    }\n  }\n": types.GetEpisodesDocument,
+    "\n  query FindGdprUser($query: String!) {\n    gdpr {\n      findUser(query: $query) {\n        id\n        blocked\n      }\n    }\n  }\n": types.FindGdprUserDocument,
+    "\n  query IsGdprBlocked($id: ID!) {\n    gdpr {\n      isBlocked(id: $id)\n    }\n  }\n": types.IsGdprBlockedDocument,
+    "\n  query GetBlockedUsers($first: Int, $offset: Int) {\n    gdpr {\n      blockedUsers(first: $first, offset: $offset) {\n        total\n        items {\n          id\n          note\n          blockedBy\n          blockedAt\n        }\n      }\n    }\n  }\n": types.GetBlockedUsersDocument,
+    "\n  mutation ScrubUser($id: ID!, $note: String) {\n    gdpr {\n      scrubUser(id: $id, note: $note) {\n        deletedRows\n        profilesDeleted\n      }\n    }\n  }\n": types.ScrubUserDocument,
+    "\n  mutation UnblockUser($blockedUserId: ID!) {\n    gdpr {\n      unblockUser(blockedUserId: $blockedUserId)\n    }\n  }\n": types.UnblockUserDocument,
 };
 
 /**
@@ -110,6 +120,26 @@ export function graphql(source: "\n  query GetAuditLogActions {\n    access {\n 
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query GetEpisodes($filter: String!) {\n    preview {\n      collection(filter: $filter) {\n        items {\n          id\n          title\n          collection\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query GetEpisodes($filter: String!) {\n    preview {\n      collection(filter: $filter) {\n        items {\n          id\n          title\n          collection\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query FindGdprUser($query: String!) {\n    gdpr {\n      findUser(query: $query) {\n        id\n        blocked\n      }\n    }\n  }\n"): (typeof documents)["\n  query FindGdprUser($query: String!) {\n    gdpr {\n      findUser(query: $query) {\n        id\n        blocked\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query IsGdprBlocked($id: ID!) {\n    gdpr {\n      isBlocked(id: $id)\n    }\n  }\n"): (typeof documents)["\n  query IsGdprBlocked($id: ID!) {\n    gdpr {\n      isBlocked(id: $id)\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query GetBlockedUsers($first: Int, $offset: Int) {\n    gdpr {\n      blockedUsers(first: $first, offset: $offset) {\n        total\n        items {\n          id\n          note\n          blockedBy\n          blockedAt\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query GetBlockedUsers($first: Int, $offset: Int) {\n    gdpr {\n      blockedUsers(first: $first, offset: $offset) {\n        total\n        items {\n          id\n          note\n          blockedBy\n          blockedAt\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ScrubUser($id: ID!, $note: String) {\n    gdpr {\n      scrubUser(id: $id, note: $note) {\n        deletedRows\n        profilesDeleted\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation ScrubUser($id: ID!, $note: String) {\n    gdpr {\n      scrubUser(id: $id, note: $note) {\n        deletedRows\n        profilesDeleted\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UnblockUser($blockedUserId: ID!) {\n    gdpr {\n      unblockUser(blockedUserId: $blockedUserId)\n    }\n  }\n"): (typeof documents)["\n  mutation UnblockUser($blockedUserId: ID!) {\n    gdpr {\n      unblockUser(blockedUserId: $blockedUserId)\n    }\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

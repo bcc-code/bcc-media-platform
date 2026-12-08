@@ -64,7 +64,9 @@ func (q *Queries) getProfiles(ctx context.Context, arg getProfilesParams) ([]get
 
 const saveProfile = `-- name: saveProfile :exec
 INSERT INTO users.profiles (id, user_id, name, applicationgroup_id)
-VALUES ($1::uuid, $2::varchar, $3::varchar, $4::uuid)
+SELECT $1::uuid, $2::varchar, $3::varchar, $4::uuid
+WHERE NOT EXISTS (SELECT 1 FROM users.blocked_users b
+                  WHERE b.identity_hash = encode(sha256(convert_to($2::varchar, 'UTF8')), 'hex'))
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name
 `
 

@@ -25,9 +25,10 @@ WHERE u.id = ANY ($1::varchar[]);
 -- name: UpsertUser :exec
 INSERT INTO users.users (id, email, email_verified, first_name, display_name, age, church_ids, active_bcc, roles,
                          age_group, gender, updated_at)
-VALUES (@id, @email, @email_verified, @first_name, @display_name, @age, @church_ids::int[], @active_bcc,
-        @roles::varchar[],
-        @age_group, @gender, NOW())
+SELECT @id::varchar, @email::varchar, @email_verified::bool, @first_name::varchar, @display_name::varchar, @age::int,
+       @church_ids::int[], @active_bcc::bool, @roles::varchar[], @age_group::varchar, @gender::varchar, NOW()
+WHERE NOT EXISTS (SELECT 1 FROM users.blocked_users b
+                  WHERE b.identity_hash = encode(sha256(convert_to(@id::varchar, 'UTF8')), 'hex'))
 ON CONFLICT (id) DO UPDATE SET email          = excluded.email,
                                email_verified = excluded.email_verified,
                                display_name   = excluded.display_name,

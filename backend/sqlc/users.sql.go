@@ -110,9 +110,10 @@ func (q *Queries) GetUserIDsWithRoles(ctx context.Context, roles []string) ([]st
 const upsertUser = `-- name: UpsertUser :exec
 INSERT INTO users.users (id, email, email_verified, first_name, display_name, age, church_ids, active_bcc, roles,
                          age_group, gender, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7::int[], $8,
-        $9::varchar[],
-        $10, $11, NOW())
+SELECT $1::varchar, $2::varchar, $3::bool, $4::varchar, $5::varchar, $6::int,
+       $7::int[], $8::bool, $9::varchar[], $10::varchar, $11::varchar, NOW()
+WHERE NOT EXISTS (SELECT 1 FROM users.blocked_users b
+                  WHERE b.identity_hash = encode(sha256(convert_to($1::varchar, 'UTF8')), 'hex'))
 ON CONFLICT (id) DO UPDATE SET email          = excluded.email,
                                email_verified = excluded.email_verified,
                                display_name   = excluded.display_name,
