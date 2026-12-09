@@ -264,8 +264,11 @@ func itemPageSections(ref itemPageRef) []model.Section {
 		return []model.Section{&model.ListSection{ID: ref.sectionID(itemSectionItems)}}
 	}
 	var items model.Section = &model.ListSection{ID: ref.sectionID(itemSectionItems), Size: model.SectionSizeMedium}
-	if ref.kind == itemPageEvent {
+	switch ref.kind {
+	case itemPageEvent:
 		items = &model.CalendarEntriesSection{ID: ref.sectionID(itemSectionItems)}
+	case itemPageShow:
+		items = &model.ShowListSection{ID: ref.sectionID(itemSectionItems)}
 	}
 	return []model.Section{
 		&model.PageDetailsSection{ID: ref.sectionID(itemSectionDetails)},
@@ -302,8 +305,6 @@ func (r *Resolver) itemPageListItems(ctx context.Context, ref itemPageRef, first
 			return nil, merry.Errorf("no list items for playlist %s", ref.id)
 		}
 		return getSectionItemsForCollectionPage(ctx, r, int(p.CollectionID.Int64), first, offset, cursor)
-	case itemPageShow:
-		episodeIDs, err = r.showEpisodeIDs(ctx, utils.AsInt(ref.id))
 	case itemPagePerson:
 		episodeIDs, err = r.personEpisodeIDs(ctx, utils.AsUuid(ref.id))
 	default:
@@ -368,6 +369,56 @@ func (r *Resolver) personEpisodeIDs(ctx context.Context, personID uuid.UUID) ([]
 		}
 	}
 	return lo.Uniq(ids), nil
+}
+
+// Seasons the caller can access, with their accessible episodes; empty seasons are left out.
+func (r *Resolver) showListSectionGroups(ctx context.Context, sectionID string) ([]*model.SeasonGroup, error) {
+	ref, _, ok := parseItemSectionID(sectionID)
+	if !ok || ref.kind != itemPageShow {
+		return nil, merry.Errorf("invalid show list section id: %s", sectionID)
+	}
+	fl := r.GetFilteredLoaders(ctx)
+	seasonMappings, err := fl.SeasonsLoader.Get(ctx, utils.AsInt(ref.id))
+	if err != nil {
+		return nil, err
+	}
+	seasonIDs := common.MappingValues(seasonMappings)
+	perSeason, err := fl.EpisodesLoader.GetMany(ctx, seasonIDs)
+	if err != nil {
+		return nil, err
+	}
+	var episodeIDs []int
+	for _, episodes := range perSeason {
+		episodeIDs = append(episodeIDs, common.MappingValues(episodes)...)
+	}
+	seasons, err := r.Loaders.SeasonLoader.GetMany(ctx, seasonIDs)
+	if err != nil {
+		return nil, err
+	}
+	episodes, err := r.Loaders.EpisodeLoader.GetMany(ctx, episodeIDs)
+	if err != nil {
+		return nil, err
+	}
+	seasonsByID := lo.KeyBy(seasons, func(s *common.Season) int { return s.ID })
+	episodesByID := lo.KeyBy(episodes, func(e *common.Episode) int { return e.ID })
+
+	groups := make([]*model.SeasonGroup, 0, len(seasonIDs))
+	for i, seasonID := range seasonIDs {
+		season, ok := seasonsByID[seasonID]
+		if !ok {
+			continue
+		}
+		group := &model.SeasonGroup{Season: model.SeasonFrom(ctx, season)}
+		for _, id := range common.MappingValues(perSeason[i]) {
+			if e, ok := episodesByID[id]; ok {
+				group.Episodes = append(group.Episodes, model.EpisodeFrom(ctx, e))
+			}
+		}
+		if len(group.Episodes) > 0 {
+			groups = append(groups, group)
+		}
+	}
+	return groups, nil
 }
 
 func (r *Resolver) calendarEntriesSectionGroups(ctx context.Context, sectionID string) ([]*model.CalendarEntryGroup, error) {

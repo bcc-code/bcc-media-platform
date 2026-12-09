@@ -1320,6 +1320,11 @@ func (this SeasonCalendarEntry) GetStart() string                { return this.S
 func (this SeasonCalendarEntry) GetEnd() string                  { return this.End }
 func (this SeasonCalendarEntry) GetBuffer() *CalendarEntryBuffer { return this.Buffer }
 
+type SeasonGroup struct {
+	Season   *Season    `json:"season"`
+	Episodes []*Episode `json:"episodes"`
+}
+
 type SeasonPagination struct {
 	Total       int       `json:"total"`
 	First       int       `json:"first"`
@@ -1534,6 +1539,18 @@ func (this ShowCalendarEntry) GetImage() string                { return this.Ima
 func (this ShowCalendarEntry) GetStart() string                { return this.Start }
 func (this ShowCalendarEntry) GetEnd() string                  { return this.End }
 func (this ShowCalendarEntry) GetBuffer() *CalendarEntryBuffer { return this.Buffer }
+
+type ShowListSection struct {
+	ID          string         `json:"id"`
+	Title       *string        `json:"title,omitempty"`
+	Description *string        `json:"description,omitempty"`
+	Groups      []*SeasonGroup `json:"groups"`
+}
+
+func (ShowListSection) IsSection()                   {}
+func (this ShowListSection) GetID() string           { return this.ID }
+func (this ShowListSection) GetTitle() *string       { return this.Title }
+func (this ShowListSection) GetDescription() *string { return this.Description }
 
 type ShowSearchItem struct {
 	ID          string  `json:"id"`

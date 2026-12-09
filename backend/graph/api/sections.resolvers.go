@@ -153,6 +153,11 @@ func (r *sectionItemResolver) Image(ctx context.Context, obj *model.SectionItem)
 	return obj.Image, nil
 }
 
+// Groups is the resolver for the groups field.
+func (r *showListSectionResolver) Groups(ctx context.Context, obj *model.ShowListSection) ([]*model.SeasonGroup, error) {
+	return r.showListSectionGroups(ctx, obj.ID)
+}
+
 // AvatarSection returns generated.AvatarSectionResolver implementation.
 func (r *Resolver) AvatarSection() generated.AvatarSectionResolver { return &avatarSectionResolver{r} }
 
@@ -227,6 +232,11 @@ func (r *Resolver) PosterSection() generated.PosterSectionResolver { return &pos
 // SectionItem returns generated.SectionItemResolver implementation.
 func (r *Resolver) SectionItem() generated.SectionItemResolver { return &sectionItemResolver{r} }
 
+// ShowListSection returns generated.ShowListSectionResolver implementation.
+func (r *Resolver) ShowListSection() generated.ShowListSectionResolver {
+	return &showListSectionResolver{r}
+}
+
 type avatarSectionResolver struct{ *Resolver }
 type calendarEntriesSectionResolver struct{ *Resolver }
 type cardListSectionResolver struct{ *Resolver }
@@ -245,3 +255,4 @@ type pageDetailsSectionResolver struct{ *Resolver }
 type posterGridSectionResolver struct{ *Resolver }
 type posterSectionResolver struct{ *Resolver }
 type sectionItemResolver struct{ *Resolver }
+type showListSectionResolver struct{ *Resolver }

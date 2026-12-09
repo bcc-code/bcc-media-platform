@@ -38,7 +38,7 @@ func TestItemPageSections(t *testing.T) {
 	show := itemPageSections(itemPageRef{itemPageShow, "12"})
 	assert.IsType(t, &model.PageDetailsSection{}, show[0])
 	assert.IsType(t, &model.ActionsSection{}, show[1])
-	assert.IsType(t, &model.ListSection{}, show[2])
+	assert.IsType(t, &model.ShowListSection{}, show[2])
 	assert.Equal(t, "show-12:items", show[2].GetID())
 
 	event := itemPageSections(itemPageRef{itemPageEvent, "7"})
