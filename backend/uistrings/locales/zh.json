@@ -1,0 +1,32 @@
+{
+  "seasons": {
+    "other": "{n} 季"
+  },
+  "episodes": {
+    "other": "{n} 集"
+  },
+  "items": {
+    "other": "{n} 项"
+  },
+  "hours_minutes": "{h} 小时 {m} 分钟",
+  "hours": "{h} 小时",
+  "minutes": "{m} 分钟",
+  "dates": {
+    "same_day": "1月2日",
+    "same_month": [
+      "1月2日",
+      "–",
+      "2日"
+    ],
+    "same_year": [
+      "1月2日",
+      "–",
+      "1月2日"
+    ],
+    "other": [
+      "2006年1月2日",
+      "–",
+      "2006年1月2日"
+    ]
+  }
+}

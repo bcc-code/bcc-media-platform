@@ -3,6 +3,8 @@ package common
 import (
 	"reflect"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestImagesGetForLanguages(t *testing.T) {
@@ -253,6 +255,11 @@ func TestResizeImageURL(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestCropImageURL(t *testing.T) {
+	assert.Equal(t, "https://cdn.example.test/abc.png?ar=1%3A1&fit=crop", CropImageURL("https://cdn.example.test/abc.png", "1:1"))
+	assert.Equal(t, "https://cdn.example.test/abc.png?ar=16%3A9&fit=crop&w=100", CropImageURL("https://cdn.example.test/abc.png?w=100&fit=max", "16:9"))
 }
 
 // Helper function to create string pointers

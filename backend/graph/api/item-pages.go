@@ -4,12 +4,15 @@ import (
 	"context"
 	"strconv"
 	"strings"
+	"time"
+	_ "time/tzdata"
 
 	"github.com/ansel1/merry/v2"
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/cursors"
 	"github.com/bcc-code/bcc-media-platform/backend/graph/api/model"
 	"github.com/bcc-code/bcc-media-platform/backend/items/collection"
+	"github.com/bcc-code/bcc-media-platform/backend/uistrings"
 	"github.com/bcc-code/bcc-media-platform/backend/user"
 	"github.com/bcc-code/bcc-media-platform/backend/utils"
 	"github.com/google/uuid"
@@ -123,7 +126,43 @@ func (r *Resolver) itemPage(ctx context.Context, ref itemPageRef) (*model.Page, 
 	return page, nil
 }
 
+func itemPageHeaderImageStyle(kind itemPageKind) *model.ImageStyle {
+	styles := map[itemPageKind]model.ImageStyle{
+		itemPageShow:     model.ImageStylePoster,
+		itemPagePerson:   model.ImageStyleAvatar,
+		itemPagePlaylist: model.ImageStyleSquareCover,
+		itemPageEvent:    model.ImageStyleWideCover,
+	}
+	if s, ok := styles[kind]; ok {
+		return &s
+	}
+	return nil
+}
+
+var cropAspectRatios = map[model.ImageStyle]string{
+	model.ImageStyleAvatar:      "1:1",
+	model.ImageStyleSquareCover: "1:1",
+	model.ImageStyleWideCover:   "16:9",
+}
+
+// Crop styles are cut from the item's default image.
 func (r *Resolver) itemPageImage(ctx context.Context, ref itemPageRef, style *model.ImageStyle) (*string, error) {
+	var aspectRatio string
+	if style != nil {
+		if ar, ok := cropAspectRatios[*style]; ok {
+			aspectRatio = ar
+			style = nil
+		}
+	}
+	img, err := r.itemPageSourceImage(ctx, ref, style)
+	if err != nil || img == nil || *img == "" || aspectRatio == "" {
+		return img, err
+	}
+	cropped := common.CropImageURL(*img, aspectRatio)
+	return &cropped, nil
+}
+
+func (r *Resolver) itemPageSourceImage(ctx context.Context, ref itemPageRef, style *model.ImageStyle) (*string, error) {
 	switch ref.kind {
 	case itemPageShow:
 		return r.Show().Image(ctx, &model.Show{ID: ref.id}, style)
@@ -139,6 +178,85 @@ func (r *Resolver) itemPageImage(ctx context.Context, ref itemPageRef, style *mo
 		return &e.Image, nil
 	}
 	return nil, nil
+}
+
+var eventTimeZone = func() *time.Location {
+	loc, err := time.LoadLocation("Europe/Oslo")
+	if err != nil {
+		panic(err)
+	}
+	return loc
+}()
+
+func (r *Resolver) itemPageDetails(ctx context.Context, ref itemPageRef) (*string, error) {
+	l := uistrings.For(user.LanguagesFrom(ctx))
+	var details string
+	switch ref.kind {
+	case itemPageShow:
+		seasonIDs, err := r.GetFilteredLoaders(ctx).SeasonsLoader.Get(ctx, utils.AsInt(ref.id))
+		if err != nil {
+			return nil, err
+		}
+		episodeIDs, err := r.showEpisodeIDs(ctx, utils.AsInt(ref.id))
+		if err != nil {
+			return nil, err
+		}
+		var seasons string
+		if len(seasonIDs) > 1 {
+			seasons = l.Count(uistrings.Seasons, len(seasonIDs))
+		}
+		details = uistrings.Join(seasons, l.Count(uistrings.Episodes, len(episodeIDs)))
+	case itemPagePlaylist:
+		p, err := r.Loaders.PlaylistLoader.Get(ctx, utils.AsUuid(ref.id))
+		if err != nil || p == nil || !p.CollectionID.Valid {
+			return nil, err
+		}
+		entries, err := r.GetCollectionEntries(ctx, int(p.CollectionID.Int64), nil)
+		if err != nil {
+			return nil, err
+		}
+		duration, err := r.entriesDuration(ctx, entries)
+		if err != nil {
+			return nil, err
+		}
+		details = uistrings.Join(l.Count(uistrings.Items, len(entries)), l.Duration(duration))
+	case itemPagePerson:
+		episodeIDs, err := r.personEpisodeIDs(ctx, utils.AsUuid(ref.id))
+		if err != nil {
+			return nil, err
+		}
+		details = l.Count(uistrings.Items, len(episodeIDs))
+	case itemPageEvent:
+		e, err := r.Loaders.EventLoader.Get(ctx, utils.AsInt(ref.id))
+		if err != nil || e == nil {
+			return nil, err
+		}
+		details = l.DateRange(e.Start.In(eventTimeZone), e.End.In(eventTimeZone))
+	default:
+		return nil, nil
+	}
+	return &details, nil
+}
+
+// Total seconds of the episode entries; other entry types have no duration.
+func (r *Resolver) entriesDuration(ctx context.Context, entries []collection.Entry) (int, error) {
+	var ids []int
+	for _, e := range entries {
+		if e.Collection == common.CollectionEpisodes {
+			ids = append(ids, utils.AsInt(e.ID))
+		}
+	}
+	episodes, err := r.Loaders.EpisodeLoader.GetMany(ctx, ids)
+	if err != nil {
+		return 0, err
+	}
+	total := 0
+	for _, e := range episodes {
+		if e != nil {
+			total += e.Duration
+		}
+	}
+	return total, nil
 }
 
 func itemPageSections(ref itemPageRef) []model.Section {

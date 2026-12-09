@@ -5,6 +5,15 @@ type Playlist implements CollectionItem {
     image(style: ImageStyle): String @goField(forceResolver: true)
     items(first: Int, offset: Int, cursor: Cursor): PlaylistItemPagination! @goField(forceResolver: true)
     page: Page! @goField(forceResolver: true)
+    owner: PlaylistOwner @goField(forceResolver: true)
+    canEdit: Boolean! @goField(forceResolver: true)
+}
+
+type PlaylistOwner {
+    "Null when the owner is BCC Media."
+    id: ID
+    displayName: String!
+    avatar: String
 }
 
 type PlaylistItemPagination implements Pagination {

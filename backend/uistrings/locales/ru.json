@@ -1,0 +1,41 @@
+{
+  "seasons": {
+    "one": "{n} сезон",
+    "other": "{n} сезона",
+    "few": "{n} сезона",
+    "many": "{n} сезонов"
+  },
+  "episodes": {
+    "one": "{n} эпизод",
+    "other": "{n} эпизода",
+    "few": "{n} эпизода",
+    "many": "{n} эпизодов"
+  },
+  "items": {
+    "one": "{n} элемент",
+    "other": "{n} элемента",
+    "few": "{n} элемента",
+    "many": "{n} элементов"
+  },
+  "hours_minutes": "{h} ч {m} мин",
+  "hours": "{h} ч",
+  "minutes": "{m} мин",
+  "dates": {
+    "same_day": "2 January",
+    "same_month": [
+      "2",
+      "–",
+      "2 January"
+    ],
+    "same_year": [
+      "2 January",
+      " – ",
+      "2 January"
+    ],
+    "other": [
+      "2 January 2006",
+      " – ",
+      "2 January 2006"
+    ]
+  }
+}

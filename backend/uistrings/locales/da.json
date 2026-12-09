@@ -1,0 +1,35 @@
+{
+  "seasons": {
+    "one": "{n} sæson",
+    "other": "{n} sæsoner"
+  },
+  "episodes": {
+    "one": "{n} episode",
+    "other": "{n} episoder"
+  },
+  "items": {
+    "one": "{n} element",
+    "other": "{n} elementer"
+  },
+  "hours_minutes": "{h} t {m} min",
+  "hours": "{h} t",
+  "minutes": "{m} min",
+  "dates": {
+    "same_day": "2. January",
+    "same_month": [
+      "2.",
+      "–",
+      "2. January"
+    ],
+    "same_year": [
+      "2. January",
+      " – ",
+      "2. January"
+    ],
+    "other": [
+      "2. January 2006",
+      " – ",
+      "2. January 2006"
+    ]
+  }
+}

@@ -63,3 +63,11 @@ func TestItemPageSections(t *testing.T) {
 	_, ok = itemPageSection("c-5:items")
 	assert.False(t, ok)
 }
+
+func TestItemPageHeaderImageStyle(t *testing.T) {
+	assert.Equal(t, model.ImageStylePoster, *itemPageHeaderImageStyle(itemPageShow))
+	assert.Equal(t, model.ImageStyleAvatar, *itemPageHeaderImageStyle(itemPagePerson))
+	assert.Equal(t, model.ImageStyleSquareCover, *itemPageHeaderImageStyle(itemPagePlaylist))
+	assert.Equal(t, model.ImageStyleWideCover, *itemPageHeaderImageStyle(itemPageEvent))
+	assert.Nil(t, itemPageHeaderImageStyle(itemPageCollection))
+}

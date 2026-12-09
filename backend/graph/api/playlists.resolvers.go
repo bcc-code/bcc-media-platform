@@ -6,6 +6,7 @@ package graph
 
 import (
 	"context"
+	"github.com/bcc-code/bcc-media-platform/backend/auth0"
 
 	"github.com/bcc-code/bcc-media-platform/backend/cursors"
 	"github.com/bcc-code/bcc-media-platform/backend/graph/api/generated"
@@ -49,6 +50,25 @@ func (r *playlistResolver) Items(ctx context.Context, obj *model.Playlist, first
 // Page is the resolver for the page field.
 func (r *playlistResolver) Page(ctx context.Context, obj *model.Playlist) (*model.Page, error) {
 	return r.itemPage(ctx, itemPageRef{kind: itemPagePlaylist, id: obj.ID})
+}
+
+// Owner is the resolver for the owner field.
+func (r *playlistResolver) Owner(ctx context.Context, obj *model.Playlist) (*model.PlaylistOwner, error) {
+	return playlistOwner(), nil
+}
+
+// CanEdit is the resolver for the canEdit field.
+func (r *playlistResolver) CanEdit(ctx context.Context, obj *model.Playlist) (bool, error) {
+	owner, err := r.Owner(ctx, obj)
+	if err != nil || owner == nil || owner.ID == nil {
+		return false, err
+	}
+	gc, err := utils.GinCtx(ctx)
+	if err != nil {
+		return false, err
+	}
+	me := gc.GetString(auth0.CtxUserID)
+	return me != "" && me == *owner.ID, nil
 }
 
 // Playlist returns generated.PlaylistResolver implementation.

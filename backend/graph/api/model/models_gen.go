@@ -1080,6 +1080,10 @@ type PageDetailsSection struct {
 	ID          string  `json:"id"`
 	Title       *string `json:"title,omitempty"`
 	Description *string `json:"description,omitempty"`
+	// Pass to Page.image(style:) for the header image.
+	HeaderImageStyle *ImageStyle `json:"headerImageStyle,omitempty"`
+	// Translated summary line, e.g. "3 seasons · 42 episodes".
+	Details *string `json:"details,omitempty"`
 }
 
 func (PageDetailsSection) IsSection()                   {}
@@ -1107,6 +1111,8 @@ type Playlist struct {
 	Image       *string                 `json:"image,omitempty"`
 	Items       *PlaylistItemPagination `json:"items"`
 	Page        *Page                   `json:"page"`
+	Owner       *PlaylistOwner          `json:"owner,omitempty"`
+	CanEdit     bool                    `json:"canEdit"`
 }
 
 func (Playlist) IsEpisodeContextUnion() {}
@@ -1137,6 +1143,13 @@ func (this PlaylistItemPagination) GetCursor() string     { return this.Cursor }
 func (this PlaylistItemPagination) GetHasNext() bool      { return this.HasNext }
 func (this PlaylistItemPagination) GetHasPrevious() bool  { return this.HasPrevious }
 func (this PlaylistItemPagination) GetNextCursor() string { return this.NextCursor }
+
+type PlaylistOwner struct {
+	// Null when the owner is BCC Media.
+	ID          *string `json:"id,omitempty"`
+	DisplayName string  `json:"displayName"`
+	Avatar      *string `json:"avatar,omitempty"`
+}
 
 type PosterGridSection struct {
 	ID          string                 `json:"id"`
@@ -2236,20 +2249,26 @@ func (e GridSectionSize) MarshalJSON() ([]byte, error) {
 type ImageStyle string
 
 const (
-	ImageStylePoster   ImageStyle = "poster"
-	ImageStyleFeatured ImageStyle = "featured"
-	ImageStyleDefault  ImageStyle = "default"
+	ImageStylePoster      ImageStyle = "poster"
+	ImageStyleFeatured    ImageStyle = "featured"
+	ImageStyleDefault     ImageStyle = "default"
+	ImageStyleAvatar      ImageStyle = "avatar"
+	ImageStyleSquareCover ImageStyle = "squareCover"
+	ImageStyleWideCover   ImageStyle = "wideCover"
 )
 
 var AllImageStyle = []ImageStyle{
 	ImageStylePoster,
 	ImageStyleFeatured,
 	ImageStyleDefault,
+	ImageStyleAvatar,
+	ImageStyleSquareCover,
+	ImageStyleWideCover,
 }
 
 func (e ImageStyle) IsValid() bool {
 	switch e {
-	case ImageStylePoster, ImageStyleFeatured, ImageStyleDefault:
+	case ImageStylePoster, ImageStyleFeatured, ImageStyleDefault, ImageStyleAvatar, ImageStyleSquareCover, ImageStyleWideCover:
 		return true
 	}
 	return false
