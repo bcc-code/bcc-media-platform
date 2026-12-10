@@ -77,6 +77,7 @@ type ResolverRoot interface {
 	MessageSection() MessageSectionResolver
 	MutationRoot() MutationRootResolver
 	Page() PageResolver
+	PageDetailsSection() PageDetailsSectionResolver
 	Person() PersonResolver
 	Playlist() PlaylistResolver
 	PosterGridSection() PosterGridSectionResolver
@@ -92,6 +93,7 @@ type ResolverRoot interface {
 	Short() ShortResolver
 	Show() ShowResolver
 	ShowCalendarEntry() ShowCalendarEntryResolver
+	ShowListSection() ShowListSectionResolver
 	ShowSearchItem() ShowSearchItemResolver
 	SimpleCalendarEntry() SimpleCalendarEntryResolver
 	Song() SongResolver
@@ -720,9 +722,11 @@ type ComplexityRoot struct {
 	}
 
 	PageDetailsSection struct {
-		Description func(childComplexity int) int
-		ID          func(childComplexity int) int
-		Title       func(childComplexity int) int
+		Description      func(childComplexity int) int
+		Details          func(childComplexity int) int
+		HeaderImageStyle func(childComplexity int) int
+		ID               func(childComplexity int) int
+		Title            func(childComplexity int) int
 	}
 
 	Person struct {
@@ -737,10 +741,12 @@ type ComplexityRoot struct {
 	}
 
 	Playlist struct {
+		CanEdit     func(childComplexity int) int
 		Description func(childComplexity int) int
 		ID          func(childComplexity int) int
 		Image       func(childComplexity int, style *model.ImageStyle) int
 		Items       func(childComplexity int, first *int, offset *int, cursor *string) int
+		Owner       func(childComplexity int) int
 		Page        func(childComplexity int) int
 		Title       func(childComplexity int) int
 	}
@@ -754,6 +760,12 @@ type ComplexityRoot struct {
 		NextCursor  func(childComplexity int) int
 		Offset      func(childComplexity int) int
 		Total       func(childComplexity int) int
+	}
+
+	PlaylistOwner struct {
+		Avatar      func(childComplexity int) int
+		DisplayName func(childComplexity int) int
+		ID          func(childComplexity int) int
 	}
 
 	PosterGridSection struct {
@@ -895,6 +907,11 @@ type ComplexityRoot struct {
 		Title       func(childComplexity int) int
 	}
 
+	SeasonGroup struct {
+		Episodes func(childComplexity int) int
+		Season   func(childComplexity int) int
+	}
+
 	SeasonPagination struct {
 		Cursor      func(childComplexity int) int
 		First       func(childComplexity int) int
@@ -999,6 +1016,13 @@ type ComplexityRoot struct {
 		Image       func(childComplexity int, width *int) int
 		Show        func(childComplexity int) int
 		Start       func(childComplexity int) int
+		Title       func(childComplexity int) int
+	}
+
+	ShowListSection struct {
+		Description func(childComplexity int) int
+		Groups      func(childComplexity int) int
+		ID          func(childComplexity int) int
 		Title       func(childComplexity int) int
 	}
 
@@ -1407,6 +1431,10 @@ type PageResolver interface {
 
 	Sections(ctx context.Context, obj *model.Page, first *int, offset *int, cursor *string) (*model.SectionPagination, error)
 }
+type PageDetailsSectionResolver interface {
+	HeaderImageStyle(ctx context.Context, obj *model.PageDetailsSection) (*model.ImageStyle, error)
+	Details(ctx context.Context, obj *model.PageDetailsSection) (*string, error)
+}
 type PersonResolver interface {
 	Image(ctx context.Context, obj *model.Person, style *model.ImageStyle) (*string, error)
 	ContributionTypes(ctx context.Context, obj *model.Person) ([]*model.ContributionTypeCount, error)
@@ -1418,6 +1446,8 @@ type PlaylistResolver interface {
 	Image(ctx context.Context, obj *model.Playlist, style *model.ImageStyle) (*string, error)
 	Items(ctx context.Context, obj *model.Playlist, first *int, offset *int, cursor *string) (*model.PlaylistItemPagination, error)
 	Page(ctx context.Context, obj *model.Playlist) (*model.Page, error)
+	Owner(ctx context.Context, obj *model.Playlist) (*model.PlaylistOwner, error)
+	CanEdit(ctx context.Context, obj *model.Playlist) (bool, error)
 }
 type PosterGridSectionResolver interface {
 	Items(ctx context.Context, obj *model.PosterGridSection, first *int, offset *int, cursor *string) (*model.SectionItemPagination, error)
@@ -1522,6 +1552,9 @@ type ShowCalendarEntryResolver interface {
 
 	Show(ctx context.Context, obj *model.ShowCalendarEntry) (*model.Show, error)
 	Buffer(ctx context.Context, obj *model.ShowCalendarEntry) (*model.CalendarEntryBuffer, error)
+}
+type ShowListSectionResolver interface {
+	Groups(ctx context.Context, obj *model.ShowListSection) ([]*model.SeasonGroup, error)
 }
 type ShowSearchItemResolver interface {
 	Show(ctx context.Context, obj *model.ShowSearchItem) (*model.Show, error)
@@ -4674,6 +4707,20 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.PageDetailsSection.Description(childComplexity), true
 
+	case "PageDetailsSection.details":
+		if e.complexity.PageDetailsSection.Details == nil {
+			break
+		}
+
+		return e.complexity.PageDetailsSection.Details(childComplexity), true
+
+	case "PageDetailsSection.headerImageStyle":
+		if e.complexity.PageDetailsSection.HeaderImageStyle == nil {
+			break
+		}
+
+		return e.complexity.PageDetailsSection.HeaderImageStyle(childComplexity), true
+
 	case "PageDetailsSection.id":
 		if e.complexity.PageDetailsSection.ID == nil {
 			break
@@ -4754,6 +4801,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.Person.Type(childComplexity), true
 
+	case "Playlist.canEdit":
+		if e.complexity.Playlist.CanEdit == nil {
+			break
+		}
+
+		return e.complexity.Playlist.CanEdit(childComplexity), true
+
 	case "Playlist.description":
 		if e.complexity.Playlist.Description == nil {
 			break
@@ -4791,6 +4845,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Playlist.Items(childComplexity, args["first"].(*int), args["offset"].(*int), args["cursor"].(*string)), true
+
+	case "Playlist.owner":
+		if e.complexity.Playlist.Owner == nil {
+			break
+		}
+
+		return e.complexity.Playlist.Owner(childComplexity), true
 
 	case "Playlist.page":
 		if e.complexity.Playlist.Page == nil {
@@ -4861,6 +4922,27 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.PlaylistItemPagination.Total(childComplexity), true
+
+	case "PlaylistOwner.avatar":
+		if e.complexity.PlaylistOwner.Avatar == nil {
+			break
+		}
+
+		return e.complexity.PlaylistOwner.Avatar(childComplexity), true
+
+	case "PlaylistOwner.displayName":
+		if e.complexity.PlaylistOwner.DisplayName == nil {
+			break
+		}
+
+		return e.complexity.PlaylistOwner.DisplayName(childComplexity), true
+
+	case "PlaylistOwner.id":
+		if e.complexity.PlaylistOwner.ID == nil {
+			break
+		}
+
+		return e.complexity.PlaylistOwner.ID(childComplexity), true
 
 	case "PosterGridSection.description":
 		if e.complexity.PosterGridSection.Description == nil {
@@ -5712,6 +5794,20 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.SeasonCalendarEntry.Title(childComplexity), true
 
+	case "SeasonGroup.episodes":
+		if e.complexity.SeasonGroup.Episodes == nil {
+			break
+		}
+
+		return e.complexity.SeasonGroup.Episodes(childComplexity), true
+
+	case "SeasonGroup.season":
+		if e.complexity.SeasonGroup.Season == nil {
+			break
+		}
+
+		return e.complexity.SeasonGroup.Season(childComplexity), true
+
 	case "SeasonPagination.cursor":
 		if e.complexity.SeasonPagination.Cursor == nil {
 			break
@@ -6291,6 +6387,34 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.ShowCalendarEntry.Title(childComplexity), true
+
+	case "ShowListSection.description":
+		if e.complexity.ShowListSection.Description == nil {
+			break
+		}
+
+		return e.complexity.ShowListSection.Description(childComplexity), true
+
+	case "ShowListSection.groups":
+		if e.complexity.ShowListSection.Groups == nil {
+			break
+		}
+
+		return e.complexity.ShowListSection.Groups(childComplexity), true
+
+	case "ShowListSection.id":
+		if e.complexity.ShowListSection.ID == nil {
+			break
+		}
+
+		return e.complexity.ShowListSection.ID(childComplexity), true
+
+	case "ShowListSection.title":
+		if e.complexity.ShowListSection.Title == nil {
+			break
+		}
+
+		return e.complexity.ShowListSection.Title(childComplexity), true
 
 	case "ShowSearchItem.collection":
 		if e.complexity.ShowSearchItem.Collection == nil {
@@ -7998,6 +8122,15 @@ type Contributor {
     image(style: ImageStyle): String @goField(forceResolver: true)
     items(first: Int, offset: Int, cursor: Cursor): PlaylistItemPagination! @goField(forceResolver: true)
     page: Page! @goField(forceResolver: true)
+    owner: PlaylistOwner @goField(forceResolver: true)
+    canEdit: Boolean! @goField(forceResolver: true)
+}
+
+type PlaylistOwner {
+    "Null when the owner is BCC Media."
+    id: ID
+    displayName: String!
+    avatar: String
 }
 
 type PlaylistItemPagination implements Pagination {
@@ -8121,6 +8254,9 @@ enum ImageStyle {
     poster
     featured
     default
+    avatar
+    squareCover
+    wideCover
 }
 
 enum Status {
@@ -8553,6 +8689,10 @@ type PageDetailsSection implements Section {
     id: ID!
     title: String
     description: String
+    "Pass to Page.image(style:) for the header image."
+    headerImageStyle: ImageStyle @goField(forceResolver: true)
+    "Translated summary line, e.g. \"3 seasons · 42 episodes\"."
+    details: String @goField(forceResolver: true)
 }
 
 type ActionsSection implements Section {
@@ -8570,6 +8710,18 @@ type CalendarEntriesSection implements Section {
 
 type CalendarEntryGroup {
     entry: CalendarEntry!
+    episodes: [Episode!]!
+}
+
+type ShowListSection implements Section {
+    id: ID!
+    title: String
+    description: String
+    groups: [SeasonGroup!]! @goField(forceResolver: true)
+}
+
+type SeasonGroup {
+    season: Season!
     episodes: [Episode!]!
 }
 
@@ -34116,6 +34268,88 @@ func (ec *executionContext) fieldContext_PageDetailsSection_description(_ contex
 	return fc, nil
 }
 
+func (ec *executionContext) _PageDetailsSection_headerImageStyle(ctx context.Context, field graphql.CollectedField, obj *model.PageDetailsSection) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_PageDetailsSection_headerImageStyle(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return ec.resolvers.PageDetailsSection().HeaderImageStyle(rctx, obj)
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*model.ImageStyle)
+	fc.Result = res
+	return ec.marshalOImageStyle2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋapiᚋmodelᚐImageStyle(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_PageDetailsSection_headerImageStyle(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PageDetailsSection",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ImageStyle does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PageDetailsSection_details(ctx context.Context, field graphql.CollectedField, obj *model.PageDetailsSection) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_PageDetailsSection_details(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return ec.resolvers.PageDetailsSection().Details(rctx, obj)
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*string)
+	fc.Result = res
+	return ec.marshalOString2ᚖstring(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_PageDetailsSection_details(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PageDetailsSection",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Person_id(ctx context.Context, field graphql.CollectedField, obj *model.Person) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_Person_id(ctx, field)
 	if err != nil {
@@ -34847,6 +35081,99 @@ func (ec *executionContext) fieldContext_Playlist_page(_ context.Context, field 
 	return fc, nil
 }
 
+func (ec *executionContext) _Playlist_owner(ctx context.Context, field graphql.CollectedField, obj *model.Playlist) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Playlist_owner(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return ec.resolvers.Playlist().Owner(rctx, obj)
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*model.PlaylistOwner)
+	fc.Result = res
+	return ec.marshalOPlaylistOwner2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋapiᚋmodelᚐPlaylistOwner(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Playlist_owner(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Playlist",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_PlaylistOwner_id(ctx, field)
+			case "displayName":
+				return ec.fieldContext_PlaylistOwner_displayName(ctx, field)
+			case "avatar":
+				return ec.fieldContext_PlaylistOwner_avatar(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type PlaylistOwner", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Playlist_canEdit(ctx context.Context, field graphql.CollectedField, obj *model.Playlist) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Playlist_canEdit(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return ec.resolvers.Playlist().CanEdit(rctx, obj)
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(bool)
+	fc.Result = res
+	return ec.marshalNBoolean2bool(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Playlist_canEdit(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Playlist",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _PlaylistItemPagination_total(ctx context.Context, field graphql.CollectedField, obj *model.PlaylistItemPagination) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_PlaylistItemPagination_total(ctx, field)
 	if err != nil {
@@ -35194,6 +35521,132 @@ func (ec *executionContext) fieldContext_PlaylistItemPagination_items(_ context.
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("FieldContext.Child cannot be called on type INTERFACE")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PlaylistOwner_id(ctx context.Context, field graphql.CollectedField, obj *model.PlaylistOwner) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_PlaylistOwner_id(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.ID, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*string)
+	fc.Result = res
+	return ec.marshalOID2ᚖstring(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_PlaylistOwner_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PlaylistOwner",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PlaylistOwner_displayName(ctx context.Context, field graphql.CollectedField, obj *model.PlaylistOwner) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_PlaylistOwner_displayName(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.DisplayName, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(string)
+	fc.Result = res
+	return ec.marshalNString2string(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_PlaylistOwner_displayName(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PlaylistOwner",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PlaylistOwner_avatar(ctx context.Context, field graphql.CollectedField, obj *model.PlaylistOwner) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_PlaylistOwner_avatar(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Avatar, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*string)
+	fc.Result = res
+	return ec.marshalOString2ᚖstring(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_PlaylistOwner_avatar(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PlaylistOwner",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
 		},
 	}
 	return fc, nil
@@ -37079,6 +37532,10 @@ func (ec *executionContext) fieldContext_QueryRoot_playlist(ctx context.Context,
 				return ec.fieldContext_Playlist_items(ctx, field)
 			case "page":
 				return ec.fieldContext_Playlist_page(ctx, field)
+			case "owner":
+				return ec.fieldContext_Playlist_owner(ctx, field)
+			case "canEdit":
+				return ec.fieldContext_Playlist_canEdit(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type Playlist", field.Name)
 		},
@@ -40893,6 +41350,212 @@ func (ec *executionContext) fieldContext_SeasonCalendarEntry_buffer(_ context.Co
 				return ec.fieldContext_CalendarEntryBuffer_end(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type CalendarEntryBuffer", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _SeasonGroup_season(ctx context.Context, field graphql.CollectedField, obj *model.SeasonGroup) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_SeasonGroup_season(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Season, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(*model.Season)
+	fc.Result = res
+	return ec.marshalNSeason2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋapiᚋmodelᚐSeason(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_SeasonGroup_season(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "SeasonGroup",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_Season_id(ctx, field)
+			case "legacyID":
+				return ec.fieldContext_Season_legacyID(ctx, field)
+			case "status":
+				return ec.fieldContext_Season_status(ctx, field)
+			case "ageRating":
+				return ec.fieldContext_Season_ageRating(ctx, field)
+			case "title":
+				return ec.fieldContext_Season_title(ctx, field)
+			case "description":
+				return ec.fieldContext_Season_description(ctx, field)
+			case "image":
+				return ec.fieldContext_Season_image(ctx, field)
+			case "imageUrl":
+				return ec.fieldContext_Season_imageUrl(ctx, field)
+			case "images":
+				return ec.fieldContext_Season_images(ctx, field)
+			case "number":
+				return ec.fieldContext_Season_number(ctx, field)
+			case "show":
+				return ec.fieldContext_Season_show(ctx, field)
+			case "defaultEpisode":
+				return ec.fieldContext_Season_defaultEpisode(ctx, field)
+			case "episodes":
+				return ec.fieldContext_Season_episodes(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type Season", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _SeasonGroup_episodes(ctx context.Context, field graphql.CollectedField, obj *model.SeasonGroup) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_SeasonGroup_episodes(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Episodes, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.([]*model.Episode)
+	fc.Result = res
+	return ec.marshalNEpisode2ᚕᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋapiᚋmodelᚐEpisodeᚄ(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_SeasonGroup_episodes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "SeasonGroup",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_Episode_id(ctx, field)
+			case "uuid":
+				return ec.fieldContext_Episode_uuid(ctx, field)
+			case "status":
+				return ec.fieldContext_Episode_status(ctx, field)
+			case "type":
+				return ec.fieldContext_Episode_type(ctx, field)
+			case "legacyID":
+				return ec.fieldContext_Episode_legacyID(ctx, field)
+			case "legacyProgramID":
+				return ec.fieldContext_Episode_legacyProgramID(ctx, field)
+			case "locked":
+				return ec.fieldContext_Episode_locked(ctx, field)
+			case "overrideUrl":
+				return ec.fieldContext_Episode_overrideUrl(ctx, field)
+			case "publishDate":
+				return ec.fieldContext_Episode_publishDate(ctx, field)
+			case "productionDate":
+				return ec.fieldContext_Episode_productionDate(ctx, field)
+			case "productionDateInTitle":
+				return ec.fieldContext_Episode_productionDateInTitle(ctx, field)
+			case "availableFrom":
+				return ec.fieldContext_Episode_availableFrom(ctx, field)
+			case "availableTo":
+				return ec.fieldContext_Episode_availableTo(ctx, field)
+			case "ageRating":
+				return ec.fieldContext_Episode_ageRating(ctx, field)
+			case "originalTitle":
+				return ec.fieldContext_Episode_originalTitle(ctx, field)
+			case "title":
+				return ec.fieldContext_Episode_title(ctx, field)
+			case "description":
+				return ec.fieldContext_Episode_description(ctx, field)
+			case "extraDescription":
+				return ec.fieldContext_Episode_extraDescription(ctx, field)
+			case "image":
+				return ec.fieldContext_Episode_image(ctx, field)
+			case "imageUrl":
+				return ec.fieldContext_Episode_imageUrl(ctx, field)
+			case "streams":
+				return ec.fieldContext_Episode_streams(ctx, field)
+			case "files":
+				return ec.fieldContext_Episode_files(ctx, field)
+			case "chapters":
+				return ec.fieldContext_Episode_chapters(ctx, field)
+			case "skipToChapter":
+				return ec.fieldContext_Episode_skipToChapter(ctx, field)
+			case "assetVersion":
+				return ec.fieldContext_Episode_assetVersion(ctx, field)
+			case "season":
+				return ec.fieldContext_Episode_season(ctx, field)
+			case "duration":
+				return ec.fieldContext_Episode_duration(ctx, field)
+			case "progress":
+				return ec.fieldContext_Episode_progress(ctx, field)
+			case "watched":
+				return ec.fieldContext_Episode_watched(ctx, field)
+			case "audioLanguages":
+				return ec.fieldContext_Episode_audioLanguages(ctx, field)
+			case "subtitleLanguages":
+				return ec.fieldContext_Episode_subtitleLanguages(ctx, field)
+			case "videoLanguages":
+				return ec.fieldContext_Episode_videoLanguages(ctx, field)
+			case "context":
+				return ec.fieldContext_Episode_context(ctx, field)
+			case "relatedItems":
+				return ec.fieldContext_Episode_relatedItems(ctx, field)
+			case "images":
+				return ec.fieldContext_Episode_images(ctx, field)
+			case "number":
+				return ec.fieldContext_Episode_number(ctx, field)
+			case "lessons":
+				return ec.fieldContext_Episode_lessons(ctx, field)
+			case "shareRestriction":
+				return ec.fieldContext_Episode_shareRestriction(ctx, field)
+			case "inMyList":
+				return ec.fieldContext_Episode_inMyList(ctx, field)
+			case "contributors":
+				return ec.fieldContext_Episode_contributors(ctx, field)
+			case "copyrightHolder":
+				return ec.fieldContext_Episode_copyrightHolder(ctx, field)
+			case "songs":
+				return ec.fieldContext_Episode_songs(ctx, field)
+			case "next":
+				return ec.fieldContext_Episode_next(ctx, field)
+			case "cursor":
+				return ec.fieldContext_Episode_cursor(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type Episode", field.Name)
 		},
 	}
 	return fc, nil
@@ -44756,6 +45419,182 @@ func (ec *executionContext) fieldContext_ShowCalendarEntry_buffer(_ context.Cont
 				return ec.fieldContext_CalendarEntryBuffer_end(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type CalendarEntryBuffer", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ShowListSection_id(ctx context.Context, field graphql.CollectedField, obj *model.ShowListSection) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_ShowListSection_id(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.ID, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(string)
+	fc.Result = res
+	return ec.marshalNID2string(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_ShowListSection_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ShowListSection",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ShowListSection_title(ctx context.Context, field graphql.CollectedField, obj *model.ShowListSection) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_ShowListSection_title(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Title, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*string)
+	fc.Result = res
+	return ec.marshalOString2ᚖstring(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_ShowListSection_title(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ShowListSection",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ShowListSection_description(ctx context.Context, field graphql.CollectedField, obj *model.ShowListSection) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_ShowListSection_description(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Description, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*string)
+	fc.Result = res
+	return ec.marshalOString2ᚖstring(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_ShowListSection_description(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ShowListSection",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ShowListSection_groups(ctx context.Context, field graphql.CollectedField, obj *model.ShowListSection) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_ShowListSection_groups(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return ec.resolvers.ShowListSection().Groups(rctx, obj)
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.([]*model.SeasonGroup)
+	fc.Result = res
+	return ec.marshalNSeasonGroup2ᚕᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋapiᚋmodelᚐSeasonGroupᚄ(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_ShowListSection_groups(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ShowListSection",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "season":
+				return ec.fieldContext_SeasonGroup_season(ctx, field)
+			case "episodes":
+				return ec.fieldContext_SeasonGroup_episodes(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type SeasonGroup", field.Name)
 		},
 	}
 	return fc, nil
@@ -53638,6 +54477,13 @@ func (ec *executionContext) _Section(ctx context.Context, sel ast.SelectionSet, 
 			return graphql.Null
 		}
 		return ec._WebSection(ctx, sel, obj)
+	case model.ShowListSection:
+		return ec._ShowListSection(ctx, sel, &obj)
+	case *model.ShowListSection:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._ShowListSection(ctx, sel, obj)
 	case model.PageDetailsSection:
 		return ec._PageDetailsSection(ctx, sel, &obj)
 	case *model.PageDetailsSection:
@@ -60936,12 +61782,78 @@ func (ec *executionContext) _PageDetailsSection(ctx context.Context, sel ast.Sel
 		case "id":
 			out.Values[i] = ec._PageDetailsSection_id(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "title":
 			out.Values[i] = ec._PageDetailsSection_title(ctx, field, obj)
 		case "description":
 			out.Values[i] = ec._PageDetailsSection_description(ctx, field, obj)
+		case "headerImageStyle":
+			field := field
+
+			innerFunc := func(ctx context.Context, _ *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._PageDetailsSection_headerImageStyle(ctx, field, obj)
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "details":
+			field := field
+
+			innerFunc := func(ctx context.Context, _ *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._PageDetailsSection_details(ctx, field, obj)
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -61319,6 +62231,75 @@ func (ec *executionContext) _Playlist(ctx context.Context, sel ast.SelectionSet,
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "owner":
+			field := field
+
+			innerFunc := func(ctx context.Context, _ *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Playlist_owner(ctx, field, obj)
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "canEdit":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Playlist_canEdit(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -61393,6 +62374,49 @@ func (ec *executionContext) _PlaylistItemPagination(ctx context.Context, sel ast
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var playlistOwnerImplementors = []string{"PlaylistOwner"}
+
+func (ec *executionContext) _PlaylistOwner(ctx context.Context, sel ast.SelectionSet, obj *model.PlaylistOwner) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, playlistOwnerImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("PlaylistOwner")
+		case "id":
+			out.Values[i] = ec._PlaylistOwner_id(ctx, field, obj)
+		case "displayName":
+			out.Values[i] = ec._PlaylistOwner_displayName(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "avatar":
+			out.Values[i] = ec._PlaylistOwner_avatar(ctx, field, obj)
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -63409,6 +64433,50 @@ func (ec *executionContext) _SeasonCalendarEntry(ctx context.Context, sel ast.Se
 	return out
 }
 
+var seasonGroupImplementors = []string{"SeasonGroup"}
+
+func (ec *executionContext) _SeasonGroup(ctx context.Context, sel ast.SelectionSet, obj *model.SeasonGroup) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, seasonGroupImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("SeasonGroup")
+		case "season":
+			out.Values[i] = ec._SeasonGroup_season(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "episodes":
+			out.Values[i] = ec._SeasonGroup_episodes(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
 var seasonPaginationImplementors = []string{"SeasonPagination", "Pagination"}
 
 func (ec *executionContext) _SeasonPagination(ctx context.Context, sel ast.SelectionSet, obj *model.SeasonPagination) graphql.Marshaler {
@@ -64706,6 +65774,85 @@ func (ec *executionContext) _ShowCalendarEntry(ctx context.Context, sel ast.Sele
 					}
 				}()
 				res = ec._ShowCalendarEntry_buffer(ctx, field, obj)
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var showListSectionImplementors = []string{"ShowListSection", "Section"}
+
+func (ec *executionContext) _ShowListSection(ctx context.Context, sel ast.SelectionSet, obj *model.ShowListSection) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, showListSectionImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ShowListSection")
+		case "id":
+			out.Values[i] = ec._ShowListSection_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "title":
+			out.Values[i] = ec._ShowListSection_title(ctx, field, obj)
+		case "description":
+			out.Values[i] = ec._ShowListSection_description(ctx, field, obj)
+		case "groups":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._ShowListSection_groups(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
 				return res
 			}
 
@@ -69286,6 +70433,60 @@ func (ec *executionContext) marshalNSeason2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑ
 	return ec._Season(ctx, sel, v)
 }
 
+func (ec *executionContext) marshalNSeasonGroup2ᚕᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋapiᚋmodelᚐSeasonGroupᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.SeasonGroup) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNSeasonGroup2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋapiᚋmodelᚐSeasonGroup(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNSeasonGroup2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋapiᚋmodelᚐSeasonGroup(ctx context.Context, sel ast.SelectionSet, v *model.SeasonGroup) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._SeasonGroup(ctx, sel, v)
+}
+
 func (ec *executionContext) marshalNSeasonPagination2githubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋapiᚋmodelᚐSeasonPagination(ctx context.Context, sel ast.SelectionSet, v model.SeasonPagination) graphql.Marshaler {
 	return ec._SeasonPagination(ctx, sel, &v)
 }
@@ -70774,6 +71975,13 @@ func (ec *executionContext) marshalOPerson2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑ
 		return graphql.Null
 	}
 	return ec._Person(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalOPlaylistOwner2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋapiᚋmodelᚐPlaylistOwner(ctx context.Context, sel ast.SelectionSet, v *model.PlaylistOwner) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._PlaylistOwner(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalOQuestionPagination2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋapiᚋmodelᚐQuestionPagination(ctx context.Context, sel ast.SelectionSet, v *model.QuestionPagination) graphql.Marshaler {

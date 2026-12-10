@@ -1,0 +1,35 @@
+{
+  "seasons": {
+    "one": "{n} sezon",
+    "other": "{n} sezon"
+  },
+  "episodes": {
+    "one": "{n} bölüm",
+    "other": "{n} bölüm"
+  },
+  "items": {
+    "one": "{n} öğe",
+    "other": "{n} öğe"
+  },
+  "hours_minutes": "{h} sa {m} dk",
+  "hours": "{h} sa",
+  "minutes": "{m} dk",
+  "dates": {
+    "same_day": "2 January",
+    "same_month": [
+      "2",
+      "–",
+      "2 January"
+    ],
+    "same_year": [
+      "2 January",
+      " – ",
+      "2 January"
+    ],
+    "other": [
+      "2 January 2006",
+      " – ",
+      "2 January 2006"
+    ]
+  }
+}

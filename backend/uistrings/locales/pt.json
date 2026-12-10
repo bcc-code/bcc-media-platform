@@ -1,0 +1,35 @@
+{
+  "seasons": {
+    "one": "{n} temporada",
+    "other": "{n} temporadas"
+  },
+  "episodes": {
+    "one": "{n} episódio",
+    "other": "{n} episódios"
+  },
+  "items": {
+    "one": "{n} item",
+    "other": "{n} itens"
+  },
+  "hours_minutes": "{h} h {m} min",
+  "hours": "{h} h",
+  "minutes": "{m} min",
+  "dates": {
+    "same_day": "2 de January",
+    "same_month": [
+      "2",
+      "–",
+      "2 de January"
+    ],
+    "same_year": [
+      "2 de January",
+      " – ",
+      "2 de January"
+    ],
+    "other": [
+      "2 de January de 2006",
+      " – ",
+      "2 de January de 2006"
+    ]
+  }
+}

@@ -32,9 +32,12 @@ func SmallestTime(timeStamps ...time.Time) time.Time {
 
 // FormatInLocale formats timestamp in locale
 func FormatInLocale(timeStamp time.Time, languages []string) string {
-	locales := monday.ListLocales()
+	return monday.Format(timeStamp, "2. January", MondayLocale(languages))
+}
 
-	var locale monday.Locale
+// MondayLocale picks the first monday locale matching the languages, en_US if none does.
+func MondayLocale(languages []string) monday.Locale {
+	locales := monday.ListLocales()
 	for _, lang := range languages {
 		if lang == "no" {
 			lang = "nb"
@@ -43,14 +46,8 @@ func FormatInLocale(timeStamp time.Time, languages []string) string {
 			return strings.HasPrefix(string(i), lang)
 		})
 		if found {
-			locale = l
-			break
+			return l
 		}
 	}
-
-	if locale == "" {
-		locale = monday.LocaleEnUS
-	}
-
-	return monday.Format(timeStamp, "2. January", locale)
+	return monday.LocaleEnUS
 }

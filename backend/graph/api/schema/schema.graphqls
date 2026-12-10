@@ -78,6 +78,9 @@ enum ImageStyle {
     poster
     featured
     default
+    avatar
+    squareCover
+    wideCover
 }
 
 enum Status {

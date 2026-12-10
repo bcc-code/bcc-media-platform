@@ -208,6 +208,10 @@ type PageDetailsSection implements Section {
     id: ID!
     title: String
     description: String
+    "Pass to Page.image(style:) for the header image."
+    headerImageStyle: ImageStyle @goField(forceResolver: true)
+    "Translated summary line, e.g. \"3 seasons · 42 episodes\"."
+    details: String @goField(forceResolver: true)
 }
 
 type ActionsSection implements Section {
@@ -225,6 +229,18 @@ type CalendarEntriesSection implements Section {
 
 type CalendarEntryGroup {
     entry: CalendarEntry!
+    episodes: [Episode!]!
+}
+
+type ShowListSection implements Section {
+    id: ID!
+    title: String
+    description: String
+    groups: [SeasonGroup!]! @goField(forceResolver: true)
+}
+
+type SeasonGroup {
+    season: Season!
     episodes: [Episode!]!
 }
 

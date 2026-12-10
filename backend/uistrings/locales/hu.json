@@ -1,0 +1,35 @@
+{
+  "seasons": {
+    "one": "{n} évad",
+    "other": "{n} évad"
+  },
+  "episodes": {
+    "one": "{n} epizód",
+    "other": "{n} epizód"
+  },
+  "items": {
+    "one": "{n} elem",
+    "other": "{n} elem"
+  },
+  "hours_minutes": "{h} ó {m} perc",
+  "hours": "{h} ó",
+  "minutes": "{m} perc",
+  "dates": {
+    "same_day": "January 2.",
+    "same_month": [
+      "January 2",
+      "–",
+      "2."
+    ],
+    "same_year": [
+      "January 2.",
+      " – ",
+      "January 2."
+    ],
+    "other": [
+      "2006. January 2.",
+      " – ",
+      "2006. January 2."
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "seasons": {
+    "one": "{n} säsong",
+    "other": "{n} säsonger"
+  },
+  "episodes": {
+    "one": "{n} avsnitt",
+    "other": "{n} avsnitt"
+  },
+  "items": {
+    "one": "{n} objekt",
+    "other": "{n} objekt"
+  },
+  "hours_minutes": "{h} tim {m} min",
+  "hours": "{h} tim",
+  "minutes": "{m} min",
+  "dates": {
+    "same_day": "2 January",
+    "same_month": [
+      "2",
+      "–",
+      "2 January"
+    ],
+    "same_year": [
+      "2 January",
+      " – ",
+      "2 January"
+    ],
+    "other": [
+      "2 January 2006",
+      " – ",
+      "2 January 2006"
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "seasons": {
+    "one": "{n} Staffel",
+    "other": "{n} Staffeln"
+  },
+  "episodes": {
+    "one": "{n} Folge",
+    "other": "{n} Folgen"
+  },
+  "items": {
+    "one": "{n} Element",
+    "other": "{n} Elemente"
+  },
+  "hours_minutes": "{h} Std. {m} Min.",
+  "hours": "{h} Std.",
+  "minutes": "{m} Min.",
+  "dates": {
+    "same_day": "2. January",
+    "same_month": [
+      "2.",
+      "–",
+      "2. January"
+    ],
+    "same_year": [
+      "2. January",
+      " – ",
+      "2. January"
+    ],
+    "other": [
+      "2. January 2006",
+      " – ",
+      "2. January 2006"
+    ]
+  }
+}

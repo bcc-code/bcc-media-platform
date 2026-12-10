@@ -1,6 +1,7 @@
 package common
 
 import (
+	"net/url"
 	"strconv"
 	"strings"
 )
@@ -16,6 +17,19 @@ func ResizeImageURL(url string, width int) string {
 		sep = "&"
 	}
 	return url + sep + "w=" + strconv.Itoa(width)
+}
+
+// CropImageURL returns the image CDN URL center-cropped to an aspect ratio such as "1:1".
+func CropImageURL(imageURL string, aspectRatio string) string {
+	u, err := url.Parse(imageURL)
+	if err != nil {
+		return imageURL
+	}
+	q := u.Query()
+	q.Set("fit", "crop")
+	q.Set("ar", aspectRatio)
+	u.RawQuery = q.Encode()
+	return u.String()
 }
 
 // ImageStyle is the specific styles

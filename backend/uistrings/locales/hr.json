@@ -1,0 +1,38 @@
+{
+  "seasons": {
+    "one": "{n} sezona",
+    "other": "{n} sezona",
+    "few": "{n} sezone"
+  },
+  "episodes": {
+    "one": "{n} epizoda",
+    "other": "{n} epizoda",
+    "few": "{n} epizode"
+  },
+  "items": {
+    "one": "{n} element",
+    "other": "{n} elemenata",
+    "few": "{n} elementa"
+  },
+  "hours_minutes": "{h} h {m} min",
+  "hours": "{h} h",
+  "minutes": "{m} min",
+  "dates": {
+    "same_day": "2. January",
+    "same_month": [
+      "2.",
+      "–",
+      "2. January"
+    ],
+    "same_year": [
+      "2. January",
+      " – ",
+      "2. January"
+    ],
+    "other": [
+      "2. January 2006",
+      " – ",
+      "2. January 2006"
+    ]
+  }
+}

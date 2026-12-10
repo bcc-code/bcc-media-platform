@@ -100,6 +100,24 @@ func (r *messageSectionResolver) Messages(ctx context.Context, obj *model.Messag
 	return resolveMessageSection(ctx, r, s)
 }
 
+// HeaderImageStyle is the resolver for the headerImageStyle field.
+func (r *pageDetailsSectionResolver) HeaderImageStyle(ctx context.Context, obj *model.PageDetailsSection) (*model.ImageStyle, error) {
+	ref, _, ok := parseItemSectionID(obj.ID)
+	if !ok {
+		return nil, nil
+	}
+	return itemPageHeaderImageStyle(ref.kind), nil
+}
+
+// Details is the resolver for the details field.
+func (r *pageDetailsSectionResolver) Details(ctx context.Context, obj *model.PageDetailsSection) (*string, error) {
+	ref, _, ok := parseItemSectionID(obj.ID)
+	if !ok {
+		return nil, nil
+	}
+	return r.itemPageDetails(ctx, ref)
+}
+
 // Items is the resolver for the items field.
 func (r *posterGridSectionResolver) Items(ctx context.Context, obj *model.PosterGridSection, first *int, offset *int, cursor *string) (*model.SectionItemPagination, error) {
 	return sectionCollectionItemResolver(ctx, r.Resolver, obj.ID, first, offset, cursor)
@@ -133,6 +151,11 @@ func (r *sectionItemResolver) Image(ctx context.Context, obj *model.SectionItem)
 		return r.Show().Image(ctx, t, &style)
 	}
 	return obj.Image, nil
+}
+
+// Groups is the resolver for the groups field.
+func (r *showListSectionResolver) Groups(ctx context.Context, obj *model.ShowListSection) ([]*model.SeasonGroup, error) {
+	return r.showListSectionGroups(ctx, obj.ID)
 }
 
 // AvatarSection returns generated.AvatarSectionResolver implementation.
@@ -193,6 +216,11 @@ func (r *Resolver) MessageSection() generated.MessageSectionResolver {
 	return &messageSectionResolver{r}
 }
 
+// PageDetailsSection returns generated.PageDetailsSectionResolver implementation.
+func (r *Resolver) PageDetailsSection() generated.PageDetailsSectionResolver {
+	return &pageDetailsSectionResolver{r}
+}
+
 // PosterGridSection returns generated.PosterGridSectionResolver implementation.
 func (r *Resolver) PosterGridSection() generated.PosterGridSectionResolver {
 	return &posterGridSectionResolver{r}
@@ -203,6 +231,11 @@ func (r *Resolver) PosterSection() generated.PosterSectionResolver { return &pos
 
 // SectionItem returns generated.SectionItemResolver implementation.
 func (r *Resolver) SectionItem() generated.SectionItemResolver { return &sectionItemResolver{r} }
+
+// ShowListSection returns generated.ShowListSectionResolver implementation.
+func (r *Resolver) ShowListSection() generated.ShowListSectionResolver {
+	return &showListSectionResolver{r}
+}
 
 type avatarSectionResolver struct{ *Resolver }
 type calendarEntriesSectionResolver struct{ *Resolver }
@@ -218,6 +251,8 @@ type labelSectionResolver struct{ *Resolver }
 type listSectionResolver struct{ *Resolver }
 type liveSectionResolver struct{ *Resolver }
 type messageSectionResolver struct{ *Resolver }
+type pageDetailsSectionResolver struct{ *Resolver }
 type posterGridSectionResolver struct{ *Resolver }
 type posterSectionResolver struct{ *Resolver }
 type sectionItemResolver struct{ *Resolver }
+type showListSectionResolver struct{ *Resolver }

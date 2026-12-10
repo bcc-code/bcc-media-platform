@@ -1,0 +1,35 @@
+{
+  "seasons": {
+    "one": "{n} сезон",
+    "other": "{n} сезона"
+  },
+  "episodes": {
+    "one": "{n} епизод",
+    "other": "{n} епизода"
+  },
+  "items": {
+    "one": "{n} елемент",
+    "other": "{n} елемента"
+  },
+  "hours_minutes": "{h} ч {m} мин",
+  "hours": "{h} ч",
+  "minutes": "{m} мин",
+  "dates": {
+    "same_day": "2 January",
+    "same_month": [
+      "2",
+      "–",
+      "2 January"
+    ],
+    "same_year": [
+      "2 January",
+      " – ",
+      "2 January"
+    ],
+    "other": [
+      "2 January 2006",
+      " – ",
+      "2 January 2006"
+    ]
+  }
+}
