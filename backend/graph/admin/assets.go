@@ -3,8 +3,10 @@ package graph
 import (
 	"context"
 	"database/sql"
+	"encoding/base64"
 	"errors"
 	"strconv"
+	"strings"
 
 	"github.com/ansel1/merry/v2"
 	"github.com/bcc-code/bcc-media-platform/backend/graph/admin/model"
@@ -63,7 +65,7 @@ func (r *Resolver) getAssetByStoragePath(ctx context.Context, path string, encod
 	return assets[0], nil
 }
 
-func (r *Resolver) listAssets(ctx context.Context, filter *model.AssetFilter, first *int, after *string) (*model.AssetPage, error) {
+func (r *Resolver) listAssets(ctx context.Context, filter *model.AssetFilter, first *int, after *string) (*model.AssetConnection, error) {
 	limit := defaultAssetPageSize
 	if first != nil {
 		if *first < 1 || *first > maxAssetPageSize {
@@ -73,7 +75,7 @@ func (r *Resolver) listAssets(ctx context.Context, filter *model.AssetFilter, fi
 	}
 	var afterID int32
 	if after != nil && *after != "" {
-		id, err := parseAssetID(*after)
+		id, err := decodeAssetCursor(*after)
 		if err != nil {
 			return nil, err
 		}
@@ -95,16 +97,36 @@ func (r *Resolver) listAssets(ctx context.Context, filter *model.AssetFilter, fi
 	if err != nil {
 		return nil, err
 	}
-	var next *string
-	if len(rows) > limit {
+	hasNext := len(rows) > limit
+	if hasNext {
 		rows = rows[:limit]
-		next = lo.ToPtr(strconv.Itoa(int(rows[limit-1].ID)))
+	}
+	var endCursor *string
+	if len(rows) > 0 {
+		endCursor = lo.ToPtr(encodeAssetCursor(rows[len(rows)-1].ID))
 	}
 	assets, err := r.assetsFromRows(ctx, lo.Map(rows, func(row sqlc.AdminListAssetsRow, _ int) assetRow { return assetRow(row) }))
 	if err != nil {
 		return nil, err
 	}
-	return &model.AssetPage{Items: assets, NextCursor: next}, nil
+	return &model.AssetConnection{
+		Nodes:    assets,
+		PageInfo: &model.PageInfo{HasNextPage: hasNext, EndCursor: endCursor},
+	}, nil
+}
+
+const assetCursorPrefix = "asset:"
+
+func encodeAssetCursor(id int32) string {
+	return base64.RawURLEncoding.EncodeToString([]byte(assetCursorPrefix + strconv.Itoa(int(id))))
+}
+
+func decodeAssetCursor(cursor string) (int32, error) {
+	raw, err := base64.RawURLEncoding.DecodeString(cursor)
+	if err != nil || !strings.HasPrefix(string(raw), assetCursorPrefix) {
+		return 0, merry.New("invalid cursor", merry.WithUserMessage("invalid cursor"))
+	}
+	return parseAssetID(strings.TrimPrefix(string(raw), assetCursorPrefix))
 }
 
 func intPtrToNull(v *int) null.Int {

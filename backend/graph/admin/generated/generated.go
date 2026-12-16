@@ -119,6 +119,11 @@ type ComplexityRoot struct {
 		SubtitleLanguages func(childComplexity int) int
 	}
 
+	AssetConnection struct {
+		Nodes    func(childComplexity int) int
+		PageInfo func(childComplexity int) int
+	}
+
 	AssetFile struct {
 		AudioLanguage    func(childComplexity int) int
 		MimeType         func(childComplexity int) int
@@ -128,11 +133,6 @@ type ComplexityRoot struct {
 		Storage          func(childComplexity int) int
 		SubtitleLanguage func(childComplexity int) int
 		Type             func(childComplexity int) int
-	}
-
-	AssetPage struct {
-		Items      func(childComplexity int) int
-		NextCursor func(childComplexity int) int
 	}
 
 	AssetQueries struct {
@@ -284,6 +284,11 @@ type ComplexityRoot struct {
 		Gdpr          func(childComplexity int) int
 	}
 
+	PageInfo struct {
+		EndCursor   func(childComplexity int) int
+		HasNextPage func(childComplexity int) int
+	}
+
 	Permission struct {
 		Level    func(childComplexity int) int
 		Resource func(childComplexity int) int
@@ -410,7 +415,7 @@ type ApiKeyResolver interface {
 type AssetQueriesResolver interface {
 	Get(ctx context.Context, obj *model.AssetQueries, id string) (*model.Asset, error)
 	ByStoragePath(ctx context.Context, obj *model.AssetQueries, path string, encodingVersion *string) (*model.Asset, error)
-	List(ctx context.Context, obj *model.AssetQueries, filter *model.AssetFilter, first *int, after *string) (*model.AssetPage, error)
+	List(ctx context.Context, obj *model.AssetQueries, filter *model.AssetFilter, first *int, after *string) (*model.AssetConnection, error)
 }
 type AuthResolver interface {
 	Login(ctx context.Context, obj *model.Auth, email string, password string, otp *string) (*model.AuthResult, error)
@@ -784,6 +789,20 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.Asset.SubtitleLanguages(childComplexity), true
 
+	case "AssetConnection.nodes":
+		if e.complexity.AssetConnection.Nodes == nil {
+			break
+		}
+
+		return e.complexity.AssetConnection.Nodes(childComplexity), true
+
+	case "AssetConnection.pageInfo":
+		if e.complexity.AssetConnection.PageInfo == nil {
+			break
+		}
+
+		return e.complexity.AssetConnection.PageInfo(childComplexity), true
+
 	case "AssetFile.audioLanguage":
 		if e.complexity.AssetFile.AudioLanguage == nil {
 			break
@@ -839,20 +858,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.AssetFile.Type(childComplexity), true
-
-	case "AssetPage.items":
-		if e.complexity.AssetPage.Items == nil {
-			break
-		}
-
-		return e.complexity.AssetPage.Items(childComplexity), true
-
-	case "AssetPage.nextCursor":
-		if e.complexity.AssetPage.NextCursor == nil {
-			break
-		}
-
-		return e.complexity.AssetPage.NextCursor(childComplexity), true
 
 	case "AssetQueries.byStoragePath":
 		if e.complexity.AssetQueries.ByStoragePath == nil {
@@ -1457,6 +1462,20 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.MutationRoot.Gdpr(childComplexity), true
+
+	case "PageInfo.endCursor":
+		if e.complexity.PageInfo.EndCursor == nil {
+			break
+		}
+
+		return e.complexity.PageInfo.EndCursor(childComplexity), true
+
+	case "PageInfo.hasNextPage":
+		if e.complexity.PageInfo.HasNextPage == nil {
+			break
+		}
+
+		return e.complexity.PageInfo.HasNextPage(childComplexity), true
 
 	case "Permission.level":
 		if e.complexity.Permission.Level == nil {
@@ -2415,6 +2434,13 @@ type GdprMutations {
     unblockUser(blockedUserId: ID!): Boolean! @goField(forceResolver: true) @audit
 }
 
+"Forward pagination info for connections."
+type PageInfo {
+    hasNextPage: Boolean!
+    "Opaque; pass as ` + "`" + `after` + "`" + ` for the next page. Null when the page is empty."
+    endCursor: String
+}
+
 # Assets: read-only, for media jobs such as re-packer (docs/b2-delivery.md).
 
 type AssetQueries {
@@ -2423,7 +2449,7 @@ type AssetQueries {
     "One asset by main storage path, or null; the newest if several share it."
     byStoragePath(path: String!, encodingVersion: String): Asset @goField(forceResolver: true)
     "Assets in id order, for batch jobs. first defaults to 100, max 500."
-    list(filter: AssetFilter, first: Int, after: ID): AssetPage! @goField(forceResolver: true)
+    list(filter: AssetFilter, first: Int, after: String): AssetConnection! @goField(forceResolver: true)
 }
 
 input AssetFilter {
@@ -2437,10 +2463,9 @@ input AssetFilter {
     maxDuration: Int
 }
 
-type AssetPage {
-    items: [Asset!]!
-    "Pass as ` + "`" + `after` + "`" + ` for the next page; null on the last page."
-    nextCursor: ID
+type AssetConnection {
+    nodes: [Asset!]!
+    pageInfo: PageInfo!
 }
 
 type Asset {
@@ -2936,7 +2961,7 @@ func (ec *executionContext) field_AssetQueries_list_argsAfter(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("after"))
 	if tmp, ok := rawArgs["after"]; ok {
-		return ec.unmarshalOID2ᚖstring(ctx, tmp)
+		return ec.unmarshalOString2ᚖstring(ctx, tmp)
 	}
 
 	var zeroVal *string
@@ -5453,6 +5478,128 @@ func (ec *executionContext) fieldContext_Asset_subtitleLanguages(_ context.Conte
 	return fc, nil
 }
 
+func (ec *executionContext) _AssetConnection_nodes(ctx context.Context, field graphql.CollectedField, obj *model.AssetConnection) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_AssetConnection_nodes(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Nodes, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.([]*model.Asset)
+	fc.Result = res
+	return ec.marshalNAsset2ᚕᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐAssetᚄ(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_AssetConnection_nodes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AssetConnection",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_Asset_id(ctx, field)
+			case "name":
+				return ec.fieldContext_Asset_name(ctx, field)
+			case "mediabankenId":
+				return ec.fieldContext_Asset_mediabankenId(ctx, field)
+			case "duration":
+				return ec.fieldContext_Asset_duration(ctx, field)
+			case "source":
+				return ec.fieldContext_Asset_source(ctx, field)
+			case "primaryMediaType":
+				return ec.fieldContext_Asset_primaryMediaType(ctx, field)
+			case "mainStoragePath":
+				return ec.fieldContext_Asset_mainStoragePath(ctx, field)
+			case "encodingVersion":
+				return ec.fieldContext_Asset_encodingVersion(ctx, field)
+			case "status":
+				return ec.fieldContext_Asset_status(ctx, field)
+			case "linked":
+				return ec.fieldContext_Asset_linked(ctx, field)
+			case "files":
+				return ec.fieldContext_Asset_files(ctx, field)
+			case "audioLanguages":
+				return ec.fieldContext_Asset_audioLanguages(ctx, field)
+			case "subtitleLanguages":
+				return ec.fieldContext_Asset_subtitleLanguages(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type Asset", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AssetConnection_pageInfo(ctx context.Context, field graphql.CollectedField, obj *model.AssetConnection) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_AssetConnection_pageInfo(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.PageInfo, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(*model.PageInfo)
+	fc.Result = res
+	return ec.marshalNPageInfo2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐPageInfo(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_AssetConnection_pageInfo(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AssetConnection",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "hasNextPage":
+				return ec.fieldContext_PageInfo_hasNextPage(ctx, field)
+			case "endCursor":
+				return ec.fieldContext_PageInfo_endCursor(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type PageInfo", field.Name)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _AssetFile_path(ctx context.Context, field graphql.CollectedField, obj *model.AssetFile) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_AssetFile_path(ctx, field)
 	if err != nil {
@@ -5796,119 +5943,6 @@ func (ec *executionContext) fieldContext_AssetFile_size(_ context.Context, field
 	return fc, nil
 }
 
-func (ec *executionContext) _AssetPage_items(ctx context.Context, field graphql.CollectedField, obj *model.AssetPage) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_AssetPage_items(ctx, field)
-	if err != nil {
-		return graphql.Null
-	}
-	ctx = graphql.WithFieldContext(ctx, fc)
-	defer func() {
-		if r := recover(); r != nil {
-			ec.Error(ctx, ec.Recover(ctx, r))
-			ret = graphql.Null
-		}
-	}()
-	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
-		ctx = rctx // use context from middleware stack in children
-		return obj.Items, nil
-	})
-	if err != nil {
-		ec.Error(ctx, err)
-		return graphql.Null
-	}
-	if resTmp == nil {
-		if !graphql.HasFieldError(ctx, fc) {
-			ec.Errorf(ctx, "must not be null")
-		}
-		return graphql.Null
-	}
-	res := resTmp.([]*model.Asset)
-	fc.Result = res
-	return ec.marshalNAsset2ᚕᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐAssetᚄ(ctx, field.Selections, res)
-}
-
-func (ec *executionContext) fieldContext_AssetPage_items(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "AssetPage",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			switch field.Name {
-			case "id":
-				return ec.fieldContext_Asset_id(ctx, field)
-			case "name":
-				return ec.fieldContext_Asset_name(ctx, field)
-			case "mediabankenId":
-				return ec.fieldContext_Asset_mediabankenId(ctx, field)
-			case "duration":
-				return ec.fieldContext_Asset_duration(ctx, field)
-			case "source":
-				return ec.fieldContext_Asset_source(ctx, field)
-			case "primaryMediaType":
-				return ec.fieldContext_Asset_primaryMediaType(ctx, field)
-			case "mainStoragePath":
-				return ec.fieldContext_Asset_mainStoragePath(ctx, field)
-			case "encodingVersion":
-				return ec.fieldContext_Asset_encodingVersion(ctx, field)
-			case "status":
-				return ec.fieldContext_Asset_status(ctx, field)
-			case "linked":
-				return ec.fieldContext_Asset_linked(ctx, field)
-			case "files":
-				return ec.fieldContext_Asset_files(ctx, field)
-			case "audioLanguages":
-				return ec.fieldContext_Asset_audioLanguages(ctx, field)
-			case "subtitleLanguages":
-				return ec.fieldContext_Asset_subtitleLanguages(ctx, field)
-			}
-			return nil, fmt.Errorf("no field named %q was found under type Asset", field.Name)
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _AssetPage_nextCursor(ctx context.Context, field graphql.CollectedField, obj *model.AssetPage) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_AssetPage_nextCursor(ctx, field)
-	if err != nil {
-		return graphql.Null
-	}
-	ctx = graphql.WithFieldContext(ctx, fc)
-	defer func() {
-		if r := recover(); r != nil {
-			ec.Error(ctx, ec.Recover(ctx, r))
-			ret = graphql.Null
-		}
-	}()
-	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
-		ctx = rctx // use context from middleware stack in children
-		return obj.NextCursor, nil
-	})
-	if err != nil {
-		ec.Error(ctx, err)
-		return graphql.Null
-	}
-	if resTmp == nil {
-		return graphql.Null
-	}
-	res := resTmp.(*string)
-	fc.Result = res
-	return ec.marshalOID2ᚖstring(ctx, field.Selections, res)
-}
-
-func (ec *executionContext) fieldContext_AssetPage_nextCursor(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "AssetPage",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type ID does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
 func (ec *executionContext) _AssetQueries_get(ctx context.Context, field graphql.CollectedField, obj *model.AssetQueries) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_AssetQueries_get(ctx, field)
 	if err != nil {
@@ -6095,9 +6129,9 @@ func (ec *executionContext) _AssetQueries_list(ctx context.Context, field graphq
 		}
 		return graphql.Null
 	}
-	res := resTmp.(*model.AssetPage)
+	res := resTmp.(*model.AssetConnection)
 	fc.Result = res
-	return ec.marshalNAssetPage2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐAssetPage(ctx, field.Selections, res)
+	return ec.marshalNAssetConnection2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐAssetConnection(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AssetQueries_list(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -6108,12 +6142,12 @@ func (ec *executionContext) fieldContext_AssetQueries_list(ctx context.Context, 
 		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			switch field.Name {
-			case "items":
-				return ec.fieldContext_AssetPage_items(ctx, field)
-			case "nextCursor":
-				return ec.fieldContext_AssetPage_nextCursor(ctx, field)
+			case "nodes":
+				return ec.fieldContext_AssetConnection_nodes(ctx, field)
+			case "pageInfo":
+				return ec.fieldContext_AssetConnection_pageInfo(ctx, field)
 			}
-			return nil, fmt.Errorf("no field named %q was found under type AssetPage", field.Name)
+			return nil, fmt.Errorf("no field named %q was found under type AssetConnection", field.Name)
 		},
 	}
 	defer func() {
@@ -9961,6 +9995,91 @@ func (ec *executionContext) fieldContext_MutationRoot_gdpr(_ context.Context, fi
 				return ec.fieldContext_GdprMutations_unblockUser(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type GdprMutations", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PageInfo_hasNextPage(ctx context.Context, field graphql.CollectedField, obj *model.PageInfo) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_PageInfo_hasNextPage(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.HasNextPage, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(bool)
+	fc.Result = res
+	return ec.marshalNBoolean2bool(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_PageInfo_hasNextPage(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PageInfo",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PageInfo_endCursor(ctx context.Context, field graphql.CollectedField, obj *model.PageInfo) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_PageInfo_endCursor(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.EndCursor, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*string)
+	fc.Result = res
+	return ec.marshalOString2ᚖstring(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_PageInfo_endCursor(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PageInfo",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
 		},
 	}
 	return fc, nil
@@ -16075,6 +16194,50 @@ func (ec *executionContext) _Asset(ctx context.Context, sel ast.SelectionSet, ob
 	return out
 }
 
+var assetConnectionImplementors = []string{"AssetConnection"}
+
+func (ec *executionContext) _AssetConnection(ctx context.Context, sel ast.SelectionSet, obj *model.AssetConnection) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, assetConnectionImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("AssetConnection")
+		case "nodes":
+			out.Values[i] = ec._AssetConnection_nodes(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "pageInfo":
+			out.Values[i] = ec._AssetConnection_pageInfo(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
 var assetFileImplementors = []string{"AssetFile"}
 
 func (ec *executionContext) _AssetFile(ctx context.Context, sel ast.SelectionSet, obj *model.AssetFile) graphql.Marshaler {
@@ -16117,47 +16280,6 @@ func (ec *executionContext) _AssetFile(ctx context.Context, sel ast.SelectionSet
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
-		default:
-			panic("unknown field " + strconv.Quote(field.Name))
-		}
-	}
-	out.Dispatch(ctx)
-	if out.Invalids > 0 {
-		return graphql.Null
-	}
-
-	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
-
-	for label, dfs := range deferred {
-		ec.processDeferredGroup(graphql.DeferredGroup{
-			Label:    label,
-			Path:     graphql.GetPath(ctx),
-			FieldSet: dfs,
-			Context:  ctx,
-		})
-	}
-
-	return out
-}
-
-var assetPageImplementors = []string{"AssetPage"}
-
-func (ec *executionContext) _AssetPage(ctx context.Context, sel ast.SelectionSet, obj *model.AssetPage) graphql.Marshaler {
-	fields := graphql.CollectFields(ec.OperationContext, sel, assetPageImplementors)
-
-	out := graphql.NewFieldSet(fields)
-	deferred := make(map[string]*graphql.FieldSet)
-	for i, field := range fields {
-		switch field.Name {
-		case "__typename":
-			out.Values[i] = graphql.MarshalString("AssetPage")
-		case "items":
-			out.Values[i] = ec._AssetPage_items(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "nextCursor":
-			out.Values[i] = ec._AssetPage_nextCursor(ctx, field, obj)
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -17947,6 +18069,47 @@ func (ec *executionContext) _MutationRoot(ctx context.Context, sel ast.Selection
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var pageInfoImplementors = []string{"PageInfo"}
+
+func (ec *executionContext) _PageInfo(ctx context.Context, sel ast.SelectionSet, obj *model.PageInfo) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, pageInfoImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("PageInfo")
+		case "hasNextPage":
+			out.Values[i] = ec._PageInfo_hasNextPage(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "endCursor":
+			out.Values[i] = ec._PageInfo_endCursor(ctx, field, obj)
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -19917,6 +20080,20 @@ func (ec *executionContext) marshalNAsset2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑm
 	return ec._Asset(ctx, sel, v)
 }
 
+func (ec *executionContext) marshalNAssetConnection2githubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐAssetConnection(ctx context.Context, sel ast.SelectionSet, v model.AssetConnection) graphql.Marshaler {
+	return ec._AssetConnection(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNAssetConnection2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐAssetConnection(ctx context.Context, sel ast.SelectionSet, v *model.AssetConnection) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._AssetConnection(ctx, sel, v)
+}
+
 func (ec *executionContext) marshalNAssetFile2ᚕᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐAssetFileᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.AssetFile) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
@@ -19969,20 +20146,6 @@ func (ec *executionContext) marshalNAssetFile2ᚖgithubᚗcomᚋbccᚑcodeᚋbcc
 		return graphql.Null
 	}
 	return ec._AssetFile(ctx, sel, v)
-}
-
-func (ec *executionContext) marshalNAssetPage2githubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐAssetPage(ctx context.Context, sel ast.SelectionSet, v model.AssetPage) graphql.Marshaler {
-	return ec._AssetPage(ctx, sel, &v)
-}
-
-func (ec *executionContext) marshalNAssetPage2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐAssetPage(ctx context.Context, sel ast.SelectionSet, v *model.AssetPage) graphql.Marshaler {
-	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
-		}
-		return graphql.Null
-	}
-	return ec._AssetPage(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNAssetQueries2githubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐAssetQueries(ctx context.Context, sel ast.SelectionSet, v model.AssetQueries) graphql.Marshaler {
@@ -20759,6 +20922,16 @@ func (ec *executionContext) marshalNMediaItems2ᚖgithubᚗcomᚋbccᚑcodeᚋbc
 		return graphql.Null
 	}
 	return ec._MediaItems(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNPageInfo2ᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐPageInfo(ctx context.Context, sel ast.SelectionSet, v *model.PageInfo) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._PageInfo(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNPermission2ᚕᚖgithubᚗcomᚋbccᚑcodeᚋbccᚑmediaᚑplatformᚋbackendᚋgraphᚋadminᚋmodelᚐPermissionᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Permission) graphql.Marshaler {

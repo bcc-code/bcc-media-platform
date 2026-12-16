@@ -408,6 +408,13 @@ type GdprMutations {
     unblockUser(blockedUserId: ID!): Boolean! @goField(forceResolver: true) @audit
 }
 
+"Forward pagination info for connections."
+type PageInfo {
+    hasNextPage: Boolean!
+    "Opaque; pass as `after` for the next page. Null when the page is empty."
+    endCursor: String
+}
+
 # Assets: read-only, for media jobs such as re-packer (docs/b2-delivery.md).
 
 type AssetQueries {
@@ -416,7 +423,7 @@ type AssetQueries {
     "One asset by main storage path, or null; the newest if several share it."
     byStoragePath(path: String!, encodingVersion: String): Asset @goField(forceResolver: true)
     "Assets in id order, for batch jobs. first defaults to 100, max 500."
-    list(filter: AssetFilter, first: Int, after: ID): AssetPage! @goField(forceResolver: true)
+    list(filter: AssetFilter, first: Int, after: String): AssetConnection! @goField(forceResolver: true)
 }
 
 input AssetFilter {
@@ -430,10 +437,9 @@ input AssetFilter {
     maxDuration: Int
 }
 
-type AssetPage {
-    items: [Asset!]!
-    "Pass as `after` for the next page; null on the last page."
-    nextCursor: ID
+type AssetConnection {
+    nodes: [Asset!]!
+    pageInfo: PageInfo!
 }
 
 type Asset {

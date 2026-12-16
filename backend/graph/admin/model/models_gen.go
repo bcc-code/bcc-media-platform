@@ -77,6 +77,11 @@ type Asset struct {
 	SubtitleLanguages []string `json:"subtitleLanguages"`
 }
 
+type AssetConnection struct {
+	Nodes    []*Asset  `json:"nodes"`
+	PageInfo *PageInfo `json:"pageInfo"`
+}
+
 type AssetFile struct {
 	Path             string  `json:"path"`
 	Storage          string  `json:"storage"`
@@ -100,19 +105,13 @@ type AssetFilter struct {
 	MaxDuration *int `json:"maxDuration,omitempty"`
 }
 
-type AssetPage struct {
-	Items []*Asset `json:"items"`
-	// Pass as `after` for the next page; null on the last page.
-	NextCursor *string `json:"nextCursor,omitempty"`
-}
-
 type AssetQueries struct {
 	// One asset by id, or null.
 	Get *Asset `json:"get,omitempty"`
 	// One asset by main storage path, or null; the newest if several share it.
 	ByStoragePath *Asset `json:"byStoragePath,omitempty"`
 	// Assets in id order, for batch jobs. first defaults to 100, max 500.
-	List *AssetPage `json:"list"`
+	List *AssetConnection `json:"list"`
 }
 
 type AuditLogEntry struct {
@@ -264,6 +263,13 @@ type MediaItems struct {
 }
 
 type MutationRoot struct {
+}
+
+// Forward pagination info for connections.
+type PageInfo struct {
+	HasNextPage bool `json:"hasNextPage"`
+	// Opaque; pass as `after` for the next page. Null when the page is empty.
+	EndCursor *string `json:"endCursor,omitempty"`
 }
 
 type Permission struct {

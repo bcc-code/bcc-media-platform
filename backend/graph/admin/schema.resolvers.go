@@ -83,7 +83,7 @@ func (r *assetQueriesResolver) ByStoragePath(ctx context.Context, obj *model.Ass
 }
 
 // List is the resolver for the list field.
-func (r *assetQueriesResolver) List(ctx context.Context, obj *model.AssetQueries, filter *model.AssetFilter, first *int, after *string) (*model.AssetPage, error) {
+func (r *assetQueriesResolver) List(ctx context.Context, obj *model.AssetQueries, filter *model.AssetFilter, first *int, after *string) (*model.AssetConnection, error) {
 	return r.listAssets(ctx, filter, first, after)
 }
 
