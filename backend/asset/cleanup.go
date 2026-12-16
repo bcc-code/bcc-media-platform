@@ -62,7 +62,7 @@ func CleanupUnused(ctx context.Context, s cleanupServices, c cleanupConfig, msg 
 		var keys []string
 		var size int64
 		prefix := strings.TrimRight(strings.TrimSpace(a.MainStoragePath.String), "/")
-		if prefix != "" && !a.PathShared {
+		if prefix != "" {
 			keys, size, err = listKeys(ctx, s.GetS3Client(), bucket, prefix+"/")
 			if err != nil {
 				l.Error().Err(err).Msg("listing S3 objects")
@@ -74,7 +74,7 @@ func CleanupUnused(ctx context.Context, s cleanupServices, c cleanupConfig, msg 
 		bytesTotal += size
 
 		if dryRun {
-			l.Info().Int("objects", len(keys)).Str("size", humanize.IBytes(uint64(size))).Bool("pathShared", a.PathShared).Msg("dry run: would delete unused asset")
+			l.Info().Int("objects", len(keys)).Str("size", humanize.IBytes(uint64(size))).Msg("dry run: would delete unused asset")
 			continue
 		}
 

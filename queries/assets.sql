@@ -101,11 +101,7 @@ GROUP BY s.id, s.asset_id, s.date_created, s.date_updated, s.encryption_key_id,
 -- name: ListUnusedAssets :many
 SELECT a.id,
        a.main_storage_path,
-       a.aws_arn,
-       EXISTS (SELECT 1
-               FROM assets o
-               WHERE o.main_storage_path = a.main_storage_path
-                 AND o.id <> a.id)::bool AS path_shared
+       a.aws_arn
 FROM assets a
 WHERE a.date_created < @created_before::timestamptz
   AND a.encoding_version IS DISTINCT FROM 'azure_media_services'

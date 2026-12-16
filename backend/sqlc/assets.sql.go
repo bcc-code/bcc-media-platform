@@ -327,11 +327,7 @@ func (q *Queries) InsertAssetStreamSubtitleLanguage(ctx context.Context, arg Ins
 const listUnusedAssets = `-- name: ListUnusedAssets :many
 SELECT a.id,
        a.main_storage_path,
-       a.aws_arn,
-       EXISTS (SELECT 1
-               FROM assets o
-               WHERE o.main_storage_path = a.main_storage_path
-                 AND o.id <> a.id)::bool AS path_shared
+       a.aws_arn
 FROM assets a
 WHERE a.date_created < $1::timestamptz
   AND a.encoding_version IS DISTINCT FROM 'azure_media_services'
@@ -353,7 +349,6 @@ type ListUnusedAssetsRow struct {
 	ID              int32          `db:"id" json:"id"`
 	MainStoragePath null_v4.String `db:"main_storage_path" json:"mainStoragePath"`
 	AwsArn          null_v4.String `db:"aws_arn" json:"awsArn"`
-	PathShared      bool           `db:"path_shared" json:"pathShared"`
 }
 
 func (q *Queries) ListUnusedAssets(ctx context.Context, arg ListUnusedAssetsParams) ([]ListUnusedAssetsRow, error) {
@@ -365,12 +360,7 @@ func (q *Queries) ListUnusedAssets(ctx context.Context, arg ListUnusedAssetsPara
 	var items []ListUnusedAssetsRow
 	for rows.Next() {
 		var i ListUnusedAssetsRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.MainStoragePath,
-			&i.AwsArn,
-			&i.PathShared,
-		); err != nil {
+		if err := rows.Scan(&i.ID, &i.MainStoragePath, &i.AwsArn); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
