@@ -90,6 +90,14 @@ resource "google_cloud_run_service" "stream_proxy" {
           value = local.ioriver_signing_key_path
         }
 
+        dynamic "env" {
+          for_each = length(local.b2_ioriver_key_files) > 0 ? [1] : []
+          content {
+            name  = "B2_IORIVER_SIGNING_KEY_PATH"
+            value = local.b2_ioriver_signing_key_path
+          }
+        }
+
         env {
           name  = "LIVE_CF_SIGNING_KEY_PATH"
           value = local.live_cf_signing_key_path
@@ -194,6 +202,15 @@ resource "google_cloud_run_service" "stream_proxy" {
         }
 
         dynamic "volume_mounts" {
+          for_each = local.b2_ioriver_key_files
+          iterator = v
+          content {
+            mount_path = dirname(v.value.name)
+            name       = v.value.secret_name
+          }
+        }
+
+        dynamic "volume_mounts" {
           for_each = google_secret_manager_secret.live_ioriver_signing_key
           iterator = v
           content {
@@ -235,6 +252,21 @@ resource "google_cloud_run_service" "stream_proxy" {
 
       dynamic "volumes" {
         for_each = local.stream_proxy_live_cf_key_files
+        iterator = v
+        content {
+          name = v.value.secret_name
+          secret {
+            secret_name = v.value.secret_name
+            items {
+              key  = "latest"
+              path = basename(v.value.name)
+            }
+          }
+        }
+      }
+
+      dynamic "volumes" {
+        for_each = local.b2_ioriver_key_files
         iterator = v
         content {
           name = v.value.secret_name

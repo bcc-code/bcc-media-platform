@@ -9,6 +9,14 @@ locals {
   # rotated independently.
   ioriver_signing_key_path = "/secrets3/ioriver.pem"
 
+  # ioriver signing key of the B2 VOD CDN (B2_CDN_DOMAIN). An env provides it
+  # as an api_secret_files entry with this mount_point; API and stream-proxy
+  # get B2_IORIVER_SIGNING_KEY_PATH only where it does.
+  b2_ioriver_signing_key_path = "/secrets5/b2_ioriver.pem"
+  b2_ioriver_key_files = [
+    for v in module.api_secret_files.data : v if v.name == local.b2_ioriver_signing_key_path
+  ]
+
   # Live is a separate origin with its own signing identities, configured
   # independently of the VOD keys above (no fallback). The live ioriver key is
   # terraform-generated (see live-cdn.tf / stream-proxy.tf); the direct-CF
@@ -116,6 +124,14 @@ resource "google_cloud_run_service" "api" {
         env {
           name  = "LIVESTREAM_SIGNING_KEY_PATH"
           value = local.livestream_signing_key_path
+        }
+
+        dynamic "env" {
+          for_each = length(local.b2_ioriver_key_files) > 0 ? [1] : []
+          content {
+            name  = "B2_IORIVER_SIGNING_KEY_PATH"
+            value = local.b2_ioriver_signing_key_path
+          }
         }
 
         env {
