@@ -77,7 +77,6 @@ type envConfig struct {
 	Port          string
 	Auth0         auth0.Config
 	CDNConfig     cdnConfig
-	FileOrigins   []fileOriginConfig
 	StreamProxy   streamProxyConfig
 	Secrets       serviceSecrets
 	Redis         utils.RedisConfig
@@ -118,6 +117,8 @@ type cdnConfig struct {
 	FilesDomain       string
 	AWSSigningKeyPath string
 	AWSSigningKeyID   string
+	// FileCDNs sign download files by assetfiles.storage; other files use FilesDomain.
+	FileCDNs []fileCDNConfig
 }
 
 // streamProxyConfig is what the API needs to mint stream-proxy URLs (HS256 JWT
@@ -187,9 +188,9 @@ func (c cdnConfig) GetFilesCDNDomain() string {
 	return c.FilesDomain
 }
 
-// fileOriginConfig is a download file store, by assetfiles.storage, served by
-// an ioriver host with its own key pair. Files of other storages use CloudFront.
-type fileOriginConfig struct {
+// fileCDNConfig is the ioriver host, with its own key pair, for download files
+// of one assetfiles.storage.
+type fileCDNConfig struct {
 	Storage        string
 	Domain         string
 	IoriverSigning ioriverSigningConfig
@@ -278,17 +279,17 @@ func getEnvConfig() envConfig {
 			FilesDomain:       os.Getenv("FILES_CDN_DOMAIN"),
 			AWSSigningKeyID:   os.Getenv("CF_SIGNING_KEY_ID"),
 			AWSSigningKeyPath: os.Getenv("CF_SIGNING_KEY_PATH"),
-		},
-		FileOrigins: []fileOriginConfig{
-			{
-				Storage: common.StorageB2,
-				Domain:  os.Getenv("B2_CDN_DOMAIN"),
-				IoriverSigning: ioriverSigningConfig{
-					KeyPath:             os.Getenv("B2_IORIVER_SIGNING_KEY_PATH"),
-					CloudFrontKeyID:     os.Getenv("B2_IORIVER_CLOUDFRONT_KEY_ID"),
-					FastlyKeyID:         os.Getenv("B2_IORIVER_FASTLY_KEY_ID"),
-					AkamaiKeyID:         os.Getenv("B2_IORIVER_AKAMAI_KEY_ID"),
-					AkamaiEncryptionKey: os.Getenv("B2_IORIVER_AKAMAI_ENCRYPTION_KEY"),
+			FileCDNs: []fileCDNConfig{
+				{
+					Storage: common.StorageB2,
+					Domain:  os.Getenv("B2_CDN_DOMAIN"),
+					IoriverSigning: ioriverSigningConfig{
+						KeyPath:             os.Getenv("B2_IORIVER_SIGNING_KEY_PATH"),
+						CloudFrontKeyID:     os.Getenv("B2_IORIVER_CLOUDFRONT_KEY_ID"),
+						FastlyKeyID:         os.Getenv("B2_IORIVER_FASTLY_KEY_ID"),
+						AkamaiKeyID:         os.Getenv("B2_IORIVER_AKAMAI_KEY_ID"),
+						AkamaiEncryptionKey: os.Getenv("B2_IORIVER_AKAMAI_ENCRYPTION_KEY"),
+					},
 				},
 			},
 		},

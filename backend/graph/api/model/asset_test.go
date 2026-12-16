@@ -52,7 +52,7 @@ func TestStreamFromB2(t *testing.T) {
 
 func TestFileFromStorage(t *testing.T) {
 	b2 := &fakeOriginSigner{}
-	signers := FileSigners{CloudFront: fakeCFSigner{}, CloudFrontDomain: "files.example.com", Origins: map[string]FileOrigin{
+	signers := FileSigners{CloudFront: fakeCFSigner{}, CloudFrontDomain: "files.example.com", CDNs: map[string]FileCDN{
 		common.StorageB2: {Signer: b2, Domain: "b2.example.com"},
 	}}
 
@@ -65,6 +65,6 @@ func TestFileFromStorage(t *testing.T) {
 	require.NotNil(t, f)
 	assert.True(t, strings.HasPrefix(f.URL, "https://files.example.com/T-1/mux/a.mp4?cf"))
 
-	signers.Origins[common.StorageB2] = FileOrigin{Domain: "b2.example.com"}
+	signers.CDNs[common.StorageB2] = FileCDN{Domain: "b2.example.com"}
 	assert.Nil(t, FileFrom(context.Background(), signers, &common.File{Path: "T-1/mux/a.mp4", Storage: common.StorageB2}))
 }

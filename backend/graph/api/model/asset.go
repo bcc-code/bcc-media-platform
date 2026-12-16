@@ -16,7 +16,7 @@ type fileSigner interface {
 	SignWithPolicy(string, *sign.Policy) (string, error)
 }
 
-type originFileSigner interface {
+type cdnFileSigner interface {
 	SignRawQuery(resource string, duration time.Duration) (string, error)
 }
 
@@ -25,24 +25,24 @@ type streamURLSigner interface {
 	SignOriginURL(streamPath string, ttl time.Duration, provider streamtoken.Provider, origin streamtoken.Origin) (string, time.Time, error)
 }
 
-// FileOrigin signs download files of one assetfiles.storage on its CDN host.
-type FileOrigin struct {
-	// Signer is nil when the origin is not configured; its files are left out.
-	Signer originFileSigner
+// FileCDN signs download files of one assetfiles.storage on its CDN host.
+type FileCDN struct {
+	// Signer is nil when the CDN is not configured; its files are left out.
+	Signer cdnFileSigner
 	Domain string
 }
 
-// FileSigners signs download files: by storage in Origins, else CloudFront.
+// FileSigners signs download files: by storage in CDNs, else CloudFront.
 type FileSigners struct {
 	CloudFront       fileSigner
 	CloudFrontDomain string
-	Origins          map[string]FileOrigin
+	CDNs             map[string]FileCDN
 }
 
 const fileURLExpiresAfter = 3 * time.Hour
 
 func (s FileSigners) sign(file *common.File) (string, bool) {
-	if o, ok := s.Origins[file.Storage]; ok {
+	if o, ok := s.CDNs[file.Storage]; ok {
 		if o.Signer == nil || o.Domain == "" {
 			return "", false
 		}

@@ -85,7 +85,7 @@ type Resolver struct {
 	SearchService         searchProvider
 	EmailService          *email.Service
 	FileSigner            *signing.CloudFrontSigner
-	FileOrigins           map[string]model.FileOrigin
+	FileCDNs              map[string]model.FileCDN
 	StreamURLSigner       *streamtoken.Signer
 	S3Client              *s3.Client
 	APIConfig             apiConfig
@@ -176,7 +176,7 @@ func (r *Resolver) fileSigners() model.FileSigners {
 	return model.FileSigners{
 		CloudFront:       r.FileSigner,
 		CloudFrontDomain: r.APIConfig.GetFilesCDNDomain(),
-		Origins:          r.FileOrigins,
+		CDNs:             r.FileCDNs,
 	}
 }
 

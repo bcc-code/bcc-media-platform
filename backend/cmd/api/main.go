@@ -196,7 +196,7 @@ func main() {
 	if err != nil {
 		log.L.Panic().Err(err).Msg("failed to init cloudfront file signer")
 	}
-	fileOrigins := buildFileOrigins(config.FileOrigins)
+	fileCDNs := buildFileCDNs(config.CDNConfig.FileCDNs)
 	streamSigner, err := streamtoken.NewSigner(config.StreamProxy)
 	if err != nil {
 		log.L.Panic().Err(err).Msg("failed to init stream-proxy signer")
@@ -333,7 +333,7 @@ func main() {
 		searchService,
 		emailService,
 		fileSigner,
-		fileOrigins,
+		fileCDNs,
 		streamSigner,
 		config,
 		s3Client,
@@ -394,23 +394,23 @@ func main() {
 	}
 }
 
-// buildFileOrigins signs each configured file origin. An origin without domain
-// or key stays in the map without a signer, so its files are left out.
-func buildFileOrigins(configs []fileOriginConfig) map[string]graphapimodel.FileOrigin {
-	out := map[string]graphapimodel.FileOrigin{}
+// buildFileCDNs builds a signer per file CDN. A CDN without domain or key stays
+// in the map without a signer, so its files are left out.
+func buildFileCDNs(configs []fileCDNConfig) map[string]graphapimodel.FileCDN {
+	out := map[string]graphapimodel.FileCDN{}
 	for _, c := range configs {
 		if _, dup := out[c.Storage]; dup {
-			log.L.Panic().Str("storage", c.Storage).Msg("duplicate file origin")
+			log.L.Panic().Str("storage", c.Storage).Msg("duplicate file cdn")
 		}
-		o := graphapimodel.FileOrigin{Domain: c.Domain}
+		o := graphapimodel.FileCDN{Domain: c.Domain}
 		if c.Domain == "" || c.IoriverSigning.KeyPath == "" {
-			log.L.Warn().Str("storage", c.Storage).Msg("file origin not configured; its files are left out")
+			log.L.Warn().Str("storage", c.Storage).Msg("file cdn not configured; its files are left out")
 			out[c.Storage] = o
 			continue
 		}
 		signer, err := signing.NewSigner(c.IoriverSigning)
 		if err != nil {
-			log.L.Panic().Err(err).Str("storage", c.Storage).Msg("failed to init file origin signer")
+			log.L.Panic().Err(err).Str("storage", c.Storage).Msg("failed to init file cdn signer")
 		}
 		o.Signer = signer
 		out[c.Storage] = o
