@@ -209,7 +209,7 @@ func main() {
 
 // newB2Client is an S3 client for the B2 bucket, or nil when not configured.
 func newB2Client(c b2Config) *s3.Client {
-	if c.Endpoint == "" || c.KeyID == "" || c.AppKey == "" || c.Bucket == "" {
+	if c.Endpoint == "" || c.Region == "" || c.KeyID == "" || c.AppKey == "" || c.Bucket == "" {
 		log.L.Warn().Msg("B2 import not configured; asset.b2.delivered events will fail")
 		return nil
 	}

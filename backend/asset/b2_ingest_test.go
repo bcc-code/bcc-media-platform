@@ -61,7 +61,9 @@ func TestB2AssetFromJSON(t *testing.T) {
 	assert.Equal(t, "/TITLE-1/cmaf/index.m3u8", s.Path, "stream path is the URL path, with a leading slash")
 	assert.Equal(t, common.TypeHLSCmaf, s.Type, "type defaults to hls_cmaf")
 	assert.Equal(t, null.StringFrom("cmaf"), s.ConfigurationID)
-	assert.Equal(t, []string{"eng", "nor"}, s.AudioLanguages)
+	assert.Equal(t, []string{"en", "no"}, s.AudioLanguages, "legacy codes are mapped like the AWS import")
+	assert.Equal(t, null.StringFrom("no"), want.Files[0].AudioLanguage)
+	assert.Equal(t, null.StringFrom("video"), want.PrimaryMediaType)
 	require.Len(t, want.Files, 1)
 	assert.Equal(t, "TITLE-1/mux/a_nor.mp4", want.Files[0].Path)
 	assert.False(t, want.Files[0].SubtitleLanguage.Valid, "empty language is NULL")
@@ -78,13 +80,18 @@ func TestB2AssetFromJSONRejects(t *testing.T) {
 		"file without mime": func(m *B2IngestJSON) { m.Files[0].Mime = "" },
 		"duplicate path":    func(m *B2IngestJSON) { m.Files[0].Path = "cmaf/index.m3u8" },
 		"bad subtitle path": func(m *B2IngestJSON) { m.Subtitles["nor"] = "../x.vtt" },
+		"dash stream":       func(m *B2IngestJSON) { m.Streams[0].Type = "dash" },
+		"master not index":  func(m *B2IngestJSON) { m.Streams[0].Path = "cmaf/master.m3u8" },
+		"hash in key":       func(m *B2IngestJSON) { m.Streams[0].Path = "Show#1/index.m3u8" },
+		"bad media type":    func(m *B2IngestJSON) { m.PrimaryMediaType = "image" },
 	}
 	for name, mutate := range cases {
 		t.Run(name, func(t *testing.T) {
 			m := validB2JSON()
 			mutate(&m)
 			_, err := b2AssetFromJSON("TITLE-1", m)
-			assert.Error(t, err)
+			require.Error(t, err)
+			assert.ErrorIs(t, err, ErrB2PackageInvalid, "invalid packages are not retried")
 		})
 	}
 }
@@ -116,6 +123,7 @@ func TestLoadB2Package(t *testing.T) {
 	_, err = loadB2Package(context.Background(), store, "TITLE-1/pkg.json")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "TITLE-1/subs/nor.vtt")
+	assert.ErrorIs(t, err, ErrB2PackageInvalid)
 
 	_, err = loadB2Package(context.Background(), store, "pkg.json")
 	assert.Error(t, err, "json must be in a folder")
@@ -132,22 +140,35 @@ func TestPlanB2Sync(t *testing.T) {
 	}
 	streams := []common.Stream{{
 		ID: 1, Path: "/TITLE-1/cmaf/index.m3u8", Type: common.TypeHLSCmaf, ConfigurationId: null.StringFrom("cmaf"),
-		AudioLanguages: []string{"nor", "eng"}, SubtitleLanguages: []string{"nor"},
+		AudioLanguages: []string{"no", "en"}, SubtitleLanguages: []string{"no"},
 	}}
 	files := []common.File{{
 		ID: 2, Path: "TITLE-1/mux/a_nor.mp4", Type: "video", Storage: common.StorageB2, MimeType: "video/mp4",
-		AudioLanguage: null.StringFrom("nor"), Resolution: "1920x1080", Size: 1234,
+		AudioLanguage: null.StringFrom("no"), Resolution: "1920x1080", Size: 1234,
 	}}
 
 	t.Run("unchanged", func(t *testing.T) {
 		assert.True(t, planB2Sync(asset, streams, files, want).empty())
 	})
 
+	t.Run("unpublished by an editor stays unpublished", func(t *testing.T) {
+		a := asset
+		a.Status = null.StringFrom("unlisted")
+		assert.True(t, planB2Sync(a, streams, files, want).empty())
+	})
+
+	t.Run("file stored elsewhere is moved to b2", func(t *testing.T) {
+		f := []common.File{files[0]}
+		f[0].Storage = common.StorageS3Assets
+		p := planB2Sync(asset, streams, f, want)
+		require.Len(t, p.UpdateFiles, 1)
+	})
+
 	t.Run("new audio track, new and removed file, renamed", func(t *testing.T) {
 		w := want
 		w.Name = "New title"
 		w.Streams = []b2Stream{want.Streams[0]}
-		w.Streams[0].AudioLanguages = []string{"deu", "eng", "nor"}
+		w.Streams[0].AudioLanguages = []string{"de", "en", "no"}
 		w.Files = []b2File{{Path: "TITLE-1/mux/b_deu.mp4", MimeType: "video/mp4", Size: 1}}
 
 		p := planB2Sync(asset, streams, files, w)
@@ -177,4 +198,11 @@ func TestPlanB2Sync(t *testing.T) {
 		require.Len(t, p.UpdateFiles, 1)
 		assert.Equal(t, int32(2), p.UpdateFiles[0].ID)
 	})
+}
+
+func TestUnknownB2Languages(t *testing.T) {
+	want, err := b2AssetFromJSON("TITLE-1", validB2JSON())
+	require.NoError(t, err)
+	assert.Empty(t, unknownB2Languages(want, []string{"no", "en"}))
+	assert.Equal(t, []string{"en"}, unknownB2Languages(want, []string{"no"}))
 }

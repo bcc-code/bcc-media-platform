@@ -231,6 +231,7 @@ SET audio_language_id    = @audio_language_id,
     resolution           = @resolution,
     mime_type            = @mime_type,
     type                 = @type,
+    storage              = @storage,
     date_updated         = NOW()
 WHERE id = @id;
 
@@ -238,3 +239,6 @@ WHERE id = @id;
 DELETE
 FROM assetfiles
 WHERE id = @id;
+
+-- name: LockAssetStoragePath :exec
+SELECT pg_advisory_xact_lock(hashtext(@main_storage_path::text));

@@ -52,6 +52,12 @@ func KnownLanguageCodes() []string {
 	return lo.Uniq(lo.Values(langMap))
 }
 
+// LegacyLanguageCode maps a legacy code (e.g. "nor") to its 639-1 code.
+func LegacyLanguageCode(code string) (string, bool) {
+	c, ok := langMap[code]
+	return c, ok
+}
+
 // LegacyLanguageCodeTo639_1 converts language codes used in the legacy system and
 // the smil file to proper ISO 639-1 codes as used in our DB
 func LegacyLanguageCodeTo639_1(code string) string {

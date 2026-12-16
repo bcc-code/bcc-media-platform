@@ -9,6 +9,7 @@ import (
 	"io"
 	"maps"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -25,6 +26,19 @@ import (
 	"go.opentelemetry.io/otel"
 	"gopkg.in/guregu/null.v4"
 )
+
+// ErrB2PackageInvalid marks a package that will not import as delivered
+// (invalid JSON, missing files, unknown language). Retrying does not help;
+// other errors are transient.
+var ErrB2PackageInvalid = merry.Sentinel("b2 package invalid")
+
+// b2KeyRegex limits stream keys to characters the stream-proxy passes to the
+// CDN unescaped.
+var b2KeyRegex = regexp.MustCompile(`^[A-Za-z0-9._/-]+$`)
+
+func invalidB2(format string, args ...any) error {
+	return merry.Wrap(ErrB2PackageInvalid, merry.WithMessagef(format, args...))
+}
 
 // B2IngestJSON is the package JSON delivered next to already packaged material
 // on B2. It follows IngestJSONMeta, with streams instead of a SMIL file. Paths
@@ -77,6 +91,10 @@ type s3B2Store struct {
 func (s s3B2Store) read(ctx context.Context, key string) ([]byte, error) {
 	out, err := s.client.GetObject(ctx, &s3.GetObjectInput{Bucket: s.bucket, Key: aws.String(key)})
 	if err != nil {
+		var nsk *s3types.NoSuchKey
+		if errors.As(err, &nsk) {
+			return nil, invalidB2("b2 ingest: not found in B2: %s", key)
+		}
 		return nil, merry.Wrap(err, merry.WithMessagef("read b2://%s/%s", aws.ToString(s.bucket), key))
 	}
 	defer utils.LogError(out.Body.Close)
@@ -90,7 +108,7 @@ func readB2JSON(ctx context.Context, store b2Store, key string, obj any) error {
 		return err
 	}
 	if err := json.Unmarshal(b, obj); err != nil {
-		return merry.Wrap(err, merry.WithMessagef("parse %s", key))
+		return invalidB2("b2 ingest: parse %s: %v", key, err)
 	}
 	return nil
 }
@@ -186,7 +204,7 @@ func loadB2Package(ctx context.Context, store b2Store, jsonKey string) (b2Asset,
 	jsonKey = strings.TrimPrefix(jsonKey, "/")
 	base := path.Dir(jsonKey)
 	if jsonKey == "" || base == "." {
-		return b2Asset{}, merry.Errorf("b2 ingest: json must be in a folder: %q", jsonKey)
+		return b2Asset{}, invalidB2("b2 ingest: json must be in a folder: %q", jsonKey)
 	}
 
 	var meta B2IngestJSON
@@ -226,7 +244,7 @@ func loadB2Package(ctx context.Context, store b2Store, jsonKey string) (b2Asset,
 		return b2Asset{}, err
 	}
 	if len(missing) > 0 {
-		return b2Asset{}, merry.Errorf("b2 ingest: missing in B2: %s", strings.Join(missing, ", "))
+		return b2Asset{}, invalidB2("b2 ingest: missing in B2: %s", strings.Join(missing, ", "))
 	}
 	return want, nil
 }
@@ -253,6 +271,10 @@ func b2AssetFromJSON(base string, meta B2IngestJSON) (b2Asset, error) {
 	if len(meta.Streams) == 0 {
 		errs = append(errs, "streams is empty")
 	}
+	mediaType := strings.ToLower(meta.PrimaryMediaType)
+	if mediaType != "" && mediaType != "video" && mediaType != "audio" {
+		errs = append(errs, fmt.Sprintf("primary_media_type: %q is not video or audio", meta.PrimaryMediaType))
+	}
 
 	want := b2Asset{
 		StoragePath:      base,
@@ -260,7 +282,7 @@ func b2AssetFromJSON(base string, meta B2IngestJSON) (b2Asset, error) {
 		Duration:         int32(durationMeta.DurationInS),
 		MediabankenID:    null.NewString(meta.ID, meta.ID != ""),
 		Source:           null.NewString(meta.Source, meta.Source != ""),
-		PrimaryMediaType: null.NewString(meta.PrimaryMediaType, meta.PrimaryMediaType != ""),
+		PrimaryMediaType: null.NewString(mediaType, mediaType != ""),
 	}
 
 	seen := map[string]bool{}
@@ -277,13 +299,23 @@ func b2AssetFromJSON(base string, meta B2IngestJSON) (b2Asset, error) {
 		if typ == "" {
 			typ = common.TypeHLSCmaf
 		}
+		// The stream-proxy only serves HLS, and treats only index.m3u8 as the master.
+		if typ != common.TypeHLSCmaf && typ != common.TypeHLSTS {
+			errs = append(errs, fmt.Sprintf("streams[%d].type: %q is not hls_cmaf or hls_ts", i, s.Type))
+		}
+		if path.Base(key) != "index.m3u8" {
+			errs = append(errs, fmt.Sprintf("streams[%d].path: master must be index.m3u8, got %q", i, s.Path))
+		}
+		if !b2KeyRegex.MatchString(key) {
+			errs = append(errs, fmt.Sprintf("streams[%d].path: %q has characters outside [A-Za-z0-9._/-]", i, key))
+		}
 		want.Streams = append(want.Streams, b2Stream{
 			// Leading slash like MediaPackage stream paths: it is the URL path.
 			Path:              "/" + key,
 			Type:              typ,
 			ConfigurationID:   null.NewString(s.Configuration, s.Configuration != ""),
-			AudioLanguages:    sortedUniq(s.AudioLanguages),
-			SubtitleLanguages: sortedUniq(s.SubtitleLanguages),
+			AudioLanguages:    normalizeLanguages(s.AudioLanguages),
+			SubtitleLanguages: normalizeLanguages(s.SubtitleLanguages),
 		})
 	}
 
@@ -302,8 +334,8 @@ func b2AssetFromJSON(base string, meta B2IngestJSON) (b2Asset, error) {
 		want.Files = append(want.Files, b2File{
 			Path:             key,
 			MimeType:         f.Mime,
-			AudioLanguage:    null.NewString(f.AudioLanguage, f.AudioLanguage != ""),
-			SubtitleLanguage: null.NewString(f.SubtitleLanguage, f.SubtitleLanguage != ""),
+			AudioLanguage:    languageOrNull(f.AudioLanguage),
+			SubtitleLanguage: languageOrNull(f.SubtitleLanguage),
 			Resolution:       null.NewString(f.Resolution, f.Resolution != ""),
 		})
 	}
@@ -320,9 +352,49 @@ func b2AssetFromJSON(base string, meta B2IngestJSON) (b2Asset, error) {
 	}
 
 	if len(errs) > 0 {
-		return b2Asset{}, merry.Errorf("b2 ingest: invalid package json: %s", strings.Join(errs, "; "))
+		return b2Asset{}, invalidB2("b2 ingest: invalid package json: %s", strings.Join(errs, "; "))
 	}
 	return want, nil
+}
+
+// normalizeLanguage maps legacy codes (nor, eng) to languages.code like the
+// AWS import does; other codes are kept as given.
+func normalizeLanguage(code string) string {
+	if mapped, ok := utils.LegacyLanguageCode(code); ok {
+		return mapped
+	}
+	return code
+}
+
+func normalizeLanguages(in []string) []string {
+	out := make([]string, 0, len(in))
+	for _, l := range in {
+		out = append(out, normalizeLanguage(l))
+	}
+	return sortedUniq(out)
+}
+
+func languageOrNull(code string) null.String {
+	code = normalizeLanguage(code)
+	return null.NewString(code, code != "")
+}
+
+// unknownB2Languages lists the package's language codes missing from languages.
+func unknownB2Languages(want b2Asset, known []string) []string {
+	var codes []string
+	for _, s := range want.Streams {
+		codes = append(codes, s.AudioLanguages...)
+		codes = append(codes, s.SubtitleLanguages...)
+	}
+	for _, f := range want.Files {
+		if f.AudioLanguage.Valid {
+			codes = append(codes, f.AudioLanguage.String)
+		}
+		if f.SubtitleLanguage.Valid {
+			codes = append(codes, f.SubtitleLanguage.String)
+		}
+	}
+	return slices.DeleteFunc(sortedUniq(codes), func(c string) bool { return slices.Contains(known, c) })
 }
 
 func sortedUniq(in []string) []string {
@@ -363,9 +435,10 @@ func (p b2Plan) empty() bool {
 // are matched by path.
 func planB2Sync(asset sqlc.AssetByStoragePathAndEncodingRow, streams []common.Stream, files []common.File, want b2Asset) b2Plan {
 	var p b2Plan
+	// Status is left as the editors set it.
 	p.UpdateAsset = asset.Name != want.Name || asset.Duration != want.Duration ||
 		asset.MediabankenID != want.MediabankenID || asset.Source != want.Source ||
-		asset.PrimaryMediaType != want.PrimaryMediaType || asset.Status.String != string(common.StatusPublished)
+		asset.PrimaryMediaType != want.PrimaryMediaType
 
 	have := map[string]common.Stream{}
 	for _, s := range streams {
@@ -435,6 +508,20 @@ func syncB2Asset(ctx context.Context, db *sql.DB, queries *sqlc.Queries, want b2
 	}()
 	q := queries.WithTx(tx)
 
+	known, err := q.GetLanguageKeys(ctx)
+	if err != nil {
+		return false, 0, merry.Wrap(err)
+	}
+	if unknown := unknownB2Languages(want, known); len(unknown) > 0 {
+		err = invalidB2("b2 ingest: unknown language codes: %s", strings.Join(unknown, ", "))
+		return false, 0, err
+	}
+
+	// Serializes deliveries of the same folder, so two cannot both create it.
+	if err = q.LockAssetStoragePath(ctx, want.StoragePath); err != nil {
+		return false, 0, merry.Wrap(err)
+	}
+
 	existing, err := q.AssetByStoragePathAndEncoding(ctx, sqlc.AssetByStoragePathAndEncodingParams{
 		MainStoragePath: want.StoragePath,
 		EncodingVersion: common.EncodingVersionB2V1,
@@ -445,7 +532,9 @@ func syncB2Asset(ctx context.Context, db *sql.DB, queries *sqlc.Queries, want b2
 	}
 
 	var plan b2Plan
+	status := existing.Status
 	if isNew {
+		status = null.StringFrom(string(common.StatusPublished))
 		assetID, err = q.InsertAsset(ctx, sqlc.InsertAssetParams{
 			Name:             want.Name,
 			MediabankenID:    want.MediabankenID,
@@ -477,7 +566,7 @@ func syncB2Asset(ctx context.Context, db *sql.DB, queries *sqlc.Queries, want b2
 		}
 	}
 
-	if err = applyB2Plan(ctx, q, assetID, want, plan); err != nil {
+	if err = applyB2Plan(ctx, q, assetID, status, want, plan); err != nil {
 		return false, 0, err
 	}
 	if err = tx.Commit(); err != nil {
@@ -486,7 +575,7 @@ func syncB2Asset(ctx context.Context, db *sql.DB, queries *sqlc.Queries, want b2
 	return true, assetID, nil
 }
 
-func applyB2Plan(ctx context.Context, q *sqlc.Queries, assetID int32, want b2Asset, p b2Plan) error {
+func applyB2Plan(ctx context.Context, q *sqlc.Queries, assetID int32, status null.String, want b2Asset, p b2Plan) error {
 	if p.UpdateAsset {
 		err := q.UpdateAssetMetadata(ctx, sqlc.UpdateAssetMetadataParams{
 			ID:               assetID,
@@ -495,7 +584,7 @@ func applyB2Plan(ctx context.Context, q *sqlc.Queries, assetID int32, want b2Ass
 			MediabankenID:    want.MediabankenID,
 			Source:           want.Source,
 			PrimaryMediaType: want.PrimaryMediaType,
-			Status:           null.StringFrom(string(common.StatusPublished)),
+			Status:           status,
 		})
 		if err != nil {
 			return merry.Wrap(err)
@@ -558,6 +647,7 @@ func applyB2Plan(ctx context.Context, q *sqlc.Queries, assetID int32, want b2Ass
 			Resolution:         u.File.Resolution,
 			MimeType:           u.File.MimeType,
 			Type:               "video",
+			Storage:            common.StorageB2,
 		})
 		if err != nil {
 			return merry.Wrap(err)

@@ -384,6 +384,15 @@ func (q *Queries) ListUnusedAssets(ctx context.Context, arg ListUnusedAssetsPara
 	return items, nil
 }
 
+const lockAssetStoragePath = `-- name: LockAssetStoragePath :exec
+SELECT pg_advisory_xact_lock(hashtext($1::text))
+`
+
+func (q *Queries) LockAssetStoragePath(ctx context.Context, mainStoragePath string) error {
+	_, err := q.db.ExecContext(ctx, lockAssetStoragePath, mainStoragePath)
+	return err
+}
+
 const updateAssetArn = `-- name: UpdateAssetArn :exec
 UPDATE assets
 SET aws_arn = $1
@@ -408,8 +417,9 @@ SET audio_language_id    = $1,
     resolution           = $4,
     mime_type            = $5,
     type                 = $6,
+    storage              = $7,
     date_updated         = NOW()
-WHERE id = $7
+WHERE id = $8
 `
 
 type UpdateAssetFileParams struct {
@@ -419,6 +429,7 @@ type UpdateAssetFileParams struct {
 	Resolution         null_v4.String `db:"resolution" json:"resolution"`
 	MimeType           string         `db:"mime_type" json:"mimeType"`
 	Type               string         `db:"type" json:"type"`
+	Storage            string         `db:"storage" json:"storage"`
 	ID                 int32          `db:"id" json:"id"`
 }
 
@@ -430,6 +441,7 @@ func (q *Queries) UpdateAssetFile(ctx context.Context, arg UpdateAssetFileParams
 		arg.Resolution,
 		arg.MimeType,
 		arg.Type,
+		arg.Storage,
 		arg.ID,
 	)
 	return err
