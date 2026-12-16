@@ -21,6 +21,7 @@ import (
 	graphadmingenerated "github.com/bcc-code/bcc-media-platform/backend/graph/admin/generated"
 	graphapi "github.com/bcc-code/bcc-media-platform/backend/graph/api"
 	graphapigenerated "github.com/bcc-code/bcc-media-platform/backend/graph/api/generated"
+	graphapimodel "github.com/bcc-code/bcc-media-platform/backend/graph/api/model"
 	apiextension "github.com/bcc-code/bcc-media-platform/backend/graph/extension"
 	"github.com/bcc-code/bcc-media-platform/backend/graph/gqltracer"
 	graphpublic "github.com/bcc-code/bcc-media-platform/backend/graph/public"
@@ -28,7 +29,6 @@ import (
 	"github.com/bcc-code/bcc-media-platform/backend/log"
 	"github.com/bcc-code/bcc-media-platform/backend/remotecache"
 	"github.com/bcc-code/bcc-media-platform/backend/search"
-	"github.com/bcc-code/bcc-media-platform/backend/signing"
 	"github.com/bcc-code/bcc-media-platform/backend/sqlc"
 	"github.com/bcc-code/bcc-media-platform/backend/streamtoken"
 	"github.com/bcc-code/bcc-media-platform/backend/user"
@@ -47,7 +47,7 @@ func graphqlHandler(
 	loaders *loaders.BatchLoaders,
 	searchService *search.Service,
 	emailService *email.Service,
-	fileSigner *signing.CloudFrontSigner,
+	cdns map[string]graphapimodel.CDN,
 	streamSigner *streamtoken.Signer,
 	config envConfig,
 	s3client *s3.Client,
@@ -67,10 +67,9 @@ func graphqlHandler(
 		PersonalizedLoaders:   personalizedLoaderFactory(queries),
 		SearchService:         searchService,
 		EmailService:          emailService,
-		FileSigner:            fileSigner,
+		CDNs:                  cdns,
 		StreamURLSigner:       streamSigner,
 		S3Client:              s3client,
-		APIConfig:             config.CDNConfig,
 		AWSConfig:             config.AWS,
 		RedirectConfig:        config.Redirect,
 		LiveApp:               config.LiveApp,

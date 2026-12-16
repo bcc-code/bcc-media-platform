@@ -369,7 +369,9 @@ func (r *episodeResolver) toFiles(ctx context.Context, rows []*common.File, audi
 		if len(audioLanguages) > 0 && !lo.Contains(audioLanguages, f.AudioLanguage.String) {
 			continue
 		}
-		out = append(out, model.FileFrom(ctx, r.FileSigner, r.Resolver.APIConfig.GetFilesCDNDomain(), f))
+		if file := model.FileFrom(ctx, r.fileSigners(), f); file != nil {
+			out = append(out, file)
+		}
 	}
 	return out
 }

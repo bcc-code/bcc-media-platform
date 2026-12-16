@@ -7,38 +7,63 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/aws/aws-sdk-go-v2/feature/cloudfront/sign"
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/streamtoken"
 )
 
-type fileSigner interface {
-	SignWithPolicy(string, *sign.Policy) (string, error)
+type cdnFileSigner interface {
+	SignRawQuery(resource string, duration time.Duration) (string, error)
 }
 
 type streamURLSigner interface {
 	SignURL(streamPath string, ttl time.Duration, provider streamtoken.Provider) (string, time.Time, error)
+	SignCDNURL(streamPath string, ttl time.Duration, provider streamtoken.Provider, cdn streamtoken.CDN) (string, time.Time, error)
 }
 
-// FileFrom converts AssetFile rows to the GQL equivalents
-func FileFrom(_ context.Context, signer fileSigner, cdnDomain string, file *common.File) *File {
+// CDN is a VOD CDN host with its signer; download files are looked up by storage.
+type CDN struct {
+	// Signer is nil when the CDN is not configured; its files are left out.
+	Signer cdnFileSigner
+	Domain string
+}
+
+// FileSigners signs download files on the CDN of their storage, or of Default
+// for storages without one.
+type FileSigners struct {
+	CDNs    map[string]CDN
+	Default string
+}
+
+const fileURLExpiresAfter = 3 * time.Hour
+
+func (s FileSigners) sign(file *common.File) (string, bool) {
+	cdn, ok := s.CDNs[file.Storage]
+	if !ok {
+		cdn, ok = s.CDNs[s.Default]
+	}
+	if !ok || cdn.Signer == nil || cdn.Domain == "" {
+		return "", false
+	}
+	u := url.URL{Scheme: "https", Host: cdn.Domain, Path: file.Path}
+	q, err := cdn.Signer.SignRawQuery(u.String(), fileURLExpiresAfter)
+	if err != nil {
+		panic(err)
+	}
+	return u.String() + "?" + q, true
+}
+
+// FileFrom converts AssetFile rows to the GQL equivalents. Returns nil when the
+// file's storage has no configured signer.
+func FileFrom(_ context.Context, signers FileSigners, file *common.File) *File {
+	signed, ok := signers.sign(file)
+	if !ok {
+		return nil
+	}
+
 	var subLang *string
 	if file.SubtitleLanguage.Valid {
 		l := file.SubtitleLanguage.String
 		subLang = &l
-	}
-
-	u := url.URL{
-		Path:   file.Path,
-		Host:   cdnDomain,
-		Scheme: "https",
-	}
-
-	policy := sign.NewCannedPolicy(u.String(), time.Now().Add(3*time.Hour))
-
-	signed, err := signer.SignWithPolicy(u.String(), policy)
-	if err != nil {
-		panic(err)
 	}
 
 	return &File{
@@ -60,7 +85,15 @@ const streamUrlExpiresAfter = 6 * time.Hour
 // a stream-proxy URL with an HS256 JWT; the proxy validates the JWT and signs
 // the upstream CDN request itself.
 func StreamFrom(_ context.Context, signer streamURLSigner, stream *common.Stream, provider streamtoken.Provider) (*Stream, error) {
-	signedURL, expiresAt, err := signer.SignURL(stream.Path, streamUrlExpiresAfter, provider)
+	enc, static := common.Encodings[stream.EncodingVersion]
+	var signedURL string
+	var expiresAt time.Time
+	var err error
+	if static {
+		signedURL, expiresAt, err = signer.SignCDNURL(stream.Path, streamUrlExpiresAfter, provider, streamtoken.CDN(enc.CDN))
+	} else {
+		signedURL, expiresAt, err = signer.SignURL(stream.Path, streamUrlExpiresAfter, provider)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -72,7 +105,7 @@ func StreamFrom(_ context.Context, signer streamURLSigner, stream *common.Stream
 		AudioLanguages:    stream.AudioLanguages,
 		SubtitleLanguages: stream.SubtitleLanguages,
 		Type:              StreamType(stream.Type),
-		Downloadable:      stream.Service == "mediapackage",
+		Downloadable:      stream.Service == "mediapackage" || enc.Downloadable,
 		PrimaryMediaType:  PrimaryMediaType(stream.PrimaryMediaType),
 	}, nil
 }

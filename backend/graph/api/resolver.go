@@ -21,7 +21,6 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/bcc-code/bcc-media-platform/backend/email"
-	"github.com/bcc-code/bcc-media-platform/backend/export"
 	"github.com/bcc-code/bcc-media-platform/backend/graph/api/model"
 	"github.com/bcc-code/bcc-media-platform/backend/liveapp"
 	"github.com/bcc-code/bcc-media-platform/backend/loaders"
@@ -33,7 +32,6 @@ import (
 	cache "github.com/Code-Hex/go-generics-cache"
 	"github.com/ansel1/merry/v2"
 	"github.com/bcc-code/bcc-media-platform/backend/common"
-	"github.com/bcc-code/bcc-media-platform/backend/signing"
 	"github.com/bcc-code/bcc-media-platform/backend/sqlc"
 	"github.com/bcc-code/bcc-media-platform/backend/streamtoken"
 	"github.com/bcc-code/bcc-media-platform/backend/unleash"
@@ -84,10 +82,9 @@ type Resolver struct {
 	PersonalizedLoaders   func(ctx context.Context) *loaders.PersonalizedLoaders
 	SearchService         searchProvider
 	EmailService          *email.Service
-	FileSigner            *signing.CloudFrontSigner
+	CDNs                  map[string]model.CDN
 	StreamURLSigner       *streamtoken.Signer
 	S3Client              *s3.Client
-	APIConfig             apiConfig
 	AWSConfig             awsConfig
 	AnalyticsIDFactory    func(ctx context.Context) string
 	RedirectConfig        redirectConfig
@@ -171,8 +168,8 @@ func pickProviderFromFlag(ctx context.Context, flag string) streamtoken.Provider
 	return streamtoken.ProviderUnspecified
 }
 
-func (r *Resolver) GetCDNConfig() export.CDNConfig {
-	return r.APIConfig
+func (r *Resolver) fileSigners() model.FileSigners {
+	return model.FileSigners{CDNs: r.CDNs, Default: common.StorageS3Assets}
 }
 
 func (r *Resolver) GetDatabase() *sql.DB {
@@ -181,11 +178,6 @@ func (r *Resolver) GetDatabase() *sql.DB {
 
 type awsConfig interface {
 	GetTempStorageBucket() string
-}
-
-type apiConfig interface {
-	GetVOD2Domain() string
-	GetFilesCDNDomain() string
 }
 
 type redirectConfig interface {
@@ -548,4 +540,3 @@ func (r *Resolver) getUserInfo(ctx context.Context, userID string) (auth0.UserIn
 		return info, nil
 	}, cache.WithExpiration(time.Second*2))
 }
-

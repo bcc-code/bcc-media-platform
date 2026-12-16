@@ -249,3 +249,67 @@ func TestSignURLRejectsUnexpectedPath(t *testing.T) {
 	_, _, err = signer.SignURL("/random/file.m3u8", time.Hour, ProviderUnspecified)
 	require.Error(t, err)
 }
+
+func TestSignCDNURL(t *testing.T) {
+	cfg := fakeConfig{secret: "topsecret", issuer: "iss", domain: "proxy.example.com"}
+	signer, err := NewSigner(cfg)
+	require.NoError(t, err)
+
+	streamPath := "/MY_TITLE-1234/cmaf/index.m3u8"
+	signedURL, _, err := signer.SignCDNURL(streamPath, time.Hour, ProviderUnspecified, "b2")
+	require.NoError(t, err)
+
+	parsed, err := url.Parse(signedURL)
+	require.NoError(t, err)
+	assert.Equal(t, streamPath, parsed.Path)
+
+	validator, err := NewValidator(cfg.secret, cfg.issuer)
+	require.NoError(t, err)
+	cl, err := validator.Validate(parsed.Query().Get("jwt"))
+	require.NoError(t, err)
+	assert.Equal(t, "/MY_TITLE-1234/cmaf/", cl.Base)
+	assert.Equal(t, ProviderIoriver, cl.Provider)
+	assert.Equal(t, CDN("b2"), cl.CDN)
+	assert.False(t, cl.Live)
+}
+
+func TestSignCDNURLRejectsBadPaths(t *testing.T) {
+	signer, err := NewSigner(fakeConfig{secret: "s", domain: "proxy.example.com"})
+	require.NoError(t, err)
+	for _, p := range []string{"", "index.m3u8", "/index.m3u8", "/a/../b/index.m3u8"} {
+		_, _, err := signer.SignCDNURL(p, time.Hour, ProviderUnspecified, "b2")
+		assert.Error(t, err, p)
+	}
+	_, _, err = signer.SignCDNURL("/a/b/index.m3u8", time.Hour, ProviderUnspecified, CDNMediaPackage)
+	assert.Error(t, err)
+}
+
+func TestSignURLHasNoCDNClaim(t *testing.T) {
+	cfg := fakeConfig{secret: "s", domain: "proxy.example.com"}
+	signer, err := NewSigner(cfg)
+	require.NoError(t, err)
+	signedURL, _, err := signer.SignURL("/out/v1/a/b/index.m3u8", time.Hour, ProviderUnspecified)
+	require.NoError(t, err)
+	parsed, err := url.Parse(signedURL)
+	require.NoError(t, err)
+	validator, err := NewValidator(cfg.secret, "")
+	require.NoError(t, err)
+	cl, err := validator.Validate(parsed.Query().Get("jwt"))
+	require.NoError(t, err)
+	assert.Equal(t, CDNMediaPackage, cl.CDN)
+}
+
+func TestSignCDNURLAllowsDotsInNames(t *testing.T) {
+	signer, err := NewSigner(fakeConfig{secret: "s", domain: "proxy.example.com"})
+	require.NoError(t, err)
+	_, _, err = signer.SignCDNURL("/WAIT...-1/cmaf/index.m3u8", time.Hour, ProviderUnspecified, "b2")
+	assert.NoError(t, err)
+}
+
+func TestHasParentSegment(t *testing.T) {
+	assert.True(t, HasParentSegment("/a/../b"))
+	assert.True(t, HasParentSegment(".."))
+	assert.True(t, HasParentSegment("/a/.."))
+	assert.False(t, HasParentSegment("/WAIT...-1/cmaf/index.m3u8"))
+	assert.False(t, HasParentSegment("/a/..b/c"))
+}

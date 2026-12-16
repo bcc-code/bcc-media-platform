@@ -37,6 +37,7 @@ SELECT
     s.user_updated,
     s.configuration_id,
     a.primary_media_type,
+    a.encoding_version,
     COALESCE(
                     array_agg(DISTINCT al.languages_code ORDER BY al.languages_code)
                     FILTER (WHERE al.languages_code IS NOT NULL),
@@ -56,7 +57,7 @@ FROM episodes e
 WHERE e.id = ANY ($1::int[])
 GROUP BY e.id, s.id, s.asset_id, s.date_created, s.date_updated, s.encryption_key_id,
          s.extra_metadata::text, s.legacy_videourl_id, s.path, s.service, s.status,
-         s.type, s.url, s.user_created, s.user_updated, s.configuration_id, a.primary_media_type;
+         s.type, s.url, s.user_created, s.user_updated, s.configuration_id, a.primary_media_type, a.encoding_version;
 
 -- name: getStreamsForAssets :many
 SELECT
@@ -77,6 +78,7 @@ SELECT
     s.user_updated,
     s.configuration_id,
     a.primary_media_type,
+    a.encoding_version,
     COALESCE(
                     array_agg(DISTINCT al.languages_code ORDER BY al.languages_code)
                     FILTER (WHERE al.languages_code IS NOT NULL),
@@ -94,16 +96,13 @@ FROM assets a
 WHERE a.id = ANY ($1::int[])
 GROUP BY s.id, s.asset_id, s.date_created, s.date_updated, s.encryption_key_id,
          s.extra_metadata::text, s.legacy_videourl_id, s.path, s.service, s.status,
-         s.type, s.url, s.user_created, s.user_updated, s.configuration_id, a.primary_media_type;
+         s.type, s.url, s.user_created, s.user_updated, s.configuration_id, a.primary_media_type, a.encoding_version;
 
 -- name: ListUnusedAssets :many
 SELECT a.id,
        a.main_storage_path,
        a.aws_arn,
-       EXISTS (SELECT 1
-               FROM assets o
-               WHERE o.main_storage_path = a.main_storage_path
-                 AND o.id <> a.id)::bool AS path_shared
+       a.encoding_version
 FROM assets a
 WHERE a.date_created < @created_before::timestamptz
   AND a.encoding_version IS DISTINCT FROM 'azure_media_services'
@@ -178,3 +177,64 @@ SELECT main_storage_path
 FROM assets
 WHERE id = @id
 LIMIT 1;
+
+-- name: AssetByStoragePathAndEncoding :one
+SELECT id, name, duration, mediabanken_id, source, primary_media_type, status
+FROM assets
+WHERE main_storage_path = @main_storage_path::varchar
+  AND encoding_version = @encoding_version::varchar
+ORDER BY id
+LIMIT 1;
+
+-- name: UpdateAssetMetadata :exec
+UPDATE assets
+SET name               = @name,
+    duration           = @duration,
+    mediabanken_id     = @mediabanken_id,
+    source             = @source,
+    primary_media_type = @primary_media_type,
+    status             = @status,
+    date_updated       = NOW()
+WHERE id = @id;
+
+-- name: UpdateAssetStream :exec
+UPDATE assetstreams
+SET type             = @type,
+    configuration_id = @configuration_id,
+    date_updated     = NOW()
+WHERE id = @id;
+
+-- name: DeleteAssetStreamAudioLanguages :exec
+DELETE
+FROM assetstreams_audio_languages
+WHERE assetstreams_id = @assetstreams_id;
+
+-- name: DeleteAssetStreamSubtitleLanguages :exec
+DELETE
+FROM assetstreams_subtitle_languages
+WHERE assetstreams_id = @assetstreams_id;
+
+-- name: DeleteAssetStream :exec
+DELETE
+FROM assetstreams
+WHERE id = @id;
+
+-- name: UpdateAssetFile :exec
+UPDATE assetfiles
+SET audio_language_id    = @audio_language_id,
+    subtitle_language_id = @subtitle_language_id,
+    size                 = @size,
+    resolution           = @resolution,
+    mime_type            = @mime_type,
+    type                 = @type,
+    storage              = @storage,
+    date_updated         = NOW()
+WHERE id = @id;
+
+-- name: DeleteAssetFile :exec
+DELETE
+FROM assetfiles
+WHERE id = @id;
+
+-- name: LockAssetStoragePath :exec
+SELECT pg_advisory_xact_lock(hashtext(@main_storage_path::text));

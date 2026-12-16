@@ -28,6 +28,10 @@ type envConfig struct {
 	LiveCDNDomainCloudFront string
 	LiveCDNDomainIoriver    string
 
+	// CDNs are the non-MediaPackage CDNs, by JWT `cdn` claim.
+	// Add one here to serve a new encoding (see common.Encodings).
+	CDNs []cdnConfig
+
 	CacheTTL     time.Duration
 	LiveCacheTTL time.Duration
 	SignTTL      time.Duration
@@ -42,6 +46,16 @@ type envConfig struct {
 	LiveIoriverSigning    ioriverSigningConfig
 
 	Tracing tracingConfig
+}
+
+// cdnConfig is one non-MediaPackage CDN. Each provider is optional; a CDN
+// with neither domain set is not served.
+type cdnConfig struct {
+	Name              streamtoken.CDN
+	IoriverDomain     string
+	IoriverSigning    ioriverSigningConfig
+	CloudFrontDomain  string
+	CloudFrontSigning cloudfrontSigningConfig
 }
 
 // cloudfrontSigningConfig holds the direct-CloudFront key + key id. Fastly and
@@ -138,6 +152,20 @@ func getEnvConfig() envConfig {
 		LiveOriginHost:          os.Getenv("STREAM_PROXY_LIVE_ORIGIN_HOST"),
 		LiveCDNDomainCloudFront: os.Getenv("STREAM_PROXY_LIVE_CDN_DOMAIN_CLOUDFRONT"),
 		LiveCDNDomainIoriver:    os.Getenv("STREAM_PROXY_LIVE_CDN_DOMAIN_IORIVER"),
+
+		CDNs: []cdnConfig{
+			{
+				Name:          "b2",
+				IoriverDomain: os.Getenv("B2_CDN_DOMAIN"),
+				IoriverSigning: ioriverSigningConfig{
+					KeyPath:             os.Getenv("B2_IORIVER_SIGNING_KEY_PATH"),
+					CloudFrontKeyID:     os.Getenv("B2_IORIVER_CLOUDFRONT_KEY_ID"),
+					FastlyKeyID:         os.Getenv("B2_IORIVER_FASTLY_KEY_ID"),
+					AkamaiKeyID:         os.Getenv("B2_IORIVER_AKAMAI_KEY_ID"),
+					AkamaiEncryptionKey: os.Getenv("B2_IORIVER_AKAMAI_ENCRYPTION_KEY"),
+				},
+			},
+		},
 
 		CacheTTL: parseDurationOr(os.Getenv("STREAM_PROXY_CACHE_TTL"), 10*time.Minute),
 		// Live manifests are rewritten every segment, so they are cached only

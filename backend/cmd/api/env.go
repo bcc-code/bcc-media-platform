@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/pubsub"
 	"github.com/bcc-code/bcc-media-platform/backend/unleash"
 
@@ -111,11 +112,10 @@ type adminConfig struct {
 }
 
 type cdnConfig struct {
-	ImageCDNDomain    string
-	Vod2Domain        string
-	FilesDomain       string
-	AWSSigningKeyPath string
-	AWSSigningKeyID   string
+	ImageCDNDomain string
+	// CDNs sign download files by assetfiles.storage; files of other
+	// storages use the s3_assets CDN.
+	CDNs []vodCDNConfig
 }
 
 // streamProxyConfig is what the API needs to mint stream-proxy URLs (HS256 JWT
@@ -175,25 +175,28 @@ func (r *redirectConfig) GetPrivateKey() *rsa.PrivateKey {
 	return r.jwtPrivateKey
 }
 
-// GetVOD2Domain returns the configured VOD2Domain
-func (c cdnConfig) GetVOD2Domain() string {
-	return c.Vod2Domain
+// vodCDNConfig is a VOD CDN host and key pair, serving download files of one
+// assetfiles.storage. Set only the key ids that CDN validates (e.g. only
+// CloudFrontKeyID for plain CloudFront).
+type vodCDNConfig struct {
+	Storage string
+	Domain  string
+	Signing cdnSigningConfig
 }
 
-// GetFilesCDNDomain returns the configured FilesCDNDomain
-func (c cdnConfig) GetFilesCDNDomain() string {
-	return c.FilesDomain
+type cdnSigningConfig struct {
+	KeyPath             string
+	CloudFrontKeyID     string
+	FastlyKeyID         string
+	AkamaiKeyID         string
+	AkamaiEncryptionKey string
 }
 
-// GetAwsSigningKeyPath returns the path to the AWS signing key
-func (c cdnConfig) GetAwsSigningKeyPath() string {
-	return c.AWSSigningKeyPath
-}
-
-// GetAwsSigningKeyID returns the AWS signing key
-func (c cdnConfig) GetAwsSigningKeyID() string {
-	return c.AWSSigningKeyID
-}
+func (c cdnSigningConfig) GetAwsSigningKeyPath() string   { return c.KeyPath }
+func (c cdnSigningConfig) GetAwsSigningKeyID() string     { return c.CloudFrontKeyID }
+func (c cdnSigningConfig) GetFastlySigningKeyID() string  { return c.FastlyKeyID }
+func (c cdnSigningConfig) GetAkamaiSigningKeyID() string  { return c.AkamaiKeyID }
+func (c cdnSigningConfig) GetAkamaiEncryptionKey() string { return c.AkamaiEncryptionKey }
 
 // GetTempStorageBucket returns the temporary storage bucket
 func (a awsConfig) GetTempStorageBucket() string {
@@ -249,11 +252,28 @@ func getEnvConfig() envConfig {
 			},
 		},
 		CDNConfig: cdnConfig{
-			ImageCDNDomain:    os.Getenv("IMAGE_CDN_DOMAIN"),
-			Vod2Domain:        os.Getenv("VOD2_CDN_DOMAIN"),
-			FilesDomain:       os.Getenv("FILES_CDN_DOMAIN"),
-			AWSSigningKeyID:   os.Getenv("CF_SIGNING_KEY_ID"),
-			AWSSigningKeyPath: os.Getenv("CF_SIGNING_KEY_PATH"),
+			ImageCDNDomain: os.Getenv("IMAGE_CDN_DOMAIN"),
+			CDNs: []vodCDNConfig{
+				{
+					Storage: common.StorageS3Assets,
+					Domain:  os.Getenv("FILES_CDN_DOMAIN"),
+					Signing: cdnSigningConfig{
+						KeyPath:         os.Getenv("CF_SIGNING_KEY_PATH"),
+						CloudFrontKeyID: os.Getenv("CF_SIGNING_KEY_ID"),
+					},
+				},
+				{
+					Storage: common.StorageB2,
+					Domain:  os.Getenv("B2_CDN_DOMAIN"),
+					Signing: cdnSigningConfig{
+						KeyPath:             os.Getenv("B2_IORIVER_SIGNING_KEY_PATH"),
+						CloudFrontKeyID:     os.Getenv("B2_IORIVER_CLOUDFRONT_KEY_ID"),
+						FastlyKeyID:         os.Getenv("B2_IORIVER_FASTLY_KEY_ID"),
+						AkamaiKeyID:         os.Getenv("B2_IORIVER_AKAMAI_KEY_ID"),
+						AkamaiEncryptionKey: os.Getenv("B2_IORIVER_AKAMAI_ENCRYPTION_KEY"),
+					},
+				},
+			},
 		},
 		StreamProxy: streamProxyConfig{
 			JWTSecret: os.Getenv("STREAM_JWT_SECRET"),

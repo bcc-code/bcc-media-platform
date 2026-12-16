@@ -65,6 +65,7 @@ func toStreams(items []getStreamsForAssetsRow) []common.Stream {
 			EncryptionKeyID:   s.EncryptionKeyID,
 			ConfigurationId:   s.ConfigurationID,
 			PrimaryMediaType:  primaryMediaType,
+			EncodingVersion:   s.EncodingVersion.String,
 		}
 	})
 }

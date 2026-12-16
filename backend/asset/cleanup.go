@@ -12,6 +12,7 @@ import (
 	mpvtypes "github.com/aws/aws-sdk-go-v2/service/mediapackagevod/types"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
+	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/events"
 	"github.com/bcc-code/bcc-media-platform/backend/log"
 	"github.com/bcc-code/bcc-media-platform/backend/sqlc"
@@ -26,15 +27,18 @@ const (
 
 type cleanupServices interface {
 	GetS3Client() *s3.Client
+	GetB2Client() *s3.Client
 	GetMediaPackageVOD() *mediapackagevod.Client
 	GetQueries() *sqlc.Queries
 }
 
 type cleanupConfig interface {
 	GetStorageBucket() *string
+	GetB2Bucket() *string
 }
 
-// CleanupUnused deletes assets no episode or media item references, with their S3 files and MediaPackage asset.
+// CleanupUnused deletes assets no episode or media item references, with their
+// files (S3, or B2 for B2 encodings) and MediaPackage asset.
 func CleanupUnused(ctx context.Context, s cleanupServices, c cleanupConfig, msg events.AssetsCleanup) error {
 	ctx, span := otel.Tracer("asset").Start(ctx, "CleanupUnused")
 	defer span.End()
@@ -53,19 +57,29 @@ func CleanupUnused(ctx context.Context, s cleanupServices, c cleanupConfig, msg 
 		return merry.Wrap(err)
 	}
 
-	bucket := c.GetStorageBucket()
 	var deleted, failed, objectsTotal int
 	var bytesTotal int64
 	for _, a := range assets {
-		l := log.L.With().Int32("assetID", a.ID).Str("path", a.MainStoragePath.String).Str("arn", a.AwsArn.String).Logger()
+		l := log.L.With().Int32("assetID", a.ID).Str("path", a.MainStoragePath.String).Str("arn", a.AwsArn.String).Str("encoding", a.EncodingVersion.String).Logger()
+
+		client, bucket := s.GetS3Client(), c.GetStorageBucket()
+		if _, onB2 := common.Encodings[a.EncodingVersion.String]; onB2 {
+			client, bucket = s.GetB2Client(), c.GetB2Bucket()
+			if client == nil {
+				// Keep the row, or its B2 files would be orphaned.
+				l.Error().Msg("B2 not configured; skipping B2 asset")
+				failed++
+				continue
+			}
+		}
 
 		var keys []string
 		var size int64
 		prefix := strings.TrimRight(strings.TrimSpace(a.MainStoragePath.String), "/")
-		if prefix != "" && !a.PathShared {
-			keys, size, err = listKeys(ctx, s.GetS3Client(), bucket, prefix+"/")
+		if prefix != "" {
+			keys, size, err = listKeys(ctx, client, bucket, prefix+"/")
 			if err != nil {
-				l.Error().Err(err).Msg("listing S3 objects")
+				l.Error().Err(err).Msg("listing objects")
 				failed++
 				continue
 			}
@@ -74,12 +88,12 @@ func CleanupUnused(ctx context.Context, s cleanupServices, c cleanupConfig, msg 
 		bytesTotal += size
 
 		if dryRun {
-			l.Info().Int("objects", len(keys)).Str("size", humanize.IBytes(uint64(size))).Bool("pathShared", a.PathShared).Msg("dry run: would delete unused asset")
+			l.Info().Int("objects", len(keys)).Str("size", humanize.IBytes(uint64(size))).Msg("dry run: would delete unused asset")
 			continue
 		}
 
-		if err := deleteKeys(ctx, s.GetS3Client(), bucket, keys); err != nil {
-			l.Error().Err(err).Msg("deleting S3 objects")
+		if err := deleteKeys(ctx, client, bucket, keys); err != nil {
+			l.Error().Err(err).Msg("deleting objects")
 			failed++
 			continue
 		}

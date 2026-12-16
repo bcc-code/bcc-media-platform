@@ -6,7 +6,9 @@ package streamtoken
 import (
 	"fmt"
 	"net/url"
+	"path"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -50,6 +52,16 @@ func (p Provider) Valid() bool {
 	}
 	return false
 }
+
+// CDN names the CDN the stream-proxy fetches a stream from. Carried in the
+// JWT's `cdn` claim.
+type CDN string
+
+const (
+	// CDNMediaPackage is the MediaPackage VOD/live CDN (claim absent). Other
+	// CDNs are named in the stream-proxy's CDNs config.
+	CDNMediaPackage CDN = ""
+)
 
 // DefaultPrimaryProvider is the provider claim baked into JWTs when the
 // SignURL caller passes ProviderUnspecified. ioriver is the multi-CDN identity
@@ -110,7 +122,35 @@ var streamBasePathRegex = regexp.MustCompile(`(/out/v1/[a-zA-Z0-9_-]+/[a-zA-Z0-9
 // upstream CDN; when the caller passes ProviderUnspecified,
 // DefaultPrimaryProvider is used.
 func (s *Signer) SignURL(streamPath string, ttl time.Duration, provider Provider) (string, time.Time, error) {
-	return s.sign(streamPath, ttl, provider, false)
+	base, err := mediaPackageBase(streamPath)
+	if err != nil {
+		return "", time.Time{}, err
+	}
+	return s.sign(streamPath, base, ttl, provider, CDNMediaPackage, false)
+}
+
+// SignCDNURL signs a static stream on a non-MediaPackage CDN
+// (`/<folder>/index.m3u8`). The base is the manifest's folder.
+func (s *Signer) SignCDNURL(streamPath string, ttl time.Duration, provider Provider, cdn CDN) (string, time.Time, error) {
+	if cdn == CDNMediaPackage {
+		return "", time.Time{}, fmt.Errorf("cdn is empty")
+	}
+	if !strings.HasPrefix(streamPath, "/") || HasParentSegment(streamPath) {
+		return "", time.Time{}, fmt.Errorf("invalid stream path: %s", streamPath)
+	}
+	dir := path.Dir(streamPath)
+	if dir == "/" {
+		return "", time.Time{}, fmt.Errorf("stream path has no folder: %s", streamPath)
+	}
+	return s.sign(streamPath, dir+"/", ttl, provider, cdn, false)
+}
+
+func mediaPackageBase(streamPath string) (string, error) {
+	matched := streamBasePathRegex.FindString(streamPath)
+	if matched == "" {
+		return "", fmt.Errorf("path does not match expected stream layout: %s", streamPath)
+	}
+	return matched + "/", nil
 }
 
 // liveTokenMinTTL and liveTokenHeadroom set how long a live stream JWT is
@@ -137,22 +177,21 @@ const liveTokenGrace = 20 * time.Minute
 // the returned (advertised) expiry is liveTokenGrace earlier, so playback that
 // crosses the advertised expiry keeps working while the client refreshes.
 func (s *Signer) SignLiveURL(streamPath string, ttl time.Duration, provider Provider) (string, time.Time, error) {
-	signedURL, jwtExpiry, err := s.sign(streamPath, max(liveTokenMinTTL, ttl+liveTokenHeadroom), provider, true)
+	base, err := mediaPackageBase(streamPath)
+	if err != nil {
+		return "", time.Time{}, err
+	}
+	signedURL, jwtExpiry, err := s.sign(streamPath, base, max(liveTokenMinTTL, ttl+liveTokenHeadroom), provider, CDNMediaPackage, true)
 	if err != nil {
 		return "", time.Time{}, err
 	}
 	return signedURL, jwtExpiry.Add(-liveTokenGrace), nil
 }
 
-func (s *Signer) sign(streamPath string, ttl time.Duration, provider Provider, live bool) (string, time.Time, error) {
+func (s *Signer) sign(streamPath, base string, ttl time.Duration, provider Provider, cdn CDN, live bool) (string, time.Time, error) {
 	if provider == ProviderUnspecified {
 		provider = DefaultPrimaryProvider
 	}
-	matched := streamBasePathRegex.FindString(streamPath)
-	if matched == "" {
-		return "", time.Time{}, fmt.Errorf("path does not match expected stream layout: %s", streamPath)
-	}
-	base := matched + "/"
 
 	expiresAt := time.Now().Add(ttl)
 
@@ -170,6 +209,11 @@ func (s *Signer) sign(streamPath string, ttl time.Duration, provider Provider, l
 	}
 	if err := tok.Set(claimProvider, string(provider)); err != nil {
 		return "", time.Time{}, fmt.Errorf("set provider claim: %w", err)
+	}
+	if cdn != CDNMediaPackage {
+		if err := tok.Set(claimCDN, string(cdn)); err != nil {
+			return "", time.Time{}, fmt.Errorf("set cdn claim: %w", err)
+		}
 	}
 	if live {
 		if err := tok.Set(claimLive, true); err != nil {
@@ -189,4 +233,10 @@ func (s *Signer) sign(streamPath string, ttl time.Duration, provider Provider, l
 		RawQuery: "jwt=" + url.QueryEscape(string(signed)),
 	}
 	return u.String(), expiresAt, nil
+}
+
+// HasParentSegment reports whether p has a ".." path segment. Dots inside a
+// name (e.g. "WAIT...-<uuid>") are allowed.
+func HasParentSegment(p string) bool {
+	return slices.Contains(strings.Split(p, "/"), "..")
 }

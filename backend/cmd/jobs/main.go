@@ -9,6 +9,7 @@ import (
 	awsSDKConfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/mediapackagevod"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/bcc-code/bcc-media-platform/backend/asset"
 	"github.com/bcc-code/bcc-media-platform/backend/auth0"
 	"github.com/bcc-code/bcc-media-platform/backend/cmd/jobs/server"
 	"github.com/bcc-code/bcc-media-platform/backend/events"
@@ -56,6 +57,7 @@ func main() {
 	serverConfig := server.ConfigData{
 		IngestBucket:          config.AWS.IngestBucket,
 		StorageBucket:         config.AWS.StorageBucket,
+		B2Bucket:              config.B2.Bucket,
 		TempBucket:            config.AWS.TempBucket,
 		PackagingGroupID:      config.AWS.PackagingGroupARN,
 		MediapackageRole:      config.AWS.MediapackageRoleARN,
@@ -72,6 +74,10 @@ func main() {
 
 	s3Client := s3.NewFromConfig(awsConfig)
 	mediaPackageVOD := mediapackagevod.NewFromConfig(awsConfig)
+	b2Client := asset.NewB2Client(config.B2)
+	if b2Client == nil {
+		log.L.Warn().Msg("B2 not configured; asset.b2.delivered fails and cleanup skips B2 assets")
+	}
 
 	rdb, rdbChan := utils.MustCreateRedisClient(ctx, config.Redis)
 	db, dbChan := utils.MustCreateDBClient(ctx, config.DB)
@@ -152,6 +158,7 @@ func main() {
 	services := server.ExternalServices{
 		Database:                db,
 		S3Client:                s3Client,
+		B2Client:                b2Client,
 		MediaPackageVOD:         mediaPackageVOD,
 		SearchService:           searchService,
 		EventHandler:            eventHandler,
@@ -162,7 +169,6 @@ func main() {
 		FileService:             fileService,
 		VideoManipulatorService: videomanipulatorService,
 		TranslationsService:     translationsClient,
-		CDNConfigProvider:       config.CDNConfig,
 		BatchLoaders:            loaders.InitBatchLoaders(queries, nil),
 		FileSigner:              fileSigner,
 		StreamSigner:            streamSigner,

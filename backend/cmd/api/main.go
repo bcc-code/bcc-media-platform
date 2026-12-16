@@ -6,6 +6,7 @@ import (
 	"os"
 	"time"
 
+	graphapimodel "github.com/bcc-code/bcc-media-platform/backend/graph/api/model"
 	"github.com/bcc-code/bcc-media-platform/backend/loaders"
 	"github.com/pkg/errors"
 
@@ -191,10 +192,7 @@ func main() {
 		return handler
 	})
 
-	fileSigner, err := signing.NewCloudFrontSigner(config.CDNConfig)
-	if err != nil {
-		log.L.Panic().Err(err).Msg("failed to init cloudfront file signer")
-	}
+	cdns := buildCDNs(config.CDNConfig.CDNs, common.StorageS3Assets)
 	streamSigner, err := streamtoken.NewSigner(config.StreamProxy)
 	if err != nil {
 		log.L.Panic().Err(err).Msg("failed to init stream-proxy signer")
@@ -330,7 +328,7 @@ func main() {
 		ls,
 		searchService,
 		emailService,
-		fileSigner,
+		cdns,
 		streamSigner,
 		config,
 		s3Client,
@@ -389,4 +387,34 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
+}
+
+// buildCDNs builds a signer per CDN. The default CDN is required; any
+// other CDN without domain or key stays without a signer, so its files are left out.
+func buildCDNs(configs []vodCDNConfig, defaultStorage string) map[string]graphapimodel.CDN {
+	out := map[string]graphapimodel.CDN{}
+	for _, c := range configs {
+		if _, dup := out[c.Storage]; dup {
+			log.L.Panic().Str("storage", c.Storage).Msg("duplicate cdn")
+		}
+		o := graphapimodel.CDN{Domain: c.Domain}
+		if c.Domain == "" || c.Signing.KeyPath == "" {
+			if c.Storage == defaultStorage {
+				log.L.Panic().Str("storage", c.Storage).Msg("default cdn not configured")
+			}
+			log.L.Warn().Str("storage", c.Storage).Msg("cdn not configured; its files are left out")
+			out[c.Storage] = o
+			continue
+		}
+		signer, err := signing.NewSigner(c.Signing)
+		if err != nil {
+			log.L.Panic().Err(err).Str("storage", c.Storage).Msg("failed to init cdn signer")
+		}
+		o.Signer = signer
+		out[c.Storage] = o
+	}
+	if _, ok := out[defaultStorage]; !ok {
+		log.L.Panic().Str("storage", defaultStorage).Msg("default cdn missing")
+	}
+	return out
 }

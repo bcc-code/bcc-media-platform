@@ -40,20 +40,46 @@ func (t cdnTarget) resolve(provider, defaultProvider streamtoken.Provider) (*sig
 	if provider == streamtoken.ProviderUnspecified {
 		provider = defaultProvider
 	}
+	var signer *signing.Signer
+	var host string
 	switch provider {
 	case streamtoken.ProviderCloudFront:
-		return t.cfSigner, t.cfDomain, nil
+		signer, host = t.cfSigner, t.cfDomain
 	case streamtoken.ProviderIoriver:
-		return t.ioriverSigner, t.ioriverDomain, nil
+		signer, host = t.ioriverSigner, t.ioriverDomain
 	default:
 		return nil, "", fmt.Errorf("unknown provider %q", provider)
 	}
+	if signer == nil || host == "" {
+		return nil, "", fmt.Errorf("provider %q not configured for this cdn", provider)
+	}
+	return signer, host, nil
+}
+
+// resolveAvailable is resolve for non-MediaPackage CDNs: the claimed provider
+// when the CDN has it, else whichever it has (ioriver first). The cdn-provider
+// flag picks among MediaPackage CDNs and need not apply to every CDN.
+func (t cdnTarget) resolveAvailable(provider streamtoken.Provider) (*signing.Signer, string, error) {
+	if provider != streamtoken.ProviderUnspecified && !provider.Valid() {
+		return nil, "", fmt.Errorf("unknown provider %q", provider)
+	}
+	if s, h, err := t.resolve(provider, streamtoken.ProviderIoriver); err == nil {
+		return s, h, nil
+	}
+	if t.ioriverSigner != nil && t.ioriverDomain != "" {
+		return t.ioriverSigner, t.ioriverDomain, nil
+	}
+	if t.cfSigner != nil && t.cfDomain != "" {
+		return t.cfSigner, t.cfDomain, nil
+	}
+	return nil, "", errors.New("cdn has no configured provider")
 }
 
 type proxyHandler struct {
 	validator       *streamtoken.Validator
 	vod             cdnTarget
 	live            cdnTarget
+	cdns            map[streamtoken.CDN]cdnTarget
 	liveOriginHost  string
 	httpc           *http.Client
 	defaultProvider streamtoken.Provider
@@ -67,6 +93,7 @@ func newProxyHandler(
 	validator *streamtoken.Validator,
 	vod cdnTarget,
 	live cdnTarget,
+	cdns map[streamtoken.CDN]cdnTarget,
 	httpc *http.Client,
 	cfg envConfig,
 ) *proxyHandler {
@@ -74,6 +101,7 @@ func newProxyHandler(
 		validator:       validator,
 		vod:             vod,
 		live:            live,
+		cdns:            cdns,
 		liveOriginHost:  cfg.LiveOriginHost,
 		httpc:           httpc,
 		defaultProvider: cfg.DefaultProvider,
@@ -98,13 +126,24 @@ func (h *proxyHandler) handle(c *gin.Context) {
 		return
 	}
 
-	// Live is a separate origin with its own signers and hosts; the VOD target
-	// is used otherwise.
-	target := h.vod
-	if cl.Live {
-		target = h.live
+	// Live and the other CDNs have their own hosts; the VOD target is used
+	// otherwise.
+	var signer *signing.Signer
+	var host string
+	if cl.CDN != streamtoken.CDNMediaPackage {
+		target, ok := h.cdns[cl.CDN]
+		if !ok || cl.Live {
+			c.String(http.StatusBadRequest, "unknown cdn")
+			return
+		}
+		signer, host, err = target.resolveAvailable(cl.Provider)
+	} else {
+		target := h.vod
+		if cl.Live {
+			target = h.live
+		}
+		signer, host, err = target.resolve(cl.Provider, h.defaultProvider)
 	}
-	signer, host, err := target.resolve(cl.Provider, h.defaultProvider)
 	if err != nil {
 		log.L.Warn().Err(err).Str("provider_claim", string(cl.Provider)).Msg("provider resolution failed")
 		c.String(http.StatusBadRequest, err.Error())
@@ -190,7 +229,7 @@ func timeShiftParams(c *gin.Context) string {
 // claim is treated as a path prefix; rejecting `..` in the request path keeps
 // us from being tricked into escaping it.
 func pathUnderBase(reqPath, base string) bool {
-	if strings.Contains(reqPath, "..") {
+	if streamtoken.HasParentSegment(reqPath) {
 		return false
 	}
 	if !strings.HasSuffix(base, "/") {

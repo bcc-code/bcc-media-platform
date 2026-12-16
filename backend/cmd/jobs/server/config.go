@@ -6,6 +6,7 @@ import "github.com/aws/aws-sdk-go-v2/aws"
 type ConfigData struct {
 	IngestBucket          string
 	StorageBucket         string
+	B2Bucket              string
 	TempBucket            string
 	PackagingGroupID      string
 	MediapackageRole      string
@@ -57,4 +58,9 @@ func (c ConfigData) GetCrowdinToken() string {
 // GetCrowdinProjectIDs retrieves the projects the crowdin client should sync to
 func (c ConfigData) GetCrowdinProjectIDs() []int {
 	return c.CrowdinProjectIDs
+}
+
+// GetB2Bucket holds packages imported from B2 as they are
+func (c ConfigData) GetB2Bucket() *string {
+	return aws.String(c.B2Bucket)
 }

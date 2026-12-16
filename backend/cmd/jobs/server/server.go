@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -125,6 +126,16 @@ func (s Server) ProcessMessage(c *gin.Context) {
 	switch e.Type() {
 	case events.TypeAssetDelivered:
 		err = asset.Ingest(ctx, s.services, s.config, e)
+	case events.TypeAssetB2Delivered:
+		err = asset.IngestB2(ctx, s.services, s.config, e)
+		// Transient failures (B2, DB) are nacked so Pub/Sub redelivers;
+		// a package that cannot import is acked below like other errors.
+		if err != nil && !errors.Is(err, asset.ErrB2PackageInvalid) {
+			log.L.Error().Err(err).Str("MsgId", e.ID()).Msg("b2 ingest failed, will be retried")
+			span.SetStatus(codes.Error, err.Error())
+			c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
 	case events.TypeAssetTimedMetadataDelivered:
 		msg := events.AssetTimedMetadataDelivered{}
 		err = e.DataAs(&msg)

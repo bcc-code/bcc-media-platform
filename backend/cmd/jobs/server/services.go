@@ -4,7 +4,6 @@ import (
 	"database/sql"
 
 	"github.com/bcc-code/bcc-media-platform/backend/common"
-	"github.com/bcc-code/bcc-media-platform/backend/export"
 	"github.com/bcc-code/bcc-media-platform/backend/loaders"
 	"github.com/bcc-code/bcc-media-platform/backend/signing"
 	"github.com/bcc-code/bcc-media-platform/backend/streamtoken"
@@ -25,6 +24,7 @@ import (
 // ExternalServices used by the Server
 type ExternalServices struct {
 	S3Client                *s3.Client
+	B2Client                *s3.Client
 	MediaPackageVOD         *mediapackagevod.Client
 	SearchService           *search.Service
 	EventHandler            *events.Handler
@@ -37,7 +37,6 @@ type ExternalServices struct {
 	VideoManipulatorService *videomanipulator.VideoManipulatorService
 	TranslationsService     *translations.Service
 	FilteredLoaders         loaders.LoadersWithPermissions
-	CDNConfigProvider       export.CDNConfig
 	BatchLoaders            *loaders.BatchLoaders
 	FileSigner              *signing.CloudFrontSigner
 	StreamSigner            *streamtoken.Signer
@@ -51,6 +50,11 @@ func (e ExternalServices) GetDatabase() *sql.DB {
 // GetS3Client as stored in the struct
 func (e ExternalServices) GetS3Client() *s3.Client {
 	return e.S3Client
+}
+
+// GetB2Client is nil when B2 import is not configured
+func (e ExternalServices) GetB2Client() *s3.Client {
+	return e.B2Client
 }
 
 // GetMediaPackageVOD as stored in the struct
@@ -100,10 +104,6 @@ func (e ExternalServices) GetLoadersForRoles(roles []string) *loaders.LoadersWit
 
 func (e ExternalServices) GetLoaders() *loaders.BatchLoaders {
 	return e.BatchLoaders
-}
-
-func (e ExternalServices) GetCDNConfig() export.CDNConfig {
-	return e.CDNConfigProvider
 }
 
 func (e ExternalServices) GetPersonalizedLoaders(roles []string, langPreferences common.LanguagePreferences) *loaders.PersonalizedLoaders {

@@ -56,10 +56,6 @@ import (
 // * Major change: Everything else
 const SQLiteExportDBVersion = "v0.0.5"
 
-type CDNConfig interface {
-	GetVOD2Domain() string
-}
-
 type serviceProvider interface {
 	GetDatabase() *sql.DB
 	GetQueries() *sqlc.Queries
@@ -68,11 +64,9 @@ type serviceProvider interface {
 	GetPersonalizedLoaders(roles []string, langPreferences common.LanguagePreferences) *loaders.PersonalizedLoaders
 	GetS3Client() *s3.Client
 	GetStreamSigner() *streamtoken.Signer
-	GetCDNConfig() CDNConfig
 }
 
 type serviceProviderAPI interface {
-	GetCDNConfig() CDNConfig
 	GetDatabase() *sql.DB
 	GetLoaders() *loaders.BatchLoaders
 	GetFilteredLoaders(ctx context.Context) *loaders.LoadersWithPermissions
@@ -287,6 +281,7 @@ func exportStreams(ctx context.Context, ls *loaders.BatchLoaders, streamSigner *
 		ss, err := model.StreamFrom(ctx, streamSigner, s, streamtoken.ProviderUnspecified)
 		if err != nil {
 			log.L.Debug().Err(err).Msg("Err while singing stream url")
+			continue
 		}
 
 		audios, _ := json.Marshal(s.AudioLanguages)

@@ -9,8 +9,10 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/graph/api/generated"
 	"github.com/bcc-code/bcc-media-platform/backend/graph/api/model"
+	"github.com/bcc-code/bcc-media-platform/backend/log"
 	"github.com/bcc-code/bcc-media-platform/backend/unleash"
 	"github.com/bcc-code/bcc-media-platform/backend/utils"
 	"github.com/google/uuid"
@@ -72,6 +74,17 @@ func (r *shortResolver) Streams(ctx context.Context, obj *model.Short) ([]*model
 
 	var out []*model.Stream
 	for _, s := range streams {
+		if _, static := common.Encodings[s.EncodingVersion]; static {
+			// Static encodings are packaged per variant; no MediaPackage overrides.
+			stream, err := model.StreamFrom(ctx, r.StreamURLSigner, s, selectedCDN)
+			if err != nil {
+				// Skip it rather than fail every stream of the item.
+				log.L.Warn().Err(err).Int("streamID", s.ID).Msg("cannot sign stream, skipping")
+				continue
+			}
+			out = append(out, stream)
+			continue
+		}
 		if s.ConfigurationId.Valid && s.ConfigurationId.String != "CMAF" {
 			continue
 		}
@@ -79,7 +92,9 @@ func (r *shortResolver) Streams(ctx context.Context, obj *model.Short) ([]*model
 		s.Path = strings.Replace(s.Path, "ab9e7540a3e34bee86ec6af8c7cdc342/1467e3c2761c4947ae7dc7a6c162747f", "942b3eed46ad4ec48e539fa12f81b50e/7cae744530a849bf8b2f61295c802b48", 1)
 		stream, err := model.StreamFrom(ctx, r.StreamURLSigner, s, selectedCDN)
 		if err != nil {
-			return nil, err
+			// Skip it rather than fail every stream of the item.
+			log.L.Warn().Err(err).Int("streamID", s.ID).Msg("cannot sign stream, skipping")
+			continue
 		}
 		stream.URL = stream.URL + "&aws.manifestfilter=video_height:640-1920"
 
@@ -106,7 +121,9 @@ func (r *shortResolver) Files(ctx context.Context, obj *model.Short) ([]*model.F
 
 	var out []*model.File
 	for _, f := range files {
-		out = append(out, model.FileFrom(ctx, r.FileSigner, r.Resolver.APIConfig.GetFilesCDNDomain(), f))
+		if file := model.FileFrom(ctx, r.fileSigners(), f); file != nil {
+			out = append(out, file)
+		}
 	}
 	return out, nil
 }

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"github.com/bcc-code/bcc-media-platform/backend/asset"
 	"os"
 	"strconv"
 
@@ -40,13 +41,8 @@ type videomanipulatorConfig struct {
 }
 
 type cdnConfig struct {
-	VOD2Domain        string
 	AWSSigningKeyPath string
 	AWSSigningKeyID   string
-}
-
-func (c cdnConfig) GetVOD2Domain() string {
-	return c.VOD2Domain
 }
 
 func (c cdnConfig) GetAwsSigningKeyPath() string {
@@ -71,6 +67,7 @@ func (c streamProxyConfig) GetStreamProxyDomain() string { return c.Domain }
 
 type envConfig struct {
 	AWS               awsConfig
+	B2                asset.B2Config
 	Port              string
 	DeleteIngestFiles bool
 	DB                utils.DatabaseConfig
@@ -111,6 +108,13 @@ func getEnvConfig() envConfig {
 		Port:              os.Getenv("PORT"),
 		DeleteIngestFiles: deleteIngestFilesStringBool,
 		ImageCDNDomain:    os.Getenv("IMAGE_CDN_DOMAIN"),
+		B2: asset.B2Config{
+			Endpoint: os.Getenv("B2_ENDPOINT"),
+			Region:   os.Getenv("B2_REGION"),
+			KeyID:    os.Getenv("B2_KEY_ID"),
+			AppKey:   os.Getenv("B2_APP_KEY"),
+			Bucket:   os.Getenv("B2_BUCKET"),
+		},
 		AWS: awsConfig{
 			Region:                os.Getenv("AWS_DEFAULT_REGION"),
 			PackagingGroupARN:     os.Getenv("AWS_PACKAGING_GROUP"),
@@ -180,7 +184,6 @@ func getEnvConfig() envConfig {
 			Debug:       os.Getenv("PHRASE_DEBUG") == "true",
 		},
 		CDNConfig: cdnConfig{
-			VOD2Domain:        os.Getenv("VOD2_CDN_DOMAIN"),
 			AWSSigningKeyID:   os.Getenv("CF_SIGNING_KEY_ID"),
 			AWSSigningKeyPath: os.Getenv("CF_SIGNING_KEY_PATH"),
 		},
