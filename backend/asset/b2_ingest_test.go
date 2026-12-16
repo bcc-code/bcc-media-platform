@@ -206,3 +206,36 @@ func TestUnknownB2Languages(t *testing.T) {
 	assert.Empty(t, unknownB2Languages(want, []string{"no", "en"}))
 	assert.Equal(t, []string{"en"}, unknownB2Languages(want, []string{"no"}))
 }
+
+func TestValidateB2Chapters(t *testing.T) {
+	ok := []TimedMetadata{{ContentType: "speech", Timestamp: 0}, {ContentType: "song", Timestamp: 80}}
+	assert.NoError(t, validateB2Chapters(ok, 90))
+
+	assert.ErrorIs(t, validateB2Chapters(nil, 90), ErrB2PackageInvalid)
+	assert.ErrorIs(t, validateB2Chapters([]TimedMetadata{{ContentType: "nonsense"}}, 90), ErrB2PackageInvalid)
+	assert.ErrorIs(t, validateB2Chapters([]TimedMetadata{{ContentType: "speech", Timestamp: 91}}, 90), ErrB2PackageInvalid)
+}
+
+func TestLoadB2PackageReadsChapters(t *testing.T) {
+	meta := validB2JSON()
+	meta.ChaptersFile = "chapters.json"
+	raw, err := json.Marshal(meta)
+	require.NoError(t, err)
+	chapters, err := json.Marshal([]TimedMetadata{{ContentType: "speech", Timestamp: 10, Title: "Intro"}})
+	require.NoError(t, err)
+	store := fakeB2Store{
+		objects: map[string][]byte{"TITLE-1/pkg.json": raw, "TITLE-1/chapters.json": chapters},
+		sizes: map[string]int64{
+			"TITLE-1/cmaf/index.m3u8": 1, "TITLE-1/mux/a_nor.mp4": 1, "TITLE-1/subs/nor.vtt": 1, "TITLE-1/chapters.json": 1,
+		},
+	}
+
+	want, err := loadB2Package(context.Background(), store, "TITLE-1/pkg.json")
+	require.NoError(t, err)
+	require.Len(t, want.Chapters, 1)
+	assert.Equal(t, "Intro", want.Chapters[0].Title)
+
+	store.objects["TITLE-1/chapters.json"] = []byte(`[{"content_type":"nonsense","timestamp":1}]`)
+	_, err = loadB2Package(context.Background(), store, "TITLE-1/pkg.json")
+	assert.ErrorIs(t, err, ErrB2PackageInvalid, "bad chapters reject the package before anything is written")
+}

@@ -136,6 +136,8 @@ type b2Asset struct {
 	Streams          []b2Stream
 	Files            []b2File
 	ChaptersKey      string
+	// Chapters replace this asset's chapters when the package has a chapters_file.
+	Chapters []TimedMetadata
 }
 
 type b2Stream struct {
@@ -180,20 +182,11 @@ func IngestB2(ctx context.Context, services b2Services, config b2Config, event c
 	if err != nil {
 		return err
 	}
-	l := log.L.Info().Int32("assetID", assetID).Str("json", msg.JSONMetaPath)
+	l := log.L.Info().Int32("assetID", assetID).Str("json", msg.JSONMetaPath).Int("chapters", len(want.Chapters))
 	if !changed {
 		l.Msg("b2 ingest: no changes")
 	} else {
 		l.Msg("b2 ingest: imported")
-	}
-
-	if want.ChaptersKey != "" && want.MediabankenID.Valid {
-		var tms []TimedMetadata
-		if err := readB2JSON(ctx, store, want.ChaptersKey, &tms); err != nil {
-			log.L.Error().Err(err).Str("chapters", want.ChaptersKey).Msg("b2 ingest: failed to read chapters")
-		} else if err := ingestTimedMetadataList(ctx, services, config, want.MediabankenID.String, tms); err != nil {
-			log.L.Error().Err(err).Msg("b2 ingest: failed to ingest chapters")
-		}
 	}
 	return nil
 }
@@ -246,7 +239,36 @@ func loadB2Package(ctx context.Context, store b2Store, jsonKey string) (b2Asset,
 	if len(missing) > 0 {
 		return b2Asset{}, invalidB2("b2 ingest: missing in B2: %s", strings.Join(missing, ", "))
 	}
+
+	if want.ChaptersKey != "" {
+		if err := readB2JSON(ctx, store, want.ChaptersKey, &want.Chapters); err != nil {
+			return b2Asset{}, err
+		}
+		if err := validateB2Chapters(want.Chapters, want.Duration); err != nil {
+			return b2Asset{}, err
+		}
+	}
 	return want, nil
+}
+
+// validateB2Chapters rejects chapters that would be dropped or out of range.
+func validateB2Chapters(chapters []TimedMetadata, duration int32) error {
+	if len(chapters) == 0 {
+		return invalidB2("b2 ingest: chapters_file has no chapters")
+	}
+	var errs []string
+	for i, c := range chapters {
+		if common.ContentTypes.Parse(c.ContentType) == nil {
+			errs = append(errs, fmt.Sprintf("chapters[%d].content_type: unknown %q", i, c.ContentType))
+		}
+		if c.Timestamp < 0 || c.Timestamp > float64(duration) {
+			errs = append(errs, fmt.Sprintf("chapters[%d].timestamp: %v is outside 0-%d", i, c.Timestamp, duration))
+		}
+	}
+	if len(errs) > 0 {
+		return invalidB2("b2 ingest: invalid chapters: %s", strings.Join(errs, "; "))
+	}
+	return nil
 }
 
 // b2AssetFromJSON validates the package JSON and resolves its paths under base.
@@ -560,7 +582,7 @@ func syncB2Asset(ctx context.Context, db *sql.DB, queries *sqlc.Queries, want b2
 			return false, 0, merry.Wrap(err2)
 		}
 		plan = planB2Sync(existing, streams, files, want)
-		if plan.empty() {
+		if plan.empty() && want.Chapters == nil {
 			err = tx.Rollback()
 			return false, assetID, merry.Wrap(err)
 		}
@@ -569,10 +591,29 @@ func syncB2Asset(ctx context.Context, db *sql.DB, queries *sqlc.Queries, want b2
 	if err = applyB2Plan(ctx, q, assetID, status, want, plan); err != nil {
 		return false, 0, err
 	}
+	if want.Chapters != nil {
+		if err = replaceB2Chapters(ctx, q, assetID, want.Chapters); err != nil {
+			return false, 0, err
+		}
+	}
 	if err = tx.Commit(); err != nil {
 		return false, 0, merry.Wrap(err)
 	}
-	return true, assetID, nil
+	return isNew || !plan.empty(), assetID, nil
+}
+
+// replaceB2Chapters replaces the chapters of this asset only. Unlike the
+// asset.timedmetadata.delivered event, other assets with the vxID are untouched.
+func replaceB2Chapters(ctx context.Context, q *sqlc.Queries, assetID int32, chapters []TimedMetadata) error {
+	if err := q.ClearAssetTimedMetadata(ctx, null.IntFrom(int64(assetID))); err != nil {
+		return merry.Wrap(err)
+	}
+	for _, c := range chapters {
+		if err := ingestOneTimedMetadata(ctx, q, c, []int32{assetID}, nil); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func applyB2Plan(ctx context.Context, q *sqlc.Queries, assetID int32, status null.String, want b2Asset, p b2Plan) error {
