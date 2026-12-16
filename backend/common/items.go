@@ -209,6 +209,7 @@ type Stream struct {
 	EncryptionKeyID   null.String `json:"encryptionKeyId"`
 	ConfigurationId   null.String `json:"configurationId"`
 	PrimaryMediaType  string      `json:"primaryMediaType"`
+	EncodingVersion   string      `json:"encodingVersion"`
 }
 
 type ContentType enum.Member[string]

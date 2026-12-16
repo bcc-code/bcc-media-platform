@@ -6,6 +6,7 @@ package streamtoken
 import (
 	"fmt"
 	"net/url"
+	"path"
 	"regexp"
 	"strings"
 	"time"
@@ -50,6 +51,16 @@ func (p Provider) Valid() bool {
 	}
 	return false
 }
+
+// Origin names where the stream's files live, so the stream-proxy fetches
+// from the CDN host in front of it. Carried in the JWT's `origin` claim.
+type Origin string
+
+const (
+	// OriginMediaPackage is the MediaPackage VOD/live origin (claim absent).
+	// Other origins are named in the stream-proxy's origin config.
+	OriginMediaPackage Origin = ""
+)
 
 // DefaultPrimaryProvider is the provider claim baked into JWTs when the
 // SignURL caller passes ProviderUnspecified. ioriver is the multi-CDN identity
@@ -110,7 +121,35 @@ var streamBasePathRegex = regexp.MustCompile(`(/out/v1/[a-zA-Z0-9_-]+/[a-zA-Z0-9
 // upstream CDN; when the caller passes ProviderUnspecified,
 // DefaultPrimaryProvider is used.
 func (s *Signer) SignURL(streamPath string, ttl time.Duration, provider Provider) (string, time.Time, error) {
-	return s.sign(streamPath, ttl, provider, false)
+	base, err := mediaPackageBase(streamPath)
+	if err != nil {
+		return "", time.Time{}, err
+	}
+	return s.sign(streamPath, base, ttl, provider, OriginMediaPackage, false)
+}
+
+// SignOriginURL signs a static stream on a non-MediaPackage origin
+// (`/<folder>/index.m3u8`). The base is the manifest's folder.
+func (s *Signer) SignOriginURL(streamPath string, ttl time.Duration, provider Provider, origin Origin) (string, time.Time, error) {
+	if origin == OriginMediaPackage {
+		return "", time.Time{}, fmt.Errorf("origin is empty")
+	}
+	if !strings.HasPrefix(streamPath, "/") || strings.Contains(streamPath, "..") {
+		return "", time.Time{}, fmt.Errorf("invalid stream path: %s", streamPath)
+	}
+	dir := path.Dir(streamPath)
+	if dir == "/" {
+		return "", time.Time{}, fmt.Errorf("stream path has no folder: %s", streamPath)
+	}
+	return s.sign(streamPath, dir+"/", ttl, provider, origin, false)
+}
+
+func mediaPackageBase(streamPath string) (string, error) {
+	matched := streamBasePathRegex.FindString(streamPath)
+	if matched == "" {
+		return "", fmt.Errorf("path does not match expected stream layout: %s", streamPath)
+	}
+	return matched + "/", nil
 }
 
 // liveTokenMinTTL and liveTokenHeadroom set how long a live stream JWT is
@@ -137,22 +176,21 @@ const liveTokenGrace = 20 * time.Minute
 // the returned (advertised) expiry is liveTokenGrace earlier, so playback that
 // crosses the advertised expiry keeps working while the client refreshes.
 func (s *Signer) SignLiveURL(streamPath string, ttl time.Duration, provider Provider) (string, time.Time, error) {
-	signedURL, jwtExpiry, err := s.sign(streamPath, max(liveTokenMinTTL, ttl+liveTokenHeadroom), provider, true)
+	base, err := mediaPackageBase(streamPath)
+	if err != nil {
+		return "", time.Time{}, err
+	}
+	signedURL, jwtExpiry, err := s.sign(streamPath, base, max(liveTokenMinTTL, ttl+liveTokenHeadroom), provider, OriginMediaPackage, true)
 	if err != nil {
 		return "", time.Time{}, err
 	}
 	return signedURL, jwtExpiry.Add(-liveTokenGrace), nil
 }
 
-func (s *Signer) sign(streamPath string, ttl time.Duration, provider Provider, live bool) (string, time.Time, error) {
+func (s *Signer) sign(streamPath, base string, ttl time.Duration, provider Provider, origin Origin, live bool) (string, time.Time, error) {
 	if provider == ProviderUnspecified {
 		provider = DefaultPrimaryProvider
 	}
-	matched := streamBasePathRegex.FindString(streamPath)
-	if matched == "" {
-		return "", time.Time{}, fmt.Errorf("path does not match expected stream layout: %s", streamPath)
-	}
-	base := matched + "/"
 
 	expiresAt := time.Now().Add(ttl)
 
@@ -170,6 +208,11 @@ func (s *Signer) sign(streamPath string, ttl time.Duration, provider Provider, l
 	}
 	if err := tok.Set(claimProvider, string(provider)); err != nil {
 		return "", time.Time{}, fmt.Errorf("set provider claim: %w", err)
+	}
+	if origin != OriginMediaPackage {
+		if err := tok.Set(claimOrigin, string(origin)); err != nil {
+			return "", time.Time{}, fmt.Errorf("set origin claim: %w", err)
+		}
 	}
 	if live {
 		if err := tok.Set(claimLive, true); err != nil {

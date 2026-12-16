@@ -252,6 +252,7 @@ SELECT a.id,
 FROM assets a
 WHERE a.date_created < $1::timestamptz
   AND a.encoding_version IS DISTINCT FROM 'azure_media_services'
+  AND a.encoding_version IS DISTINCT FROM 'bccm-b2-v1'
   AND NOT EXISTS (SELECT 1 FROM episodes e WHERE e.asset_id = a.id)
   AND NOT EXISTS (SELECT 1 FROM episodes_assets ea WHERE ea.assets_id = a.id)
   AND NOT EXISTS (SELECT 1 FROM mediaitems m WHERE m.asset_id = a.id)
@@ -495,6 +496,7 @@ SELECT
     s.user_updated,
     s.configuration_id,
     a.primary_media_type,
+    a.encoding_version,
     COALESCE(
                     array_agg(DISTINCT al.languages_code ORDER BY al.languages_code)
                     FILTER (WHERE al.languages_code IS NOT NULL),
@@ -512,7 +514,7 @@ FROM assets a
 WHERE a.id = ANY ($1::int[])
 GROUP BY s.id, s.asset_id, s.date_created, s.date_updated, s.encryption_key_id,
          s.extra_metadata::text, s.legacy_videourl_id, s.path, s.service, s.status,
-         s.type, s.url, s.user_created, s.user_updated, s.configuration_id, a.primary_media_type
+         s.type, s.url, s.user_created, s.user_updated, s.configuration_id, a.primary_media_type, a.encoding_version
 `
 
 type getStreamsForAssetsRow struct {
@@ -533,6 +535,7 @@ type getStreamsForAssetsRow struct {
 	UserUpdated       uuid.NullUUID         `db:"user_updated" json:"userUpdated"`
 	ConfigurationID   null_v4.String        `db:"configuration_id" json:"configurationId"`
 	PrimaryMediaType  null_v4.String        `db:"primary_media_type" json:"primaryMediaType"`
+	EncodingVersion   null_v4.String        `db:"encoding_version" json:"encodingVersion"`
 	AudioLanguages    []string              `db:"audio_languages" json:"audioLanguages"`
 	SubtitleLanguages []string              `db:"subtitle_languages" json:"subtitleLanguages"`
 }
@@ -564,6 +567,7 @@ func (q *Queries) getStreamsForAssets(ctx context.Context, dollar_1 []int32) ([]
 			&i.UserUpdated,
 			&i.ConfigurationID,
 			&i.PrimaryMediaType,
+			&i.EncodingVersion,
 			pq.Array(&i.AudioLanguages),
 			pq.Array(&i.SubtitleLanguages),
 		); err != nil {
@@ -599,6 +603,7 @@ SELECT
     s.user_updated,
     s.configuration_id,
     a.primary_media_type,
+    a.encoding_version,
     COALESCE(
                     array_agg(DISTINCT al.languages_code ORDER BY al.languages_code)
                     FILTER (WHERE al.languages_code IS NOT NULL),
@@ -618,7 +623,7 @@ FROM episodes e
 WHERE e.id = ANY ($1::int[])
 GROUP BY e.id, s.id, s.asset_id, s.date_created, s.date_updated, s.encryption_key_id,
          s.extra_metadata::text, s.legacy_videourl_id, s.path, s.service, s.status,
-         s.type, s.url, s.user_created, s.user_updated, s.configuration_id, a.primary_media_type
+         s.type, s.url, s.user_created, s.user_updated, s.configuration_id, a.primary_media_type, a.encoding_version
 `
 
 type getStreamsForEpisodesRow struct {
@@ -639,6 +644,7 @@ type getStreamsForEpisodesRow struct {
 	UserUpdated       uuid.NullUUID         `db:"user_updated" json:"userUpdated"`
 	ConfigurationID   null_v4.String        `db:"configuration_id" json:"configurationId"`
 	PrimaryMediaType  null_v4.String        `db:"primary_media_type" json:"primaryMediaType"`
+	EncodingVersion   null_v4.String        `db:"encoding_version" json:"encodingVersion"`
 	AudioLanguages    []string              `db:"audio_languages" json:"audioLanguages"`
 	SubtitleLanguages []string              `db:"subtitle_languages" json:"subtitleLanguages"`
 }
@@ -670,6 +676,7 @@ func (q *Queries) getStreamsForEpisodes(ctx context.Context, dollar_1 []int32) (
 			&i.UserUpdated,
 			&i.ConfigurationID,
 			&i.PrimaryMediaType,
+			&i.EncodingVersion,
 			pq.Array(&i.AudioLanguages),
 			pq.Array(&i.SubtitleLanguages),
 		); err != nil {

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/pubsub"
 	"github.com/bcc-code/bcc-media-platform/backend/unleash"
 
@@ -76,6 +77,7 @@ type envConfig struct {
 	Port          string
 	Auth0         auth0.Config
 	CDNConfig     cdnConfig
+	FileOrigins   []fileOriginConfig
 	StreamProxy   streamProxyConfig
 	Secrets       serviceSecrets
 	Redis         utils.RedisConfig
@@ -185,6 +187,28 @@ func (c cdnConfig) GetFilesCDNDomain() string {
 	return c.FilesDomain
 }
 
+// fileOriginConfig is a download file store, by assetfiles.storage, served by
+// an ioriver host with its own key pair. Files of other storages use CloudFront.
+type fileOriginConfig struct {
+	Storage        string
+	Domain         string
+	IoriverSigning ioriverSigningConfig
+}
+
+type ioriverSigningConfig struct {
+	KeyPath             string
+	CloudFrontKeyID     string
+	FastlyKeyID         string
+	AkamaiKeyID         string
+	AkamaiEncryptionKey string
+}
+
+func (c ioriverSigningConfig) GetAwsSigningKeyPath() string   { return c.KeyPath }
+func (c ioriverSigningConfig) GetAwsSigningKeyID() string     { return c.CloudFrontKeyID }
+func (c ioriverSigningConfig) GetFastlySigningKeyID() string  { return c.FastlyKeyID }
+func (c ioriverSigningConfig) GetAkamaiSigningKeyID() string  { return c.AkamaiKeyID }
+func (c ioriverSigningConfig) GetAkamaiEncryptionKey() string { return c.AkamaiEncryptionKey }
+
 // GetAwsSigningKeyPath returns the path to the AWS signing key
 func (c cdnConfig) GetAwsSigningKeyPath() string {
 	return c.AWSSigningKeyPath
@@ -254,6 +278,19 @@ func getEnvConfig() envConfig {
 			FilesDomain:       os.Getenv("FILES_CDN_DOMAIN"),
 			AWSSigningKeyID:   os.Getenv("CF_SIGNING_KEY_ID"),
 			AWSSigningKeyPath: os.Getenv("CF_SIGNING_KEY_PATH"),
+		},
+		FileOrigins: []fileOriginConfig{
+			{
+				Storage: common.StorageB2,
+				Domain:  os.Getenv("B2_CDN_DOMAIN"),
+				IoriverSigning: ioriverSigningConfig{
+					KeyPath:             os.Getenv("B2_IORIVER_SIGNING_KEY_PATH"),
+					CloudFrontKeyID:     os.Getenv("B2_IORIVER_CLOUDFRONT_KEY_ID"),
+					FastlyKeyID:         os.Getenv("B2_IORIVER_FASTLY_KEY_ID"),
+					AkamaiKeyID:         os.Getenv("B2_IORIVER_AKAMAI_KEY_ID"),
+					AkamaiEncryptionKey: os.Getenv("B2_IORIVER_AKAMAI_ENCRYPTION_KEY"),
+				},
+			},
 		},
 		StreamProxy: streamProxyConfig{
 			JWTSecret: os.Getenv("STREAM_JWT_SECRET"),

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/graph/api/generated"
 	"github.com/bcc-code/bcc-media-platform/backend/graph/api/model"
 	"github.com/bcc-code/bcc-media-platform/backend/unleash"
@@ -72,6 +73,15 @@ func (r *shortResolver) Streams(ctx context.Context, obj *model.Short) ([]*model
 
 	var out []*model.Stream
 	for _, s := range streams {
+		if _, static := common.Encodings[s.EncodingVersion]; static {
+			// Static encodings are packaged per variant; no MediaPackage overrides.
+			stream, err := model.StreamFrom(ctx, r.StreamURLSigner, s, selectedCDN)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, stream)
+			continue
+		}
 		if s.ConfigurationId.Valid && s.ConfigurationId.String != "CMAF" {
 			continue
 		}
@@ -106,7 +116,9 @@ func (r *shortResolver) Files(ctx context.Context, obj *model.Short) ([]*model.F
 
 	var out []*model.File
 	for _, f := range files {
-		out = append(out, model.FileFrom(ctx, r.FileSigner, r.Resolver.APIConfig.GetFilesCDNDomain(), f))
+		if file := model.FileFrom(ctx, r.fileSigners(), f); file != nil {
+			out = append(out, file)
+		}
 	}
 	return out, nil
 }

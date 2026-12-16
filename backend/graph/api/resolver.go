@@ -85,6 +85,7 @@ type Resolver struct {
 	SearchService         searchProvider
 	EmailService          *email.Service
 	FileSigner            *signing.CloudFrontSigner
+	FileOrigins           map[string]model.FileOrigin
 	StreamURLSigner       *streamtoken.Signer
 	S3Client              *s3.Client
 	APIConfig             apiConfig
@@ -169,6 +170,14 @@ func pickProviderFromFlag(ctx context.Context, flag string) streamtoken.Provider
 		return streamtoken.ProviderCloudFront
 	}
 	return streamtoken.ProviderUnspecified
+}
+
+func (r *Resolver) fileSigners() model.FileSigners {
+	return model.FileSigners{
+		CloudFront:       r.FileSigner,
+		CloudFrontDomain: r.APIConfig.GetFilesCDNDomain(),
+		Origins:          r.FileOrigins,
+	}
 }
 
 func (r *Resolver) GetCDNConfig() export.CDNConfig {
@@ -548,4 +557,3 @@ func (r *Resolver) getUserInfo(ctx context.Context, userID string) (auth0.UserIn
 		return info, nil
 	}, cache.WithExpiration(time.Second*2))
 }
-

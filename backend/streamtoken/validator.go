@@ -13,6 +13,7 @@ const (
 	claimBase     = "base"
 	claimProvider = "provider"
 	claimLive     = "live"
+	claimOrigin   = "origin"
 )
 
 // Validator verifies HS256 stream tokens against a shared secret.
@@ -39,6 +40,8 @@ type Claims struct {
 	// Provider names the upstream CDN; ProviderUnspecified when the claim is
 	// absent, in which case callers fall back to the configured default.
 	Provider Provider
+	// Origin names where the stream's files live; OriginMediaPackage when absent.
+	Origin Origin
 	// Live is true for livestream tokens, false for VOD.
 	Live bool
 	// Exp is the token's expiry; zero when the token has no `exp` claim.
@@ -79,6 +82,14 @@ func (v *Validator) Validate(token string) (Claims, error) {
 			return Claims{}, fmt.Errorf("provider claim is not a string")
 		}
 		out.Provider = Provider(s)
+	}
+
+	if rawOrigin, ok := tok.Get(claimOrigin); ok {
+		s, ok := rawOrigin.(string)
+		if !ok {
+			return Claims{}, fmt.Errorf("origin claim is not a string")
+		}
+		out.Origin = Origin(s)
 	}
 
 	if rawLive, ok := tok.Get(claimLive); ok {

@@ -21,6 +21,7 @@ import (
 	graphadmingenerated "github.com/bcc-code/bcc-media-platform/backend/graph/admin/generated"
 	graphapi "github.com/bcc-code/bcc-media-platform/backend/graph/api"
 	graphapigenerated "github.com/bcc-code/bcc-media-platform/backend/graph/api/generated"
+	graphapimodel "github.com/bcc-code/bcc-media-platform/backend/graph/api/model"
 	apiextension "github.com/bcc-code/bcc-media-platform/backend/graph/extension"
 	"github.com/bcc-code/bcc-media-platform/backend/graph/gqltracer"
 	graphpublic "github.com/bcc-code/bcc-media-platform/backend/graph/public"
@@ -48,6 +49,7 @@ func graphqlHandler(
 	searchService *search.Service,
 	emailService *email.Service,
 	fileSigner *signing.CloudFrontSigner,
+	fileOrigins map[string]graphapimodel.FileOrigin,
 	streamSigner *streamtoken.Signer,
 	config envConfig,
 	s3client *s3.Client,
@@ -68,6 +70,7 @@ func graphqlHandler(
 		SearchService:         searchService,
 		EmailService:          emailService,
 		FileSigner:            fileSigner,
+		FileOrigins:           fileOrigins,
 		StreamURLSigner:       streamSigner,
 		S3Client:              s3client,
 		APIConfig:             config.CDNConfig,

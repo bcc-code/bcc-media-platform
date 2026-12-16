@@ -151,7 +151,17 @@ func newTestHandler(t *testing.T) (*proxyHandler, *recordingTransport) {
 		LiveCacheTTL:    time.Minute,
 		SignTTL:         time.Hour,
 	}
-	return newProxyHandler(validator, vod, live, httpc, cfg), transport
+	b2Signer, err := signing.NewSigner(ioriverSigningConfig{
+		KeyPath:         writeTempStreamProxyPEM(t),
+		CloudFrontKeyID: "B2-IORIVER-CF-ID",
+		FastlyKeyID:     "B2-IORIVER-FS-ID",
+	})
+	require.NoError(t, err)
+	origins := map[streamtoken.Origin]cdnTarget{
+		"b2": {ioriverSigner: b2Signer, ioriverDomain: "b2.example.com"},
+	}
+
+	return newProxyHandler(validator, vod, live, origins, httpc, cfg), transport
 }
 
 func runHandler(h *proxyHandler, target string) *httptest.ResponseRecorder {
@@ -233,6 +243,59 @@ func TestHandle_UnknownProvider_400(t *testing.T) {
 	rec := runHandler(h, target)
 	assert.Equal(t, http.StatusBadRequest, rec.Code)
 	assert.Contains(t, rec.Body.String(), "unknown provider")
+	assert.Empty(t, transport.last(), "upstream must not have been called")
+}
+
+func mintTestJWTOrigin(t *testing.T, base, provider, origin string, live bool) string {
+	t.Helper()
+	tok := jwt.New()
+	require.NoError(t, tok.Set("base", base))
+	require.NoError(t, tok.Set(jwt.ExpirationKey, time.Now().Add(time.Hour)))
+	require.NoError(t, tok.Set("provider", provider))
+	require.NoError(t, tok.Set("origin", origin))
+	if live {
+		require.NoError(t, tok.Set("live", true))
+	}
+	signed, err := jwt.Sign(tok, jwt.WithKey(jwa.HS256, []byte(handlerTestSecret)))
+	require.NoError(t, err)
+	return string(signed)
+}
+
+func TestHandle_B2Origin(t *testing.T) {
+	h, transport := newTestHandler(t)
+	transport.body = []byte("#EXTM3U\n#EXT-X-VERSION:6\n#EXTINF:6,\nvideo_1_1.mp4\n")
+
+	tok := mintTestJWTOrigin(t, "/TITLE-1/cmaf/", string(streamtoken.ProviderIoriver), "b2", false)
+	rec := runHandler(h, "/TITLE-1/cmaf/video_1.m3u8?jwt="+url.QueryEscape(tok))
+	require.Equal(t, http.StatusOK, rec.Code, "body=%s", rec.Body.String())
+
+	last := transport.last()
+	assert.Equal(t, "b2.example.com", upstreamHostFor(t, last))
+	assert.Contains(t, last, "Key-Pair-Id=B2-IORIVER-CF-ID")
+	assert.Contains(t, last, "FS-Key-Id=B2-IORIVER-FS-ID")
+	assert.Contains(t, rec.Body.String(), "https://b2.example.com/TITLE-1/cmaf/video_1_1.mp4?")
+}
+
+func TestHandle_B2Origin_CloudFrontClaimFallsBackToIoriver(t *testing.T) {
+	h, transport := newTestHandler(t)
+
+	tok := mintTestJWTOrigin(t, "/TITLE-1/cmaf/", string(streamtoken.ProviderCloudFront), "b2", false)
+	rec := runHandler(h, "/TITLE-1/cmaf/index.m3u8?jwt="+url.QueryEscape(tok))
+	require.Equal(t, http.StatusOK, rec.Code, "body=%s", rec.Body.String())
+	assert.Equal(t, "b2.example.com", upstreamHostFor(t, transport.last()))
+}
+
+func TestHandle_Origin_RejectsLiveAndUnknown(t *testing.T) {
+	h, transport := newTestHandler(t)
+
+	tok := mintTestJWTOrigin(t, "/TITLE-1/cmaf/", string(streamtoken.ProviderIoriver), "b2", true)
+	rec := runHandler(h, "/TITLE-1/cmaf/index.m3u8?jwt="+url.QueryEscape(tok))
+	assert.Equal(t, http.StatusBadRequest, rec.Code)
+
+	tok = mintTestJWTOrigin(t, "/TITLE-1/cmaf/", string(streamtoken.ProviderIoriver), "rogue", false)
+	rec = runHandler(h, "/TITLE-1/cmaf/index.m3u8?jwt="+url.QueryEscape(tok))
+	assert.Equal(t, http.StatusBadRequest, rec.Code)
+
 	assert.Empty(t, transport.last(), "upstream must not have been called")
 }
 

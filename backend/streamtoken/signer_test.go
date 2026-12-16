@@ -249,3 +249,52 @@ func TestSignURLRejectsUnexpectedPath(t *testing.T) {
 	_, _, err = signer.SignURL("/random/file.m3u8", time.Hour, ProviderUnspecified)
 	require.Error(t, err)
 }
+
+func TestSignOriginURL(t *testing.T) {
+	cfg := fakeConfig{secret: "topsecret", issuer: "iss", domain: "proxy.example.com"}
+	signer, err := NewSigner(cfg)
+	require.NoError(t, err)
+
+	streamPath := "/MY_TITLE-1234/cmaf/index.m3u8"
+	signedURL, _, err := signer.SignOriginURL(streamPath, time.Hour, ProviderUnspecified, "b2")
+	require.NoError(t, err)
+
+	parsed, err := url.Parse(signedURL)
+	require.NoError(t, err)
+	assert.Equal(t, streamPath, parsed.Path)
+
+	validator, err := NewValidator(cfg.secret, cfg.issuer)
+	require.NoError(t, err)
+	cl, err := validator.Validate(parsed.Query().Get("jwt"))
+	require.NoError(t, err)
+	assert.Equal(t, "/MY_TITLE-1234/cmaf/", cl.Base)
+	assert.Equal(t, ProviderIoriver, cl.Provider)
+	assert.Equal(t, Origin("b2"), cl.Origin)
+	assert.False(t, cl.Live)
+}
+
+func TestSignOriginURLRejectsBadPaths(t *testing.T) {
+	signer, err := NewSigner(fakeConfig{secret: "s", domain: "proxy.example.com"})
+	require.NoError(t, err)
+	for _, p := range []string{"", "index.m3u8", "/index.m3u8", "/a/../b/index.m3u8"} {
+		_, _, err := signer.SignOriginURL(p, time.Hour, ProviderUnspecified, "b2")
+		assert.Error(t, err, p)
+	}
+	_, _, err = signer.SignOriginURL("/a/b/index.m3u8", time.Hour, ProviderUnspecified, OriginMediaPackage)
+	assert.Error(t, err)
+}
+
+func TestSignURLHasNoOriginClaim(t *testing.T) {
+	cfg := fakeConfig{secret: "s", domain: "proxy.example.com"}
+	signer, err := NewSigner(cfg)
+	require.NoError(t, err)
+	signedURL, _, err := signer.SignURL("/out/v1/a/b/index.m3u8", time.Hour, ProviderUnspecified)
+	require.NoError(t, err)
+	parsed, err := url.Parse(signedURL)
+	require.NoError(t, err)
+	validator, err := NewValidator(cfg.secret, "")
+	require.NoError(t, err)
+	cl, err := validator.Validate(parsed.Query().Get("jwt"))
+	require.NoError(t, err)
+	assert.Equal(t, OriginMediaPackage, cl.Origin)
+}

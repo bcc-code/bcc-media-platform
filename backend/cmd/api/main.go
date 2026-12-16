@@ -6,6 +6,7 @@ import (
 	"os"
 	"time"
 
+	graphapimodel "github.com/bcc-code/bcc-media-platform/backend/graph/api/model"
 	"github.com/bcc-code/bcc-media-platform/backend/loaders"
 	"github.com/pkg/errors"
 
@@ -195,6 +196,7 @@ func main() {
 	if err != nil {
 		log.L.Panic().Err(err).Msg("failed to init cloudfront file signer")
 	}
+	fileOrigins := buildFileOrigins(config.FileOrigins)
 	streamSigner, err := streamtoken.NewSigner(config.StreamProxy)
 	if err != nil {
 		log.L.Panic().Err(err).Msg("failed to init stream-proxy signer")
@@ -331,6 +333,7 @@ func main() {
 		searchService,
 		emailService,
 		fileSigner,
+		fileOrigins,
 		streamSigner,
 		config,
 		s3Client,
@@ -389,4 +392,28 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
+}
+
+// buildFileOrigins signs each configured file origin. An origin without domain
+// or key stays in the map without a signer, so its files are left out.
+func buildFileOrigins(configs []fileOriginConfig) map[string]graphapimodel.FileOrigin {
+	out := map[string]graphapimodel.FileOrigin{}
+	for _, c := range configs {
+		if _, dup := out[c.Storage]; dup {
+			log.L.Panic().Str("storage", c.Storage).Msg("duplicate file origin")
+		}
+		o := graphapimodel.FileOrigin{Domain: c.Domain}
+		if c.Domain == "" || c.IoriverSigning.KeyPath == "" {
+			log.L.Warn().Str("storage", c.Storage).Msg("file origin not configured; its files are left out")
+			out[c.Storage] = o
+			continue
+		}
+		signer, err := signing.NewSigner(c.IoriverSigning)
+		if err != nil {
+			log.L.Panic().Err(err).Str("storage", c.Storage).Msg("failed to init file origin signer")
+		}
+		o.Signer = signer
+		out[c.Storage] = o
+	}
+	return out
 }

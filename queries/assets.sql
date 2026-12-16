@@ -37,6 +37,7 @@ SELECT
     s.user_updated,
     s.configuration_id,
     a.primary_media_type,
+    a.encoding_version,
     COALESCE(
                     array_agg(DISTINCT al.languages_code ORDER BY al.languages_code)
                     FILTER (WHERE al.languages_code IS NOT NULL),
@@ -56,7 +57,7 @@ FROM episodes e
 WHERE e.id = ANY ($1::int[])
 GROUP BY e.id, s.id, s.asset_id, s.date_created, s.date_updated, s.encryption_key_id,
          s.extra_metadata::text, s.legacy_videourl_id, s.path, s.service, s.status,
-         s.type, s.url, s.user_created, s.user_updated, s.configuration_id, a.primary_media_type;
+         s.type, s.url, s.user_created, s.user_updated, s.configuration_id, a.primary_media_type, a.encoding_version;
 
 -- name: getStreamsForAssets :many
 SELECT
@@ -77,6 +78,7 @@ SELECT
     s.user_updated,
     s.configuration_id,
     a.primary_media_type,
+    a.encoding_version,
     COALESCE(
                     array_agg(DISTINCT al.languages_code ORDER BY al.languages_code)
                     FILTER (WHERE al.languages_code IS NOT NULL),
@@ -94,7 +96,7 @@ FROM assets a
 WHERE a.id = ANY ($1::int[])
 GROUP BY s.id, s.asset_id, s.date_created, s.date_updated, s.encryption_key_id,
          s.extra_metadata::text, s.legacy_videourl_id, s.path, s.service, s.status,
-         s.type, s.url, s.user_created, s.user_updated, s.configuration_id, a.primary_media_type;
+         s.type, s.url, s.user_created, s.user_updated, s.configuration_id, a.primary_media_type, a.encoding_version;
 
 -- name: ListUnusedAssets :many
 SELECT a.id,
@@ -107,6 +109,7 @@ SELECT a.id,
 FROM assets a
 WHERE a.date_created < @created_before::timestamptz
   AND a.encoding_version IS DISTINCT FROM 'azure_media_services'
+  AND a.encoding_version IS DISTINCT FROM 'bccm-b2-v1'
   AND NOT EXISTS (SELECT 1 FROM episodes e WHERE e.asset_id = a.id)
   AND NOT EXISTS (SELECT 1 FROM episodes_assets ea WHERE ea.assets_id = a.id)
   AND NOT EXISTS (SELECT 1 FROM mediaitems m WHERE m.asset_id = a.id)
