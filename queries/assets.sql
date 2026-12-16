@@ -101,11 +101,11 @@ GROUP BY s.id, s.asset_id, s.date_created, s.date_updated, s.encryption_key_id,
 -- name: ListUnusedAssets :many
 SELECT a.id,
        a.main_storage_path,
-       a.aws_arn
+       a.aws_arn,
+       a.encoding_version
 FROM assets a
 WHERE a.date_created < @created_before::timestamptz
   AND a.encoding_version IS DISTINCT FROM 'azure_media_services'
-  AND a.encoding_version IS DISTINCT FROM 'bccm-b2-v1'
   AND NOT EXISTS (SELECT 1 FROM episodes e WHERE e.asset_id = a.id)
   AND NOT EXISTS (SELECT 1 FROM episodes_assets ea WHERE ea.assets_id = a.id)
   AND NOT EXISTS (SELECT 1 FROM mediaitems m WHERE m.asset_id = a.id)

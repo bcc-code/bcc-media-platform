@@ -1,6 +1,7 @@
 package main
 
 import (
+	"github.com/bcc-code/bcc-media-platform/backend/asset"
 	"os"
 	"strconv"
 
@@ -24,16 +25,6 @@ type awsConfig struct {
 	IngestBucket          string
 	StorageBucket         string
 	TempBucket            string
-}
-
-// b2Config is a read-only B2 application key for importing packages that are
-// already on B2 (asset.b2.delivered). Optional: without it that import fails.
-type b2Config struct {
-	Endpoint string
-	Region   string
-	KeyID    string
-	AppKey   string
-	Bucket   string
 }
 
 type firebase struct {
@@ -76,7 +67,7 @@ func (c streamProxyConfig) GetStreamProxyDomain() string { return c.Domain }
 
 type envConfig struct {
 	AWS               awsConfig
-	B2                b2Config
+	B2                asset.B2Config
 	Port              string
 	DeleteIngestFiles bool
 	DB                utils.DatabaseConfig
@@ -117,7 +108,7 @@ func getEnvConfig() envConfig {
 		Port:              os.Getenv("PORT"),
 		DeleteIngestFiles: deleteIngestFilesStringBool,
 		ImageCDNDomain:    os.Getenv("IMAGE_CDN_DOMAIN"),
-		B2: b2Config{
+		B2: asset.B2Config{
 			Endpoint: os.Getenv("B2_ENDPOINT"),
 			Region:   os.Getenv("B2_REGION"),
 			KeyID:    os.Getenv("B2_KEY_ID"),

@@ -19,17 +19,20 @@ import (
 
 type services struct {
 	s3      *s3.Client
+	b2      *s3.Client
 	mpv     *mediapackagevod.Client
 	queries *sqlc.Queries
 }
 
 func (s services) GetS3Client() *s3.Client                     { return s.s3 }
+func (s services) GetB2Client() *s3.Client                     { return s.b2 }
 func (s services) GetMediaPackageVOD() *mediapackagevod.Client { return s.mpv }
 func (s services) GetQueries() *sqlc.Queries                   { return s.queries }
 
-type config struct{ bucket string }
+type config struct{ bucket, b2Bucket string }
 
 func (c config) GetStorageBucket() *string { return aws.String(c.bucket) }
+func (c config) GetB2Bucket() *string      { return aws.String(c.b2Bucket) }
 
 func main() {
 	del := flag.Bool("delete", false, "actually delete; without it this is a dry run")
@@ -54,10 +57,21 @@ func main() {
 		log.L.Fatal().Err(err).Msg("loading AWS config")
 	}
 
+	b2 := asset.B2Config{
+		Endpoint: os.Getenv("B2_ENDPOINT"),
+		Region:   os.Getenv("B2_REGION"),
+		KeyID:    os.Getenv("B2_KEY_ID"),
+		AppKey:   os.Getenv("B2_APP_KEY"),
+		Bucket:   os.Getenv("B2_BUCKET"),
+	}
+	if !b2.Configured() {
+		log.L.Warn().Msg("B2_* not set; B2 assets are skipped")
+	}
+
 	dryRun := !*del
 	err = asset.CleanupUnused(ctx,
-		services{s3: s3.NewFromConfig(awsCfg), mpv: mediapackagevod.NewFromConfig(awsCfg), queries: sqlc.New(db)},
-		config{bucket: bucket},
+		services{s3: s3.NewFromConfig(awsCfg), b2: asset.NewB2Client(b2), mpv: mediapackagevod.NewFromConfig(awsCfg), queries: sqlc.New(db)},
+		config{bucket: bucket, b2Bucket: b2.Bucket},
 		events.AssetsCleanup{DryRun: &dryRun, Limit: *limit},
 	)
 	if err != nil {

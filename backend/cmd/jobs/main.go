@@ -6,11 +6,10 @@ import (
 	"context"
 	firebasesdk "firebase.google.com/go/v4"
 
-	"github.com/aws/aws-sdk-go-v2/aws"
 	awsSDKConfig "github.com/aws/aws-sdk-go-v2/config"
-	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/mediapackagevod"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/bcc-code/bcc-media-platform/backend/asset"
 	"github.com/bcc-code/bcc-media-platform/backend/auth0"
 	"github.com/bcc-code/bcc-media-platform/backend/cmd/jobs/server"
 	"github.com/bcc-code/bcc-media-platform/backend/events"
@@ -75,7 +74,10 @@ func main() {
 
 	s3Client := s3.NewFromConfig(awsConfig)
 	mediaPackageVOD := mediapackagevod.NewFromConfig(awsConfig)
-	b2Client := newB2Client(config.B2)
+	b2Client := asset.NewB2Client(config.B2)
+	if b2Client == nil {
+		log.L.Warn().Msg("B2 not configured; asset.b2.delivered fails and cleanup skips B2 assets")
+	}
 
 	rdb, rdbChan := utils.MustCreateRedisClient(ctx, config.Redis)
 	db, dbChan := utils.MustCreateDBClient(ctx, config.DB)
@@ -205,18 +207,4 @@ func main() {
 		log.L.Error().Err(err).Msg("Couldn't start server")
 		return
 	}
-}
-
-// newB2Client is an S3 client for the B2 bucket, or nil when not configured.
-func newB2Client(c b2Config) *s3.Client {
-	if c.Endpoint == "" || c.Region == "" || c.KeyID == "" || c.AppKey == "" || c.Bucket == "" {
-		log.L.Warn().Msg("B2 import not configured; asset.b2.delivered events will fail")
-		return nil
-	}
-	return s3.New(s3.Options{
-		Region:       c.Region,
-		BaseEndpoint: aws.String(c.Endpoint),
-		Credentials:  credentials.NewStaticCredentialsProvider(c.KeyID, c.AppKey, ""),
-		UsePathStyle: true,
-	})
 }
