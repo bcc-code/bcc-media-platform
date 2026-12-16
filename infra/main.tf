@@ -9,6 +9,10 @@ terraform {
       source  = "ioriver/ioriver"
       version = "~> 1.4"
     }
+    b2 = {
+      source  = "Backblaze/b2"
+      version = "~> 0.15"
+    }
   }
 }
 
@@ -45,6 +49,13 @@ provider "google" {
 # does not validate it until a resource actually calls the API.
 provider "ioriver" {
   token = var.ioriver_live_token
+}
+
+# Credentials from B2_APPLICATION_KEY_ID / B2_APPLICATION_KEY (see b2.tf).
+# endpoint is pinned: the provider would otherwise read B2_ENDPOINT, which
+# is the services' S3 endpoint and may be set in a shell.
+provider "b2" {
+  endpoint = "production"
 }
 
 module "vod_cdn" {

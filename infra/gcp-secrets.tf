@@ -15,7 +15,19 @@ module "background_worker_secrets" {
         name = "PGPASSWORD"
         data = random_password.background_worker_db_password.result
       },
-  })
+    },
+    // B2 key for ingest and cleanup (b2.tf); none where var.b2 is null.
+    { for k, v in {
+      b2_key_id = {
+        name = "B2_KEY_ID"
+        data = one(b2_application_key.background_worker[*].application_key_id)
+      },
+      b2_app_key = {
+        name = "B2_APP_KEY"
+        data = one(b2_application_key.background_worker[*].application_key)
+      },
+    } : k => v if local.b2_enabled },
+  )
   secret_accessors = ["serviceAccount:${google_service_account.background_worker.email}"]
 }
 

@@ -224,3 +224,12 @@ variable "dns_project" {
   description = "GCP project holding the Cloud DNS zones (see the private infra repo's projects/global/dns)."
   default     = "dns-managmenet"
 }
+
+variable "b2" {
+  type = object({
+    bucket = string # e.g. bccm-vod-storage
+    region = string # e.g. eu-central-003; the S3 endpoint is s3.<region>.backblazeb2.com
+  })
+  description = "Backblaze B2 VOD bucket (b2.tf); null creates no B2 resources."
+  default     = null
+}

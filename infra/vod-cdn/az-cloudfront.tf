@@ -19,7 +19,7 @@ resource "aws_cloudfront_distribution" "vod_distribution_legacy" {
     }
   }
 
-  enabled         = true
+  enabled         = false # Legacy Azure backend, disabled
   is_ipv6_enabled = true
   comment         = "BCCM VOD Leagcy Azure Backend"
 
