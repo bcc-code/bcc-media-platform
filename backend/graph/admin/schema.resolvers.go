@@ -72,6 +72,21 @@ func (r *apiKeyResolver) Permissions(ctx context.Context, obj *model.APIKey) ([]
 	return r.apiKeyPermissions(ctx, obj.ID)
 }
 
+// Get is the resolver for the get field.
+func (r *assetQueriesResolver) Get(ctx context.Context, obj *model.AssetQueries, id string) (*model.Asset, error) {
+	return r.getAsset(ctx, id)
+}
+
+// ByStoragePath is the resolver for the byStoragePath field.
+func (r *assetQueriesResolver) ByStoragePath(ctx context.Context, obj *model.AssetQueries, path string, encodingVersion *string) (*model.Asset, error) {
+	return r.getAssetByStoragePath(ctx, path, encodingVersion)
+}
+
+// List is the resolver for the list field.
+func (r *assetQueriesResolver) List(ctx context.Context, obj *model.AssetQueries, filter *model.AssetFilter, first *int, after *string) (*model.AssetPage, error) {
+	return r.listAssets(ctx, filter, first, after)
+}
+
 // Login is the resolver for the login field. It proxies the credentials to
 // Directus server-side and, when the user is allowed in, responds with our
 // own access token and refresh cookie. Attempts are rate limited here, keyed
@@ -520,6 +535,11 @@ func (r *queryRootResolver) Gdpr(ctx context.Context) (*model.GdprQueries, error
 	return &model.GdprQueries{}, nil
 }
 
+// Assets is the resolver for the assets field.
+func (r *queryRootResolver) Assets(ctx context.Context) (*model.AssetQueries, error) {
+	return &model.AssetQueries{}, nil
+}
+
 // Permissions is the resolver for the permissions field.
 func (r *roleResolver) Permissions(ctx context.Context, obj *model.Role) ([]*model.Permission, error) {
 	return r.rolePermissions(ctx, obj.ID)
@@ -671,6 +691,9 @@ func (r *Resolver) AccessQueries() generated.AccessQueriesResolver { return &acc
 // ApiKey returns generated.ApiKeyResolver implementation.
 func (r *Resolver) ApiKey() generated.ApiKeyResolver { return &apiKeyResolver{r} }
 
+// AssetQueries returns generated.AssetQueriesResolver implementation.
+func (r *Resolver) AssetQueries() generated.AssetQueriesResolver { return &assetQueriesResolver{r} }
+
 // Auth returns generated.AuthResolver implementation.
 func (r *Resolver) Auth() generated.AuthResolver { return &authResolver{r} }
 
@@ -729,6 +752,7 @@ func (r *Resolver) Statistics() generated.StatisticsResolver { return &statistic
 type accessMutationsResolver struct{ *Resolver }
 type accessQueriesResolver struct{ *Resolver }
 type apiKeyResolver struct{ *Resolver }
+type assetQueriesResolver struct{ *Resolver }
 type authResolver struct{ *Resolver }
 type episodeResolver struct{ *Resolver }
 type episodeAccessMutationsResolver struct{ *Resolver }

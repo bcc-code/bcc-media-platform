@@ -16,6 +16,7 @@ enum AdminResource {
     episodes
     mediaItems
     episodeAccess
+    assets
 }
 
 enum AccessLevel {
@@ -407,6 +408,69 @@ type GdprMutations {
     unblockUser(blockedUserId: ID!): Boolean! @goField(forceResolver: true) @audit
 }
 
+# Assets: read-only, for media jobs such as re-packer (docs/b2-delivery.md).
+
+type AssetQueries {
+    "One asset by id, or null."
+    get(id: ID!): Asset @goField(forceResolver: true)
+    "One asset by main storage path, or null; the newest if several share it."
+    byStoragePath(path: String!, encodingVersion: String): Asset @goField(forceResolver: true)
+    "Assets in id order, for batch jobs. first defaults to 100, max 500."
+    list(filter: AssetFilter, first: Int, after: ID): AssetPage! @goField(forceResolver: true)
+}
+
+input AssetFilter {
+    "Only these encoding versions, e.g. [\"btv\"] for the MediaPackage assets."
+    encodingVersions: [String!]
+    "true: only assets an episode or media item uses; false: only unused ones."
+    linked: Boolean
+    "Seconds, inclusive."
+    minDuration: Int
+    "Seconds, inclusive."
+    maxDuration: Int
+    "Leave out assets whose storage path already has a bccm-b2-v1 asset."
+    excludeMigrated: Boolean
+}
+
+type AssetPage {
+    items: [Asset!]!
+    "Pass as `after` for the next page; null on the last page."
+    nextCursor: ID
+}
+
+type Asset {
+    id: ID!
+    name: String!
+    mediabankenId: String
+    "Seconds."
+    duration: Int!
+    source: String
+    primaryMediaType: String
+    mainStoragePath: String
+    encodingVersion: String
+    "As stored, e.g. published or draft."
+    status: String!
+    "Used by an episode or media item."
+    linked: Boolean!
+    files: [AssetFile!]!
+    "Audio languages of the asset's streams."
+    audioLanguages: [String!]!
+    "Subtitle languages of the asset's streams."
+    subtitleLanguages: [String!]!
+}
+
+type AssetFile {
+    path: String!
+    storage: String!
+    mimeType: String!
+    type: String!
+    audioLanguage: String
+    subtitleLanguage: String
+    resolution: String
+    "Bytes."
+    size: Float!
+}
+
 type QueryRoot {
     preview: Preview! @access(resource: preview, level: read)
     statistics: Statistics! @access(resource: statistics, level: read)
@@ -416,6 +480,7 @@ type QueryRoot {
     access: AccessQueries! @superuser
     episodeAccess: EpisodeAccessQueries! @access(resource: episodeAccess, level: read)
     gdpr: GdprQueries! @superuser
+    assets: AssetQueries! @access(resource: assets, level: read)
 }
 
 type MutationRoot {

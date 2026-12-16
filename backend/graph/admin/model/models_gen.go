@@ -56,6 +56,67 @@ type APIKeyInput struct {
 	Permissions []*PermissionInput `json:"permissions"`
 }
 
+type Asset struct {
+	ID            string  `json:"id"`
+	Name          string  `json:"name"`
+	MediabankenID *string `json:"mediabankenId,omitempty"`
+	// Seconds.
+	Duration         int     `json:"duration"`
+	Source           *string `json:"source,omitempty"`
+	PrimaryMediaType *string `json:"primaryMediaType,omitempty"`
+	MainStoragePath  *string `json:"mainStoragePath,omitempty"`
+	EncodingVersion  *string `json:"encodingVersion,omitempty"`
+	// As stored, e.g. published or draft.
+	Status string `json:"status"`
+	// Used by an episode or media item.
+	Linked bool         `json:"linked"`
+	Files  []*AssetFile `json:"files"`
+	// Audio languages of the asset's streams.
+	AudioLanguages []string `json:"audioLanguages"`
+	// Subtitle languages of the asset's streams.
+	SubtitleLanguages []string `json:"subtitleLanguages"`
+}
+
+type AssetFile struct {
+	Path             string  `json:"path"`
+	Storage          string  `json:"storage"`
+	MimeType         string  `json:"mimeType"`
+	Type             string  `json:"type"`
+	AudioLanguage    *string `json:"audioLanguage,omitempty"`
+	SubtitleLanguage *string `json:"subtitleLanguage,omitempty"`
+	Resolution       *string `json:"resolution,omitempty"`
+	// Bytes.
+	Size float64 `json:"size"`
+}
+
+type AssetFilter struct {
+	// Only these encoding versions, e.g. ["btv"] for the MediaPackage assets.
+	EncodingVersions []string `json:"encodingVersions,omitempty"`
+	// true: only assets an episode or media item uses; false: only unused ones.
+	Linked *bool `json:"linked,omitempty"`
+	// Seconds, inclusive.
+	MinDuration *int `json:"minDuration,omitempty"`
+	// Seconds, inclusive.
+	MaxDuration *int `json:"maxDuration,omitempty"`
+	// Leave out assets whose storage path already has a bccm-b2-v1 asset.
+	ExcludeMigrated *bool `json:"excludeMigrated,omitempty"`
+}
+
+type AssetPage struct {
+	Items []*Asset `json:"items"`
+	// Pass as `after` for the next page; null on the last page.
+	NextCursor *string `json:"nextCursor,omitempty"`
+}
+
+type AssetQueries struct {
+	// One asset by id, or null.
+	Get *Asset `json:"get,omitempty"`
+	// One asset by main storage path, or null; the newest if several share it.
+	ByStoragePath *Asset `json:"byStoragePath,omitempty"`
+	// Assets in id order, for batch jobs. first defaults to 100, max 500.
+	List *AssetPage `json:"list"`
+}
+
 type AuditLogEntry struct {
 	ID        string `json:"id"`
 	CreatedAt string `json:"createdAt"`
@@ -371,6 +432,7 @@ const (
 	AdminResourceEpisodes      AdminResource = "episodes"
 	AdminResourceMediaItems    AdminResource = "mediaItems"
 	AdminResourceEpisodeAccess AdminResource = "episodeAccess"
+	AdminResourceAssets        AdminResource = "assets"
 )
 
 var AllAdminResource = []AdminResource{
@@ -380,11 +442,12 @@ var AllAdminResource = []AdminResource{
 	AdminResourceEpisodes,
 	AdminResourceMediaItems,
 	AdminResourceEpisodeAccess,
+	AdminResourceAssets,
 }
 
 func (e AdminResource) IsValid() bool {
 	switch e {
-	case AdminResourceSearch, AdminResourcePreview, AdminResourceStatistics, AdminResourceEpisodes, AdminResourceMediaItems, AdminResourceEpisodeAccess:
+	case AdminResourceSearch, AdminResourcePreview, AdminResourceStatistics, AdminResourceEpisodes, AdminResourceMediaItems, AdminResourceEpisodeAccess, AdminResourceAssets:
 		return true
 	}
 	return false

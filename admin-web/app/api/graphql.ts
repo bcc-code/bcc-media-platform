@@ -9,6 +9,7 @@ export type AccessLevel =
   | 'write';
 
 export type AdminResource =
+  | 'assets'
   | 'episodeAccess'
   | 'episodes'
   | 'mediaItems'

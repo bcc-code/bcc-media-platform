@@ -92,6 +92,10 @@
       "episodeAccess": {
         "label": "Episode access",
         "description": "Grant and revoke user groups' access to episodes"
+      },
+      "assets": {
+        "label": "Assets",
+        "description": "Read video assets and their files (for media jobs)"
       }
     },
     "searchTypes": {

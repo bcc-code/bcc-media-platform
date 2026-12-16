@@ -12,7 +12,8 @@ export const adminResourceValues: AdminResource[] = [
   'statistics',
   'episodes',
   'mediaItems',
-  'episodeAccess'
+  'episodeAccess',
+  'assets'
 ]
 
 export const accessLevelValues: AccessLevel[] = ['read', 'write']

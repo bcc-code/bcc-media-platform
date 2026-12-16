@@ -92,6 +92,10 @@
       "episodeAccess": {
         "label": "Episodetilgang",
         "description": "Gi og fjern brukergruppers tilgang til episoder"
+      },
+      "assets": {
+        "label": "Assets",
+        "description": "Les videoassets og filene deres (for mediejobber)"
       }
     },
     "searchTypes": {
