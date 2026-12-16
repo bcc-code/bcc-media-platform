@@ -91,12 +91,12 @@ func main() {
 		ioriverDomain: cfg.LiveCDNDomainIoriver,
 	}
 
-	origins, err := buildOriginTargets(cfg.Origins)
+	cdns, err := buildCDNTargets(cfg.CDNs)
 	if err != nil {
-		log.L.Fatal().Err(err).Msg("failed to init origins")
+		log.L.Fatal().Err(err).Msg("failed to init cdns")
 	}
 
-	handler := newProxyHandler(validator, vodTarget, liveTarget, origins, httpc, cfg)
+	handler := newProxyHandler(validator, vodTarget, liveTarget, cdns, httpc, cfg)
 
 	if cfg.Environment != "development" {
 		gin.SetMode(gin.ReleaseMode)
@@ -125,33 +125,33 @@ func registerRoutes(r *gin.Engine, h *proxyHandler) {
 	r.NoRoute(h.handle)
 }
 
-// buildOriginTargets builds a target per configured origin. Origins with no
-// domain are skipped, so their tokens get a 400.
-func buildOriginTargets(configs []originConfig) (map[streamtoken.Origin]cdnTarget, error) {
-	out := map[streamtoken.Origin]cdnTarget{}
+// buildCDNTargets builds a target per configured CDN. CDNs with no domain are
+// skipped, so their tokens get a 400.
+func buildCDNTargets(configs []cdnConfig) (map[streamtoken.CDN]cdnTarget, error) {
+	out := map[streamtoken.CDN]cdnTarget{}
 	for _, c := range configs {
-		if c.Name == streamtoken.OriginMediaPackage {
-			return nil, fmt.Errorf("origin name is empty")
+		if c.Name == streamtoken.CDNMediaPackage {
+			return nil, fmt.Errorf("cdn name is empty")
 		}
 		if _, dup := out[c.Name]; dup {
-			return nil, fmt.Errorf("duplicate origin %q", c.Name)
+			return nil, fmt.Errorf("duplicate cdn %q", c.Name)
 		}
 		if c.IoriverDomain == "" && c.CloudFrontDomain == "" {
-			log.L.Warn().Str("origin", string(c.Name)).Msg("origin not configured; its streams are rejected")
+			log.L.Warn().Str("cdn", string(c.Name)).Msg("cdn not configured; its streams are rejected")
 			continue
 		}
 		var t cdnTarget
 		if c.IoriverDomain != "" {
 			s, err := signing.NewSigner(c.IoriverSigning)
 			if err != nil {
-				return nil, fmt.Errorf("origin %q ioriver signer: %w", c.Name, err)
+				return nil, fmt.Errorf("cdn %q ioriver signer: %w", c.Name, err)
 			}
 			t.ioriverSigner, t.ioriverDomain = s, c.IoriverDomain
 		}
 		if c.CloudFrontDomain != "" {
 			s, err := signing.NewSigner(c.CloudFrontSigning)
 			if err != nil {
-				return nil, fmt.Errorf("origin %q cloudfront signer: %w", c.Name, err)
+				return nil, fmt.Errorf("cdn %q cloudfront signer: %w", c.Name, err)
 			}
 			t.cfSigner, t.cfDomain = s, c.CloudFrontDomain
 		}

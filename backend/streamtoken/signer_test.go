@@ -250,13 +250,13 @@ func TestSignURLRejectsUnexpectedPath(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestSignOriginURL(t *testing.T) {
+func TestSignCDNURL(t *testing.T) {
 	cfg := fakeConfig{secret: "topsecret", issuer: "iss", domain: "proxy.example.com"}
 	signer, err := NewSigner(cfg)
 	require.NoError(t, err)
 
 	streamPath := "/MY_TITLE-1234/cmaf/index.m3u8"
-	signedURL, _, err := signer.SignOriginURL(streamPath, time.Hour, ProviderUnspecified, "b2")
+	signedURL, _, err := signer.SignCDNURL(streamPath, time.Hour, ProviderUnspecified, "b2")
 	require.NoError(t, err)
 
 	parsed, err := url.Parse(signedURL)
@@ -269,22 +269,22 @@ func TestSignOriginURL(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "/MY_TITLE-1234/cmaf/", cl.Base)
 	assert.Equal(t, ProviderIoriver, cl.Provider)
-	assert.Equal(t, Origin("b2"), cl.Origin)
+	assert.Equal(t, CDN("b2"), cl.CDN)
 	assert.False(t, cl.Live)
 }
 
-func TestSignOriginURLRejectsBadPaths(t *testing.T) {
+func TestSignCDNURLRejectsBadPaths(t *testing.T) {
 	signer, err := NewSigner(fakeConfig{secret: "s", domain: "proxy.example.com"})
 	require.NoError(t, err)
 	for _, p := range []string{"", "index.m3u8", "/index.m3u8", "/a/../b/index.m3u8"} {
-		_, _, err := signer.SignOriginURL(p, time.Hour, ProviderUnspecified, "b2")
+		_, _, err := signer.SignCDNURL(p, time.Hour, ProviderUnspecified, "b2")
 		assert.Error(t, err, p)
 	}
-	_, _, err = signer.SignOriginURL("/a/b/index.m3u8", time.Hour, ProviderUnspecified, OriginMediaPackage)
+	_, _, err = signer.SignCDNURL("/a/b/index.m3u8", time.Hour, ProviderUnspecified, CDNMediaPackage)
 	assert.Error(t, err)
 }
 
-func TestSignURLHasNoOriginClaim(t *testing.T) {
+func TestSignURLHasNoCDNClaim(t *testing.T) {
 	cfg := fakeConfig{secret: "s", domain: "proxy.example.com"}
 	signer, err := NewSigner(cfg)
 	require.NoError(t, err)
@@ -296,5 +296,5 @@ func TestSignURLHasNoOriginClaim(t *testing.T) {
 	require.NoError(t, err)
 	cl, err := validator.Validate(parsed.Query().Get("jwt"))
 	require.NoError(t, err)
-	assert.Equal(t, OriginMediaPackage, cl.Origin)
+	assert.Equal(t, CDNMediaPackage, cl.CDN)
 }

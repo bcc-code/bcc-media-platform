@@ -83,7 +83,7 @@ type Resolver struct {
 	PersonalizedLoaders   func(ctx context.Context) *loaders.PersonalizedLoaders
 	SearchService         searchProvider
 	EmailService          *email.Service
-	FileCDNs              map[string]model.FileCDN
+	CDNs                  map[string]model.CDN
 	StreamURLSigner       *streamtoken.Signer
 	S3Client              *s3.Client
 	APIConfig             apiConfig
@@ -171,7 +171,7 @@ func pickProviderFromFlag(ctx context.Context, flag string) streamtoken.Provider
 }
 
 func (r *Resolver) fileSigners() model.FileSigners {
-	return model.FileSigners{CDNs: r.FileCDNs, Default: common.StorageS3Assets}
+	return model.FileSigners{CDNs: r.CDNs, Default: common.StorageS3Assets}
 }
 
 func (r *Resolver) GetCDNConfig() export.CDNConfig {

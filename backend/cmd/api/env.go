@@ -114,9 +114,9 @@ type adminConfig struct {
 type cdnConfig struct {
 	ImageCDNDomain string
 	Vod2Domain     string
-	// FileCDNs sign download files by assetfiles.storage; files of other
+	// CDNs sign download files by assetfiles.storage; files of other
 	// storages use the s3_assets CDN.
-	FileCDNs []fileCDNConfig
+	CDNs []vodCDNConfig
 }
 
 // streamProxyConfig is what the API needs to mint stream-proxy URLs (HS256 JWT
@@ -181,10 +181,10 @@ func (c cdnConfig) GetVOD2Domain() string {
 	return c.Vod2Domain
 }
 
-// fileCDNConfig is the CDN host and key pair for download files of one
+// vodCDNConfig is a VOD CDN host and key pair, serving download files of one
 // assetfiles.storage. Set only the key ids that CDN validates (e.g. only
 // CloudFrontKeyID for plain CloudFront).
-type fileCDNConfig struct {
+type vodCDNConfig struct {
 	Storage string
 	Domain  string
 	Signing cdnSigningConfig
@@ -260,7 +260,7 @@ func getEnvConfig() envConfig {
 		CDNConfig: cdnConfig{
 			ImageCDNDomain: os.Getenv("IMAGE_CDN_DOMAIN"),
 			Vod2Domain:     os.Getenv("VOD2_CDN_DOMAIN"),
-			FileCDNs: []fileCDNConfig{
+			CDNs: []vodCDNConfig{
 				{
 					Storage: common.StorageS3Assets,
 					Domain:  os.Getenv("FILES_CDN_DOMAIN"),

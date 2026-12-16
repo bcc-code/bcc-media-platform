@@ -17,11 +17,11 @@ type cdnFileSigner interface {
 
 type streamURLSigner interface {
 	SignURL(streamPath string, ttl time.Duration, provider streamtoken.Provider) (string, time.Time, error)
-	SignOriginURL(streamPath string, ttl time.Duration, provider streamtoken.Provider, origin streamtoken.Origin) (string, time.Time, error)
+	SignCDNURL(streamPath string, ttl time.Duration, provider streamtoken.Provider, cdn streamtoken.CDN) (string, time.Time, error)
 }
 
-// FileCDN signs download files of one assetfiles.storage on its CDN host.
-type FileCDN struct {
+// CDN is a VOD CDN host with its signer; download files are looked up by storage.
+type CDN struct {
 	// Signer is nil when the CDN is not configured; its files are left out.
 	Signer cdnFileSigner
 	Domain string
@@ -30,7 +30,7 @@ type FileCDN struct {
 // FileSigners signs download files on the CDN of their storage, or of Default
 // for storages without one.
 type FileSigners struct {
-	CDNs    map[string]FileCDN
+	CDNs    map[string]CDN
 	Default string
 }
 
@@ -90,7 +90,7 @@ func StreamFrom(_ context.Context, signer streamURLSigner, stream *common.Stream
 	var expiresAt time.Time
 	var err error
 	if static {
-		signedURL, expiresAt, err = signer.SignOriginURL(stream.Path, streamUrlExpiresAfter, provider, streamtoken.Origin(enc.Origin))
+		signedURL, expiresAt, err = signer.SignCDNURL(stream.Path, streamUrlExpiresAfter, provider, streamtoken.CDN(enc.CDN))
 	} else {
 		signedURL, expiresAt, err = signer.SignURL(stream.Path, streamUrlExpiresAfter, provider)
 	}

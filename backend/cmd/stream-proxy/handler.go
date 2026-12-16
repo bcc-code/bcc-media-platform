@@ -51,14 +51,14 @@ func (t cdnTarget) resolve(provider, defaultProvider streamtoken.Provider) (*sig
 		return nil, "", fmt.Errorf("unknown provider %q", provider)
 	}
 	if signer == nil || host == "" {
-		return nil, "", fmt.Errorf("provider %q not configured for this origin", provider)
+		return nil, "", fmt.Errorf("provider %q not configured for this cdn", provider)
 	}
 	return signer, host, nil
 }
 
-// resolveAvailable is resolve for static origins: the claimed provider when
-// the origin has it, else whichever it has (ioriver first). The cdn-provider
-// flag picks among MediaPackage CDNs and need not apply to every origin.
+// resolveAvailable is resolve for non-MediaPackage CDNs: the claimed provider
+// when the CDN has it, else whichever it has (ioriver first). The cdn-provider
+// flag picks among MediaPackage CDNs and need not apply to every CDN.
 func (t cdnTarget) resolveAvailable(provider streamtoken.Provider) (*signing.Signer, string, error) {
 	if provider != streamtoken.ProviderUnspecified && !provider.Valid() {
 		return nil, "", fmt.Errorf("unknown provider %q", provider)
@@ -72,14 +72,14 @@ func (t cdnTarget) resolveAvailable(provider streamtoken.Provider) (*signing.Sig
 	if t.cfSigner != nil && t.cfDomain != "" {
 		return t.cfSigner, t.cfDomain, nil
 	}
-	return nil, "", errors.New("origin has no configured provider")
+	return nil, "", errors.New("cdn has no configured provider")
 }
 
 type proxyHandler struct {
 	validator       *streamtoken.Validator
 	vod             cdnTarget
 	live            cdnTarget
-	origins         map[streamtoken.Origin]cdnTarget
+	cdns            map[streamtoken.CDN]cdnTarget
 	liveOriginHost  string
 	httpc           *http.Client
 	defaultProvider streamtoken.Provider
@@ -93,7 +93,7 @@ func newProxyHandler(
 	validator *streamtoken.Validator,
 	vod cdnTarget,
 	live cdnTarget,
-	origins map[streamtoken.Origin]cdnTarget,
+	cdns map[streamtoken.CDN]cdnTarget,
 	httpc *http.Client,
 	cfg envConfig,
 ) *proxyHandler {
@@ -101,7 +101,7 @@ func newProxyHandler(
 		validator:       validator,
 		vod:             vod,
 		live:            live,
-		origins:         origins,
+		cdns:            cdns,
 		liveOriginHost:  cfg.LiveOriginHost,
 		httpc:           httpc,
 		defaultProvider: cfg.DefaultProvider,
@@ -126,14 +126,14 @@ func (h *proxyHandler) handle(c *gin.Context) {
 		return
 	}
 
-	// Live and static origins have their own hosts; the VOD target is used
+	// Live and the other CDNs have their own hosts; the VOD target is used
 	// otherwise.
 	var signer *signing.Signer
 	var host string
-	if cl.Origin != streamtoken.OriginMediaPackage {
-		target, ok := h.origins[cl.Origin]
+	if cl.CDN != streamtoken.CDNMediaPackage {
+		target, ok := h.cdns[cl.CDN]
 		if !ok || cl.Live {
-			c.String(http.StatusBadRequest, "unknown origin")
+			c.String(http.StatusBadRequest, "unknown cdn")
 			return
 		}
 		signer, host, err = target.resolveAvailable(cl.Provider)

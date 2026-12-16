@@ -52,14 +52,14 @@ func (p Provider) Valid() bool {
 	return false
 }
 
-// Origin names where the stream's files live, so the stream-proxy fetches
-// from the CDN host in front of it. Carried in the JWT's `origin` claim.
-type Origin string
+// CDN names the CDN the stream-proxy fetches a stream from. Carried in the
+// JWT's `cdn` claim.
+type CDN string
 
 const (
-	// OriginMediaPackage is the MediaPackage VOD/live origin (claim absent).
-	// Other origins are named in the stream-proxy's origin config.
-	OriginMediaPackage Origin = ""
+	// CDNMediaPackage is the MediaPackage VOD/live CDN (claim absent). Other
+	// CDNs are named in the stream-proxy's CDNs config.
+	CDNMediaPackage CDN = ""
 )
 
 // DefaultPrimaryProvider is the provider claim baked into JWTs when the
@@ -125,14 +125,14 @@ func (s *Signer) SignURL(streamPath string, ttl time.Duration, provider Provider
 	if err != nil {
 		return "", time.Time{}, err
 	}
-	return s.sign(streamPath, base, ttl, provider, OriginMediaPackage, false)
+	return s.sign(streamPath, base, ttl, provider, CDNMediaPackage, false)
 }
 
-// SignOriginURL signs a static stream on a non-MediaPackage origin
+// SignCDNURL signs a static stream on a non-MediaPackage CDN
 // (`/<folder>/index.m3u8`). The base is the manifest's folder.
-func (s *Signer) SignOriginURL(streamPath string, ttl time.Duration, provider Provider, origin Origin) (string, time.Time, error) {
-	if origin == OriginMediaPackage {
-		return "", time.Time{}, fmt.Errorf("origin is empty")
+func (s *Signer) SignCDNURL(streamPath string, ttl time.Duration, provider Provider, cdn CDN) (string, time.Time, error) {
+	if cdn == CDNMediaPackage {
+		return "", time.Time{}, fmt.Errorf("cdn is empty")
 	}
 	if !strings.HasPrefix(streamPath, "/") || strings.Contains(streamPath, "..") {
 		return "", time.Time{}, fmt.Errorf("invalid stream path: %s", streamPath)
@@ -141,7 +141,7 @@ func (s *Signer) SignOriginURL(streamPath string, ttl time.Duration, provider Pr
 	if dir == "/" {
 		return "", time.Time{}, fmt.Errorf("stream path has no folder: %s", streamPath)
 	}
-	return s.sign(streamPath, dir+"/", ttl, provider, origin, false)
+	return s.sign(streamPath, dir+"/", ttl, provider, cdn, false)
 }
 
 func mediaPackageBase(streamPath string) (string, error) {
@@ -180,14 +180,14 @@ func (s *Signer) SignLiveURL(streamPath string, ttl time.Duration, provider Prov
 	if err != nil {
 		return "", time.Time{}, err
 	}
-	signedURL, jwtExpiry, err := s.sign(streamPath, base, max(liveTokenMinTTL, ttl+liveTokenHeadroom), provider, OriginMediaPackage, true)
+	signedURL, jwtExpiry, err := s.sign(streamPath, base, max(liveTokenMinTTL, ttl+liveTokenHeadroom), provider, CDNMediaPackage, true)
 	if err != nil {
 		return "", time.Time{}, err
 	}
 	return signedURL, jwtExpiry.Add(-liveTokenGrace), nil
 }
 
-func (s *Signer) sign(streamPath, base string, ttl time.Duration, provider Provider, origin Origin, live bool) (string, time.Time, error) {
+func (s *Signer) sign(streamPath, base string, ttl time.Duration, provider Provider, cdn CDN, live bool) (string, time.Time, error) {
 	if provider == ProviderUnspecified {
 		provider = DefaultPrimaryProvider
 	}
@@ -209,9 +209,9 @@ func (s *Signer) sign(streamPath, base string, ttl time.Duration, provider Provi
 	if err := tok.Set(claimProvider, string(provider)); err != nil {
 		return "", time.Time{}, fmt.Errorf("set provider claim: %w", err)
 	}
-	if origin != OriginMediaPackage {
-		if err := tok.Set(claimOrigin, string(origin)); err != nil {
-			return "", time.Time{}, fmt.Errorf("set origin claim: %w", err)
+	if cdn != CDNMediaPackage {
+		if err := tok.Set(claimCDN, string(cdn)); err != nil {
+			return "", time.Time{}, fmt.Errorf("set cdn claim: %w", err)
 		}
 	}
 	if live {

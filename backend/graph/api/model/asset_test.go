@@ -18,8 +18,8 @@ func (f *fakeStreamSigner) SignURL(p string, _ time.Duration, _ streamtoken.Prov
 	return "https://proxy" + p, time.Now(), nil
 }
 
-func (f *fakeStreamSigner) SignOriginURL(p string, _ time.Duration, _ streamtoken.Provider, origin streamtoken.Origin) (string, time.Time, error) {
-	f.called = string(origin)
+func (f *fakeStreamSigner) SignCDNURL(p string, _ time.Duration, _ streamtoken.Provider, cdn streamtoken.CDN) (string, time.Time, error) {
+	f.called = string(cdn)
 	return "https://proxy" + p, time.Now(), nil
 }
 
@@ -50,7 +50,7 @@ func TestStreamFromB2(t *testing.T) {
 func TestFileFromStorage(t *testing.T) {
 	b2 := &fakeCDNSigner{query: "iov"}
 	s3 := &fakeCDNSigner{query: "cf"}
-	signers := FileSigners{Default: common.StorageS3Assets, CDNs: map[string]FileCDN{
+	signers := FileSigners{Default: common.StorageS3Assets, CDNs: map[string]CDN{
 		common.StorageS3Assets: {Signer: s3, Domain: "files.example.com"},
 		common.StorageB2:       {Signer: b2, Domain: "b2.example.com"},
 	}}
@@ -68,6 +68,6 @@ func TestFileFromStorage(t *testing.T) {
 	require.NotNil(t, f)
 	assert.Equal(t, "https://files.example.com/T-1/mux/a.mp4?cf", f.URL, "unknown storage uses the default CDN")
 
-	signers.CDNs[common.StorageB2] = FileCDN{Domain: "b2.example.com"}
+	signers.CDNs[common.StorageB2] = CDN{Domain: "b2.example.com"}
 	assert.Nil(t, FileFrom(context.Background(), signers, &common.File{Path: "T-1/mux/a.mp4", Storage: common.StorageB2}))
 }

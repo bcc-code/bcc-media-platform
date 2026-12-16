@@ -28,9 +28,9 @@ type envConfig struct {
 	LiveCDNDomainCloudFront string
 	LiveCDNDomainIoriver    string
 
-	// Origins are static (non-MediaPackage) origins, by JWT `origin` claim.
+	// CDNs are the non-MediaPackage CDNs, by JWT `cdn` claim.
 	// Add one here to serve a new encoding (see common.Encodings).
-	Origins []originConfig
+	CDNs []cdnConfig
 
 	CacheTTL     time.Duration
 	LiveCacheTTL time.Duration
@@ -48,10 +48,10 @@ type envConfig struct {
 	Tracing tracingConfig
 }
 
-// originConfig is one static origin. Each provider is optional; an origin
+// cdnConfig is one non-MediaPackage CDN. Each provider is optional; a CDN
 // with neither domain set is not served.
-type originConfig struct {
-	Name              streamtoken.Origin
+type cdnConfig struct {
+	Name              streamtoken.CDN
 	IoriverDomain     string
 	IoriverSigning    ioriverSigningConfig
 	CloudFrontDomain  string
@@ -153,10 +153,10 @@ func getEnvConfig() envConfig {
 		LiveCDNDomainCloudFront: os.Getenv("STREAM_PROXY_LIVE_CDN_DOMAIN_CLOUDFRONT"),
 		LiveCDNDomainIoriver:    os.Getenv("STREAM_PROXY_LIVE_CDN_DOMAIN_IORIVER"),
 
-		Origins: []originConfig{
+		CDNs: []cdnConfig{
 			{
 				Name:          "b2",
-				IoriverDomain: os.Getenv("STREAM_PROXY_B2_CDN_DOMAIN_IORIVER"),
+				IoriverDomain: os.Getenv("B2_CDN_DOMAIN"),
 				IoriverSigning: ioriverSigningConfig{
 					KeyPath:             os.Getenv("B2_IORIVER_SIGNING_KEY_PATH"),
 					CloudFrontKeyID:     os.Getenv("B2_IORIVER_CLOUDFRONT_KEY_ID"),
