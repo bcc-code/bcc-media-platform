@@ -160,7 +160,9 @@ func (r *episodeResolver) Streams(ctx context.Context, obj *model.Episode) ([]*m
 		for _, s := range streams {
 			stream, err := model.StreamFrom(ctx, r.StreamURLSigner, s, selectedCdn)
 			if err != nil {
-				return nil, err
+				// Skip it rather than fail every stream of the item.
+				log.L.Warn().Err(err).Int("streamID", s.ID).Msg("cannot sign stream, skipping")
+				continue
 			}
 
 			out = append(out, stream)
@@ -177,7 +179,9 @@ func (r *episodeResolver) Streams(ctx context.Context, obj *model.Episode) ([]*m
 		for _, s := range streams {
 			stream, err := model.StreamFrom(ctx, r.StreamURLSigner, s, selectedCdn)
 			if err != nil {
-				return nil, err
+				// Skip it rather than fail every stream of the item.
+				log.L.Warn().Err(err).Int("streamID", s.ID).Msg("cannot sign stream, skipping")
+				continue
 			}
 
 			stream.VideoLanguage = &languageKey

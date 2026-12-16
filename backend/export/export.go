@@ -281,6 +281,7 @@ func exportStreams(ctx context.Context, ls *loaders.BatchLoaders, streamSigner *
 		ss, err := model.StreamFrom(ctx, streamSigner, s, streamtoken.ProviderUnspecified)
 		if err != nil {
 			log.L.Debug().Err(err).Msg("Err while singing stream url")
+			continue
 		}
 
 		audios, _ := json.Marshal(s.AudioLanguages)
