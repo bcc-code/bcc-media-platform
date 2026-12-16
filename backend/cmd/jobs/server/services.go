@@ -4,7 +4,6 @@ import (
 	"database/sql"
 
 	"github.com/bcc-code/bcc-media-platform/backend/common"
-	"github.com/bcc-code/bcc-media-platform/backend/export"
 	"github.com/bcc-code/bcc-media-platform/backend/loaders"
 	"github.com/bcc-code/bcc-media-platform/backend/signing"
 	"github.com/bcc-code/bcc-media-platform/backend/streamtoken"
@@ -38,7 +37,6 @@ type ExternalServices struct {
 	VideoManipulatorService *videomanipulator.VideoManipulatorService
 	TranslationsService     *translations.Service
 	FilteredLoaders         loaders.LoadersWithPermissions
-	CDNConfigProvider       export.CDNConfig
 	BatchLoaders            *loaders.BatchLoaders
 	FileSigner              *signing.CloudFrontSigner
 	StreamSigner            *streamtoken.Signer
@@ -106,10 +104,6 @@ func (e ExternalServices) GetLoadersForRoles(roles []string) *loaders.LoadersWit
 
 func (e ExternalServices) GetLoaders() *loaders.BatchLoaders {
 	return e.BatchLoaders
-}
-
-func (e ExternalServices) GetCDNConfig() export.CDNConfig {
-	return e.CDNConfigProvider
 }
 
 func (e ExternalServices) GetPersonalizedLoaders(roles []string, langPreferences common.LanguagePreferences) *loaders.PersonalizedLoaders {

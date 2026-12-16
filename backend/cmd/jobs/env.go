@@ -50,13 +50,8 @@ type videomanipulatorConfig struct {
 }
 
 type cdnConfig struct {
-	VOD2Domain        string
 	AWSSigningKeyPath string
 	AWSSigningKeyID   string
-}
-
-func (c cdnConfig) GetVOD2Domain() string {
-	return c.VOD2Domain
 }
 
 func (c cdnConfig) GetAwsSigningKeyPath() string {
@@ -198,7 +193,6 @@ func getEnvConfig() envConfig {
 			Debug:       os.Getenv("PHRASE_DEBUG") == "true",
 		},
 		CDNConfig: cdnConfig{
-			VOD2Domain:        os.Getenv("VOD2_CDN_DOMAIN"),
 			AWSSigningKeyID:   os.Getenv("CF_SIGNING_KEY_ID"),
 			AWSSigningKeyPath: os.Getenv("CF_SIGNING_KEY_PATH"),
 		},

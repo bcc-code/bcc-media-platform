@@ -70,7 +70,6 @@ func graphqlHandler(
 		CDNs:                  cdns,
 		StreamURLSigner:       streamSigner,
 		S3Client:              s3client,
-		APIConfig:             config.CDNConfig,
 		AWSConfig:             config.AWS,
 		RedirectConfig:        config.Redirect,
 		LiveApp:               config.LiveApp,

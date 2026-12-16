@@ -21,7 +21,6 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/bcc-code/bcc-media-platform/backend/email"
-	"github.com/bcc-code/bcc-media-platform/backend/export"
 	"github.com/bcc-code/bcc-media-platform/backend/graph/api/model"
 	"github.com/bcc-code/bcc-media-platform/backend/liveapp"
 	"github.com/bcc-code/bcc-media-platform/backend/loaders"
@@ -86,7 +85,6 @@ type Resolver struct {
 	CDNs                  map[string]model.CDN
 	StreamURLSigner       *streamtoken.Signer
 	S3Client              *s3.Client
-	APIConfig             apiConfig
 	AWSConfig             awsConfig
 	AnalyticsIDFactory    func(ctx context.Context) string
 	RedirectConfig        redirectConfig
@@ -174,20 +172,12 @@ func (r *Resolver) fileSigners() model.FileSigners {
 	return model.FileSigners{CDNs: r.CDNs, Default: common.StorageS3Assets}
 }
 
-func (r *Resolver) GetCDNConfig() export.CDNConfig {
-	return r.APIConfig
-}
-
 func (r *Resolver) GetDatabase() *sql.DB {
 	return r.DB
 }
 
 type awsConfig interface {
 	GetTempStorageBucket() string
-}
-
-type apiConfig interface {
-	GetVOD2Domain() string
 }
 
 type redirectConfig interface {

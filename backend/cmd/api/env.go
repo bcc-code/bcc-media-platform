@@ -113,7 +113,6 @@ type adminConfig struct {
 
 type cdnConfig struct {
 	ImageCDNDomain string
-	Vod2Domain     string
 	// CDNs sign download files by assetfiles.storage; files of other
 	// storages use the s3_assets CDN.
 	CDNs []vodCDNConfig
@@ -174,11 +173,6 @@ func (r *redirectConfig) GetPrivateKey() *rsa.PrivateKey {
 		r.jwtPrivateKey = toPrivateKey(r.JWTPrivateKeyRaw)
 	}
 	return r.jwtPrivateKey
-}
-
-// GetVOD2Domain returns the configured VOD2Domain
-func (c cdnConfig) GetVOD2Domain() string {
-	return c.Vod2Domain
 }
 
 // vodCDNConfig is a VOD CDN host and key pair, serving download files of one
@@ -259,7 +253,6 @@ func getEnvConfig() envConfig {
 		},
 		CDNConfig: cdnConfig{
 			ImageCDNDomain: os.Getenv("IMAGE_CDN_DOMAIN"),
-			Vod2Domain:     os.Getenv("VOD2_CDN_DOMAIN"),
 			CDNs: []vodCDNConfig{
 				{
 					Storage: common.StorageS3Assets,

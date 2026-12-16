@@ -167,7 +167,6 @@ func main() {
 		FileService:             fileService,
 		VideoManipulatorService: videomanipulatorService,
 		TranslationsService:     translationsClient,
-		CDNConfigProvider:       config.CDNConfig,
 		BatchLoaders:            loaders.InitBatchLoaders(queries, nil),
 		FileSigner:              fileSigner,
 		StreamSigner:            streamSigner,
