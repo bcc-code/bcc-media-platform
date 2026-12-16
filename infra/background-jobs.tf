@@ -316,6 +316,8 @@ data "google_iam_policy" "background_worker_topic" {
     members = [
       "serviceAccount:${google_service_account.directus.email}",
       "serviceAccount:${google_service_account.api.email}",
+      # Publishes asset.b2.delivered (docs/b2-delivery.md); see re-packer-access.tf
+      "serviceAccount:${google_service_account.re_packer.email}",
     ]
   }
 }
