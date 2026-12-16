@@ -181,3 +181,60 @@ SELECT main_storage_path
 FROM assets
 WHERE id = @id
 LIMIT 1;
+
+-- name: AssetByStoragePathAndEncoding :one
+SELECT id, name, duration, mediabanken_id, source, primary_media_type, status
+FROM assets
+WHERE main_storage_path = @main_storage_path::varchar
+  AND encoding_version = @encoding_version::varchar
+ORDER BY id
+LIMIT 1;
+
+-- name: UpdateAssetMetadata :exec
+UPDATE assets
+SET name               = @name,
+    duration           = @duration,
+    mediabanken_id     = @mediabanken_id,
+    source             = @source,
+    primary_media_type = @primary_media_type,
+    status             = @status,
+    date_updated       = NOW()
+WHERE id = @id;
+
+-- name: UpdateAssetStream :exec
+UPDATE assetstreams
+SET type             = @type,
+    configuration_id = @configuration_id,
+    date_updated     = NOW()
+WHERE id = @id;
+
+-- name: DeleteAssetStreamAudioLanguages :exec
+DELETE
+FROM assetstreams_audio_languages
+WHERE assetstreams_id = @assetstreams_id;
+
+-- name: DeleteAssetStreamSubtitleLanguages :exec
+DELETE
+FROM assetstreams_subtitle_languages
+WHERE assetstreams_id = @assetstreams_id;
+
+-- name: DeleteAssetStream :exec
+DELETE
+FROM assetstreams
+WHERE id = @id;
+
+-- name: UpdateAssetFile :exec
+UPDATE assetfiles
+SET audio_language_id    = @audio_language_id,
+    subtitle_language_id = @subtitle_language_id,
+    size                 = @size,
+    resolution           = @resolution,
+    mime_type            = @mime_type,
+    type                 = @type,
+    date_updated         = NOW()
+WHERE id = @id;
+
+-- name: DeleteAssetFile :exec
+DELETE
+FROM assetfiles
+WHERE id = @id;

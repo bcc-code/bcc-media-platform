@@ -40,6 +40,13 @@ func IngestTimedMetadata(ctx context.Context, services externalServices, config 
 	if err != nil {
 		return merry.Wrap(err)
 	}
+	return ingestTimedMetadataList(ctx, services, config, params.VXID, timedMetadatas)
+}
+
+// ingestTimedMetadataList replaces the timed metadata of every asset with this vxID.
+func ingestTimedMetadataList(ctx context.Context, services externalServices, config config, vxID string, timedMetadatas []TimedMetadata) error {
+	ctx, span := otel.Tracer("timedmetadata").Start(ctx, "ingest list")
+	defer span.End()
 
 	if len(timedMetadatas) == 0 {
 		return merry.New("no timed metadata found", merry.WithUserMessage("no timed metadata found in JSON file"))
@@ -53,7 +60,7 @@ func IngestTimedMetadata(ctx context.Context, services externalServices, config 
 
 	queries := services.GetQueries()
 	assetIDs, err := queries.AssetIDsByMediabankenIDAndMinimumDuration(ctx, sqlc.AssetIDsByMediabankenIDAndMinimumDurationParams{
-		MediabankenID:   params.VXID,
+		MediabankenID:   vxID,
 		MinimumDuration: int32(biggestTimestamp),
 	})
 	if err != nil {
@@ -62,7 +69,7 @@ func IngestTimedMetadata(ctx context.Context, services externalServices, config 
 
 	if len(assetIDs) == 0 {
 		span.AddEvent("no assets found for VXID")
-		log.L.Trace().Msgf("Timedmetadata ingest: No assets found for VXID %s", params.VXID)
+		log.L.Trace().Msgf("Timedmetadata ingest: No assets found for VXID %s", vxID)
 		return nil
 	}
 
@@ -110,7 +117,7 @@ func IngestTimedMetadata(ctx context.Context, services externalServices, config 
 	}
 	span.AddEvent("ingested all timed metadata")
 
-	log.L.Trace().Msgf("Ingested %d timed metadata for VXID %s into assets %v", len(timedMetadatas), params.VXID, assetIDs)
+	log.L.Trace().Msgf("Ingested %d timed metadata for VXID %s into assets %v", len(timedMetadatas), vxID, assetIDs)
 
 	return nil
 }

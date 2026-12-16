@@ -10,6 +10,7 @@ const (
 // Collection of possible event types
 const (
 	TypeAssetDelivered              = "asset.delivered"
+	TypeAssetB2Delivered            = "asset.b2.delivered"
 	TypeAssetTimedMetadataDelivered = "asset.timedmetadata.delivered"
 	TypeRefreshView                 = "view.refresh"
 	TypeDirectusEvent               = "directus.event"

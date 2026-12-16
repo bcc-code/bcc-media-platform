@@ -25,6 +25,7 @@ import (
 // ExternalServices used by the Server
 type ExternalServices struct {
 	S3Client                *s3.Client
+	B2Client                *s3.Client
 	MediaPackageVOD         *mediapackagevod.Client
 	SearchService           *search.Service
 	EventHandler            *events.Handler
@@ -51,6 +52,11 @@ func (e ExternalServices) GetDatabase() *sql.DB {
 // GetS3Client as stored in the struct
 func (e ExternalServices) GetS3Client() *s3.Client {
 	return e.S3Client
+}
+
+// GetB2Client is nil when B2 import is not configured
+func (e ExternalServices) GetB2Client() *s3.Client {
+	return e.B2Client
 }
 
 // GetMediaPackageVOD as stored in the struct

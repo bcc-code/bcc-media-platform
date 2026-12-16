@@ -15,6 +15,45 @@ import (
 	null_v4 "gopkg.in/guregu/null.v4"
 )
 
+const assetByStoragePathAndEncoding = `-- name: AssetByStoragePathAndEncoding :one
+SELECT id, name, duration, mediabanken_id, source, primary_media_type, status
+FROM assets
+WHERE main_storage_path = $1::varchar
+  AND encoding_version = $2::varchar
+ORDER BY id
+LIMIT 1
+`
+
+type AssetByStoragePathAndEncodingParams struct {
+	MainStoragePath string `db:"main_storage_path" json:"mainStoragePath"`
+	EncodingVersion string `db:"encoding_version" json:"encodingVersion"`
+}
+
+type AssetByStoragePathAndEncodingRow struct {
+	ID               int32          `db:"id" json:"id"`
+	Name             string         `db:"name" json:"name"`
+	Duration         int32          `db:"duration" json:"duration"`
+	MediabankenID    null_v4.String `db:"mediabanken_id" json:"mediabankenId"`
+	Source           null_v4.String `db:"source" json:"source"`
+	PrimaryMediaType null_v4.String `db:"primary_media_type" json:"primaryMediaType"`
+	Status           null_v4.String `db:"status" json:"status"`
+}
+
+func (q *Queries) AssetByStoragePathAndEncoding(ctx context.Context, arg AssetByStoragePathAndEncodingParams) (AssetByStoragePathAndEncodingRow, error) {
+	row := q.db.QueryRowContext(ctx, assetByStoragePathAndEncoding, arg.MainStoragePath, arg.EncodingVersion)
+	var i AssetByStoragePathAndEncodingRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Duration,
+		&i.MediabankenID,
+		&i.Source,
+		&i.PrimaryMediaType,
+		&i.Status,
+	)
+	return i, err
+}
+
 const assetIDByARN = `-- name: AssetIDByARN :one
 SELECT id
 FROM assets
@@ -72,6 +111,50 @@ WHERE id = $1
 
 func (q *Queries) DeleteAssetByID(ctx context.Context, id int32) error {
 	_, err := q.db.ExecContext(ctx, deleteAssetByID, id)
+	return err
+}
+
+const deleteAssetFile = `-- name: DeleteAssetFile :exec
+DELETE
+FROM assetfiles
+WHERE id = $1
+`
+
+func (q *Queries) DeleteAssetFile(ctx context.Context, id int32) error {
+	_, err := q.db.ExecContext(ctx, deleteAssetFile, id)
+	return err
+}
+
+const deleteAssetStream = `-- name: DeleteAssetStream :exec
+DELETE
+FROM assetstreams
+WHERE id = $1
+`
+
+func (q *Queries) DeleteAssetStream(ctx context.Context, id int32) error {
+	_, err := q.db.ExecContext(ctx, deleteAssetStream, id)
+	return err
+}
+
+const deleteAssetStreamAudioLanguages = `-- name: DeleteAssetStreamAudioLanguages :exec
+DELETE
+FROM assetstreams_audio_languages
+WHERE assetstreams_id = $1
+`
+
+func (q *Queries) DeleteAssetStreamAudioLanguages(ctx context.Context, assetstreamsID int32) error {
+	_, err := q.db.ExecContext(ctx, deleteAssetStreamAudioLanguages, assetstreamsID)
+	return err
+}
+
+const deleteAssetStreamSubtitleLanguages = `-- name: DeleteAssetStreamSubtitleLanguages :exec
+DELETE
+FROM assetstreams_subtitle_languages
+WHERE assetstreams_id = $1
+`
+
+func (q *Queries) DeleteAssetStreamSubtitleLanguages(ctx context.Context, assetstreamsID int32) error {
+	_, err := q.db.ExecContext(ctx, deleteAssetStreamSubtitleLanguages, assetstreamsID)
 	return err
 }
 
@@ -317,6 +400,76 @@ func (q *Queries) UpdateAssetArn(ctx context.Context, arg UpdateAssetArnParams) 
 	return err
 }
 
+const updateAssetFile = `-- name: UpdateAssetFile :exec
+UPDATE assetfiles
+SET audio_language_id    = $1,
+    subtitle_language_id = $2,
+    size                 = $3,
+    resolution           = $4,
+    mime_type            = $5,
+    type                 = $6,
+    date_updated         = NOW()
+WHERE id = $7
+`
+
+type UpdateAssetFileParams struct {
+	AudioLanguageID    null_v4.String `db:"audio_language_id" json:"audioLanguageId"`
+	SubtitleLanguageID null_v4.String `db:"subtitle_language_id" json:"subtitleLanguageId"`
+	Size               int64          `db:"size" json:"size"`
+	Resolution         null_v4.String `db:"resolution" json:"resolution"`
+	MimeType           string         `db:"mime_type" json:"mimeType"`
+	Type               string         `db:"type" json:"type"`
+	ID                 int32          `db:"id" json:"id"`
+}
+
+func (q *Queries) UpdateAssetFile(ctx context.Context, arg UpdateAssetFileParams) error {
+	_, err := q.db.ExecContext(ctx, updateAssetFile,
+		arg.AudioLanguageID,
+		arg.SubtitleLanguageID,
+		arg.Size,
+		arg.Resolution,
+		arg.MimeType,
+		arg.Type,
+		arg.ID,
+	)
+	return err
+}
+
+const updateAssetMetadata = `-- name: UpdateAssetMetadata :exec
+UPDATE assets
+SET name               = $1,
+    duration           = $2,
+    mediabanken_id     = $3,
+    source             = $4,
+    primary_media_type = $5,
+    status             = $6,
+    date_updated       = NOW()
+WHERE id = $7
+`
+
+type UpdateAssetMetadataParams struct {
+	Name             string         `db:"name" json:"name"`
+	Duration         int32          `db:"duration" json:"duration"`
+	MediabankenID    null_v4.String `db:"mediabanken_id" json:"mediabankenId"`
+	Source           null_v4.String `db:"source" json:"source"`
+	PrimaryMediaType null_v4.String `db:"primary_media_type" json:"primaryMediaType"`
+	Status           null_v4.String `db:"status" json:"status"`
+	ID               int32          `db:"id" json:"id"`
+}
+
+func (q *Queries) UpdateAssetMetadata(ctx context.Context, arg UpdateAssetMetadataParams) error {
+	_, err := q.db.ExecContext(ctx, updateAssetMetadata,
+		arg.Name,
+		arg.Duration,
+		arg.MediabankenID,
+		arg.Source,
+		arg.PrimaryMediaType,
+		arg.Status,
+		arg.ID,
+	)
+	return err
+}
+
 const updateAssetStatus = `-- name: UpdateAssetStatus :exec
 UPDATE assets
 SET status = $1::varchar
@@ -330,6 +483,25 @@ type UpdateAssetStatusParams struct {
 
 func (q *Queries) UpdateAssetStatus(ctx context.Context, arg UpdateAssetStatusParams) error {
 	_, err := q.db.ExecContext(ctx, updateAssetStatus, arg.Status, arg.ID)
+	return err
+}
+
+const updateAssetStream = `-- name: UpdateAssetStream :exec
+UPDATE assetstreams
+SET type             = $1,
+    configuration_id = $2,
+    date_updated     = NOW()
+WHERE id = $3
+`
+
+type UpdateAssetStreamParams struct {
+	Type            string         `db:"type" json:"type"`
+	ConfigurationID null_v4.String `db:"configuration_id" json:"configurationId"`
+	ID              int32          `db:"id" json:"id"`
+}
+
+func (q *Queries) UpdateAssetStream(ctx context.Context, arg UpdateAssetStreamParams) error {
+	_, err := q.db.ExecContext(ctx, updateAssetStream, arg.Type, arg.ConfigurationID, arg.ID)
 	return err
 }
 

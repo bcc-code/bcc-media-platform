@@ -125,6 +125,8 @@ func (s Server) ProcessMessage(c *gin.Context) {
 	switch e.Type() {
 	case events.TypeAssetDelivered:
 		err = asset.Ingest(ctx, s.services, s.config, e)
+	case events.TypeAssetB2Delivered:
+		err = asset.IngestB2(ctx, s.services, s.config, e)
 	case events.TypeAssetTimedMetadataDelivered:
 		msg := events.AssetTimedMetadataDelivered{}
 		err = e.DataAs(&msg)
