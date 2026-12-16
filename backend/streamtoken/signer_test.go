@@ -298,3 +298,18 @@ func TestSignURLHasNoCDNClaim(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, CDNMediaPackage, cl.CDN)
 }
+
+func TestSignCDNURLAllowsDotsInNames(t *testing.T) {
+	signer, err := NewSigner(fakeConfig{secret: "s", domain: "proxy.example.com"})
+	require.NoError(t, err)
+	_, _, err = signer.SignCDNURL("/WAIT...-1/cmaf/index.m3u8", time.Hour, ProviderUnspecified, "b2")
+	assert.NoError(t, err)
+}
+
+func TestHasParentSegment(t *testing.T) {
+	assert.True(t, HasParentSegment("/a/../b"))
+	assert.True(t, HasParentSegment(".."))
+	assert.True(t, HasParentSegment("/a/.."))
+	assert.False(t, HasParentSegment("/WAIT...-1/cmaf/index.m3u8"))
+	assert.False(t, HasParentSegment("/a/..b/c"))
+}

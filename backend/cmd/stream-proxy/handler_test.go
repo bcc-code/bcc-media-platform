@@ -602,3 +602,8 @@ func TestSegmentSignEnd(t *testing.T) {
 	assert.Equal(t, want, segmentSignEnd(time.Time{}, base.Add(59*time.Minute), 6*time.Hour))
 	assert.Equal(t, base.Add(6*time.Hour), segmentSignEnd(time.Time{}, base, 6*time.Hour))
 }
+
+func TestPathUnderBase_DotsInNames(t *testing.T) {
+	assert.True(t, pathUnderBase("/WAIT...-1/cmaf/video_1.m3u8", "/WAIT...-1/cmaf/"))
+	assert.False(t, pathUnderBase("/WAIT...-1/cmaf/../../other/x.m3u8", "/WAIT...-1/cmaf/"))
+}

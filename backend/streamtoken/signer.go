@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -134,7 +135,7 @@ func (s *Signer) SignCDNURL(streamPath string, ttl time.Duration, provider Provi
 	if cdn == CDNMediaPackage {
 		return "", time.Time{}, fmt.Errorf("cdn is empty")
 	}
-	if !strings.HasPrefix(streamPath, "/") || strings.Contains(streamPath, "..") {
+	if !strings.HasPrefix(streamPath, "/") || HasParentSegment(streamPath) {
 		return "", time.Time{}, fmt.Errorf("invalid stream path: %s", streamPath)
 	}
 	dir := path.Dir(streamPath)
@@ -232,4 +233,10 @@ func (s *Signer) sign(streamPath, base string, ttl time.Duration, provider Provi
 		RawQuery: "jwt=" + url.QueryEscape(string(signed)),
 	}
 	return u.String(), expiresAt, nil
+}
+
+// HasParentSegment reports whether p has a ".." path segment. Dots inside a
+// name (e.g. "WAIT...-<uuid>") are allowed.
+func HasParentSegment(p string) bool {
+	return slices.Contains(strings.Split(p, "/"), "..")
 }

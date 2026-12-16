@@ -229,7 +229,7 @@ func timeShiftParams(c *gin.Context) string {
 // claim is treated as a path prefix; rejecting `..` in the request path keeps
 // us from being tricked into escaping it.
 func pathUnderBase(reqPath, base string) bool {
-	if strings.Contains(reqPath, "..") {
+	if streamtoken.HasParentSegment(reqPath) {
 		return false
 	}
 	if !strings.HasSuffix(base, "/") {
