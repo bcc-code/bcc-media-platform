@@ -331,9 +331,7 @@ SELECT a.id,
        EXISTS (SELECT 1
                FROM assets o
                WHERE o.main_storage_path = a.main_storage_path
-                 AND o.id <> a.id
-                 -- B2 assets live in another bucket; a same-named folder there is not a shared S3 path.
-                 AND o.encoding_version IS DISTINCT FROM 'bccm-b2-v1')::bool AS path_shared
+                 AND o.id <> a.id)::bool AS path_shared
 FROM assets a
 WHERE a.date_created < $1::timestamptz
   AND a.encoding_version IS DISTINCT FROM 'azure_media_services'
