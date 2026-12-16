@@ -7,14 +7,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/aws/aws-sdk-go-v2/feature/cloudfront/sign"
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/streamtoken"
 )
-
-type fileSigner interface {
-	SignWithPolicy(string, *sign.Policy) (string, error)
-}
 
 type cdnFileSigner interface {
 	SignRawQuery(resource string, duration time.Duration) (string, error)
@@ -32,35 +27,29 @@ type FileCDN struct {
 	Domain string
 }
 
-// FileSigners signs download files: by storage in CDNs, else CloudFront.
+// FileSigners signs download files on the CDN of their storage, or of Default
+// for storages without one.
 type FileSigners struct {
-	CloudFront       fileSigner
-	CloudFrontDomain string
-	CDNs             map[string]FileCDN
+	CDNs    map[string]FileCDN
+	Default string
 }
 
 const fileURLExpiresAfter = 3 * time.Hour
 
 func (s FileSigners) sign(file *common.File) (string, bool) {
-	if o, ok := s.CDNs[file.Storage]; ok {
-		if o.Signer == nil || o.Domain == "" {
-			return "", false
-		}
-		u := url.URL{Scheme: "https", Host: o.Domain, Path: file.Path}
-		q, err := o.Signer.SignRawQuery(u.String(), fileURLExpiresAfter)
-		if err != nil {
-			panic(err)
-		}
-		return u.String() + "?" + q, true
+	cdn, ok := s.CDNs[file.Storage]
+	if !ok {
+		cdn, ok = s.CDNs[s.Default]
 	}
-
-	u := url.URL{Scheme: "https", Host: s.CloudFrontDomain, Path: file.Path}
-	policy := sign.NewCannedPolicy(u.String(), time.Now().Add(fileURLExpiresAfter))
-	signed, err := s.CloudFront.SignWithPolicy(u.String(), policy)
+	if !ok || cdn.Signer == nil || cdn.Domain == "" {
+		return "", false
+	}
+	u := url.URL{Scheme: "https", Host: cdn.Domain, Path: file.Path}
+	q, err := cdn.Signer.SignRawQuery(u.String(), fileURLExpiresAfter)
 	if err != nil {
 		panic(err)
 	}
-	return signed, true
+	return u.String() + "?" + q, true
 }
 
 // FileFrom converts AssetFile rows to the GQL equivalents. Returns nil when the

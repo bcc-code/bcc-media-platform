@@ -112,12 +112,10 @@ type adminConfig struct {
 }
 
 type cdnConfig struct {
-	ImageCDNDomain    string
-	Vod2Domain        string
-	FilesDomain       string
-	AWSSigningKeyPath string
-	AWSSigningKeyID   string
-	// FileCDNs sign download files by assetfiles.storage; other files use FilesDomain.
+	ImageCDNDomain string
+	Vod2Domain     string
+	// FileCDNs sign download files by assetfiles.storage; files of other
+	// storages use the s3_assets CDN.
 	FileCDNs []fileCDNConfig
 }
 
@@ -183,20 +181,16 @@ func (c cdnConfig) GetVOD2Domain() string {
 	return c.Vod2Domain
 }
 
-// GetFilesCDNDomain returns the configured FilesCDNDomain
-func (c cdnConfig) GetFilesCDNDomain() string {
-	return c.FilesDomain
-}
-
-// fileCDNConfig is the ioriver host, with its own key pair, for download files
-// of one assetfiles.storage.
+// fileCDNConfig is the CDN host and key pair for download files of one
+// assetfiles.storage. Set only the key ids that CDN validates (e.g. only
+// CloudFrontKeyID for plain CloudFront).
 type fileCDNConfig struct {
-	Storage        string
-	Domain         string
-	IoriverSigning ioriverSigningConfig
+	Storage string
+	Domain  string
+	Signing cdnSigningConfig
 }
 
-type ioriverSigningConfig struct {
+type cdnSigningConfig struct {
 	KeyPath             string
 	CloudFrontKeyID     string
 	FastlyKeyID         string
@@ -204,21 +198,11 @@ type ioriverSigningConfig struct {
 	AkamaiEncryptionKey string
 }
 
-func (c ioriverSigningConfig) GetAwsSigningKeyPath() string   { return c.KeyPath }
-func (c ioriverSigningConfig) GetAwsSigningKeyID() string     { return c.CloudFrontKeyID }
-func (c ioriverSigningConfig) GetFastlySigningKeyID() string  { return c.FastlyKeyID }
-func (c ioriverSigningConfig) GetAkamaiSigningKeyID() string  { return c.AkamaiKeyID }
-func (c ioriverSigningConfig) GetAkamaiEncryptionKey() string { return c.AkamaiEncryptionKey }
-
-// GetAwsSigningKeyPath returns the path to the AWS signing key
-func (c cdnConfig) GetAwsSigningKeyPath() string {
-	return c.AWSSigningKeyPath
-}
-
-// GetAwsSigningKeyID returns the AWS signing key
-func (c cdnConfig) GetAwsSigningKeyID() string {
-	return c.AWSSigningKeyID
-}
+func (c cdnSigningConfig) GetAwsSigningKeyPath() string   { return c.KeyPath }
+func (c cdnSigningConfig) GetAwsSigningKeyID() string     { return c.CloudFrontKeyID }
+func (c cdnSigningConfig) GetFastlySigningKeyID() string  { return c.FastlyKeyID }
+func (c cdnSigningConfig) GetAkamaiSigningKeyID() string  { return c.AkamaiKeyID }
+func (c cdnSigningConfig) GetAkamaiEncryptionKey() string { return c.AkamaiEncryptionKey }
 
 // GetTempStorageBucket returns the temporary storage bucket
 func (a awsConfig) GetTempStorageBucket() string {
@@ -274,16 +258,21 @@ func getEnvConfig() envConfig {
 			},
 		},
 		CDNConfig: cdnConfig{
-			ImageCDNDomain:    os.Getenv("IMAGE_CDN_DOMAIN"),
-			Vod2Domain:        os.Getenv("VOD2_CDN_DOMAIN"),
-			FilesDomain:       os.Getenv("FILES_CDN_DOMAIN"),
-			AWSSigningKeyID:   os.Getenv("CF_SIGNING_KEY_ID"),
-			AWSSigningKeyPath: os.Getenv("CF_SIGNING_KEY_PATH"),
+			ImageCDNDomain: os.Getenv("IMAGE_CDN_DOMAIN"),
+			Vod2Domain:     os.Getenv("VOD2_CDN_DOMAIN"),
 			FileCDNs: []fileCDNConfig{
+				{
+					Storage: common.StorageS3Assets,
+					Domain:  os.Getenv("FILES_CDN_DOMAIN"),
+					Signing: cdnSigningConfig{
+						KeyPath:         os.Getenv("CF_SIGNING_KEY_PATH"),
+						CloudFrontKeyID: os.Getenv("CF_SIGNING_KEY_ID"),
+					},
+				},
 				{
 					Storage: common.StorageB2,
 					Domain:  os.Getenv("B2_CDN_DOMAIN"),
-					IoriverSigning: ioriverSigningConfig{
+					Signing: cdnSigningConfig{
 						KeyPath:             os.Getenv("B2_IORIVER_SIGNING_KEY_PATH"),
 						CloudFrontKeyID:     os.Getenv("B2_IORIVER_CLOUDFRONT_KEY_ID"),
 						FastlyKeyID:         os.Getenv("B2_IORIVER_FASTLY_KEY_ID"),

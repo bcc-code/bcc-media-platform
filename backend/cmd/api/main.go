@@ -192,11 +192,7 @@ func main() {
 		return handler
 	})
 
-	fileSigner, err := signing.NewCloudFrontSigner(config.CDNConfig)
-	if err != nil {
-		log.L.Panic().Err(err).Msg("failed to init cloudfront file signer")
-	}
-	fileCDNs := buildFileCDNs(config.CDNConfig.FileCDNs)
+	fileCDNs := buildFileCDNs(config.CDNConfig.FileCDNs, common.StorageS3Assets)
 	streamSigner, err := streamtoken.NewSigner(config.StreamProxy)
 	if err != nil {
 		log.L.Panic().Err(err).Msg("failed to init stream-proxy signer")
@@ -332,7 +328,6 @@ func main() {
 		ls,
 		searchService,
 		emailService,
-		fileSigner,
 		fileCDNs,
 		streamSigner,
 		config,
@@ -394,26 +389,32 @@ func main() {
 	}
 }
 
-// buildFileCDNs builds a signer per file CDN. A CDN without domain or key stays
-// in the map without a signer, so its files are left out.
-func buildFileCDNs(configs []fileCDNConfig) map[string]graphapimodel.FileCDN {
+// buildFileCDNs builds a signer per file CDN. The default CDN is required; any
+// other CDN without domain or key stays without a signer, so its files are left out.
+func buildFileCDNs(configs []fileCDNConfig, defaultStorage string) map[string]graphapimodel.FileCDN {
 	out := map[string]graphapimodel.FileCDN{}
 	for _, c := range configs {
 		if _, dup := out[c.Storage]; dup {
 			log.L.Panic().Str("storage", c.Storage).Msg("duplicate file cdn")
 		}
 		o := graphapimodel.FileCDN{Domain: c.Domain}
-		if c.Domain == "" || c.IoriverSigning.KeyPath == "" {
+		if c.Domain == "" || c.Signing.KeyPath == "" {
+			if c.Storage == defaultStorage {
+				log.L.Panic().Str("storage", c.Storage).Msg("default file cdn not configured")
+			}
 			log.L.Warn().Str("storage", c.Storage).Msg("file cdn not configured; its files are left out")
 			out[c.Storage] = o
 			continue
 		}
-		signer, err := signing.NewSigner(c.IoriverSigning)
+		signer, err := signing.NewSigner(c.Signing)
 		if err != nil {
 			log.L.Panic().Err(err).Str("storage", c.Storage).Msg("failed to init file cdn signer")
 		}
 		o.Signer = signer
 		out[c.Storage] = o
+	}
+	if _, ok := out[defaultStorage]; !ok {
+		log.L.Panic().Str("storage", defaultStorage).Msg("default file cdn missing")
 	}
 	return out
 }

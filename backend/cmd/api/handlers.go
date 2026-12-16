@@ -29,7 +29,6 @@ import (
 	"github.com/bcc-code/bcc-media-platform/backend/log"
 	"github.com/bcc-code/bcc-media-platform/backend/remotecache"
 	"github.com/bcc-code/bcc-media-platform/backend/search"
-	"github.com/bcc-code/bcc-media-platform/backend/signing"
 	"github.com/bcc-code/bcc-media-platform/backend/sqlc"
 	"github.com/bcc-code/bcc-media-platform/backend/streamtoken"
 	"github.com/bcc-code/bcc-media-platform/backend/user"
@@ -48,7 +47,6 @@ func graphqlHandler(
 	loaders *loaders.BatchLoaders,
 	searchService *search.Service,
 	emailService *email.Service,
-	fileSigner *signing.CloudFrontSigner,
 	fileCDNs map[string]graphapimodel.FileCDN,
 	streamSigner *streamtoken.Signer,
 	config envConfig,
@@ -69,7 +67,6 @@ func graphqlHandler(
 		PersonalizedLoaders:   personalizedLoaderFactory(queries),
 		SearchService:         searchService,
 		EmailService:          emailService,
-		FileSigner:            fileSigner,
 		FileCDNs:              fileCDNs,
 		StreamURLSigner:       streamSigner,
 		S3Client:              s3client,

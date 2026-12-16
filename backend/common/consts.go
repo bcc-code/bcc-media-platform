@@ -6,6 +6,7 @@ const (
 
 	EncodingVersionB2V1 = "bccm-b2-v1"
 	StorageB2           = "b2"
+	StorageS3Assets     = "s3_assets"
 )
 
 var (

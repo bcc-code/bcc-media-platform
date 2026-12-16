@@ -33,7 +33,6 @@ import (
 	cache "github.com/Code-Hex/go-generics-cache"
 	"github.com/ansel1/merry/v2"
 	"github.com/bcc-code/bcc-media-platform/backend/common"
-	"github.com/bcc-code/bcc-media-platform/backend/signing"
 	"github.com/bcc-code/bcc-media-platform/backend/sqlc"
 	"github.com/bcc-code/bcc-media-platform/backend/streamtoken"
 	"github.com/bcc-code/bcc-media-platform/backend/unleash"
@@ -84,7 +83,6 @@ type Resolver struct {
 	PersonalizedLoaders   func(ctx context.Context) *loaders.PersonalizedLoaders
 	SearchService         searchProvider
 	EmailService          *email.Service
-	FileSigner            *signing.CloudFrontSigner
 	FileCDNs              map[string]model.FileCDN
 	StreamURLSigner       *streamtoken.Signer
 	S3Client              *s3.Client
@@ -173,11 +171,7 @@ func pickProviderFromFlag(ctx context.Context, flag string) streamtoken.Provider
 }
 
 func (r *Resolver) fileSigners() model.FileSigners {
-	return model.FileSigners{
-		CloudFront:       r.FileSigner,
-		CloudFrontDomain: r.APIConfig.GetFilesCDNDomain(),
-		CDNs:             r.FileCDNs,
-	}
+	return model.FileSigners{CDNs: r.FileCDNs, Default: common.StorageS3Assets}
 }
 
 func (r *Resolver) GetCDNConfig() export.CDNConfig {
@@ -194,7 +188,6 @@ type awsConfig interface {
 
 type apiConfig interface {
 	GetVOD2Domain() string
-	GetFilesCDNDomain() string
 }
 
 type redirectConfig interface {
