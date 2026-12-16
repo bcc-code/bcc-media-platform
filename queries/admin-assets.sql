@@ -29,11 +29,6 @@ WHERE a.id > @after_id::int
         OR EXISTS (SELECT 1 FROM episodes_assets ea WHERE ea.assets_id = a.id)
         OR EXISTS (SELECT 1 FROM mediaitems m WHERE m.asset_id = a.id)
         OR EXISTS (SELECT 1 FROM mediaitems_assets ma WHERE ma.assets_id = a.id)))
-  AND (NOT @exclude_migrated::bool OR a.main_storage_path IS NULL OR NOT EXISTS (
-        SELECT 1 FROM assets n
-        WHERE n.main_storage_path = a.main_storage_path
-          AND n.encoding_version = 'bccm-b2-v1'
-          AND n.id <> a.id))
 ORDER BY a.id
 LIMIT @limit_count::int;
 

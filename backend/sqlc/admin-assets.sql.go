@@ -283,13 +283,8 @@ WHERE a.id > $1::int
         OR EXISTS (SELECT 1 FROM episodes_assets ea WHERE ea.assets_id = a.id)
         OR EXISTS (SELECT 1 FROM mediaitems m WHERE m.asset_id = a.id)
         OR EXISTS (SELECT 1 FROM mediaitems_assets ma WHERE ma.assets_id = a.id)))
-  AND (NOT $6::bool OR a.main_storage_path IS NULL OR NOT EXISTS (
-        SELECT 1 FROM assets n
-        WHERE n.main_storage_path = a.main_storage_path
-          AND n.encoding_version = 'bccm-b2-v1'
-          AND n.id <> a.id))
 ORDER BY a.id
-LIMIT $7::int
+LIMIT $6::int
 `
 
 type AdminListAssetsParams struct {
@@ -298,7 +293,6 @@ type AdminListAssetsParams struct {
 	MinDuration      null_v4.Int  `db:"min_duration" json:"minDuration"`
 	MaxDuration      null_v4.Int  `db:"max_duration" json:"maxDuration"`
 	Linked           sql.NullBool `db:"linked" json:"linked"`
-	ExcludeMigrated  bool         `db:"exclude_migrated" json:"excludeMigrated"`
 	LimitCount       int32        `db:"limit_count" json:"limitCount"`
 }
 
@@ -321,7 +315,6 @@ func (q *Queries) AdminListAssets(ctx context.Context, arg AdminListAssetsParams
 		arg.MinDuration,
 		arg.MaxDuration,
 		arg.Linked,
-		arg.ExcludeMigrated,
 		arg.LimitCount,
 	)
 	if err != nil {

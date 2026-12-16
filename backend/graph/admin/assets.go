@@ -90,7 +90,6 @@ func (r *Resolver) listAssets(ctx context.Context, filter *model.AssetFilter, fi
 		MinDuration:      intPtrToNull(filter.MinDuration),
 		MaxDuration:      intPtrToNull(filter.MaxDuration),
 		Linked:           sql.NullBool{Bool: lo.FromPtr(filter.Linked), Valid: filter.Linked != nil},
-		ExcludeMigrated:  lo.FromPtr(filter.ExcludeMigrated),
 		LimitCount:       int32(limit + 1),
 	})
 	if err != nil {

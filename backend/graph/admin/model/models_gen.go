@@ -98,8 +98,6 @@ type AssetFilter struct {
 	MinDuration *int `json:"minDuration,omitempty"`
 	// Seconds, inclusive.
 	MaxDuration *int `json:"maxDuration,omitempty"`
-	// Leave out assets whose storage path already has a bccm-b2-v1 asset.
-	ExcludeMigrated *bool `json:"excludeMigrated,omitempty"`
 }
 
 type AssetPage struct {

@@ -2435,8 +2435,6 @@ input AssetFilter {
     minDuration: Int
     "Seconds, inclusive."
     maxDuration: Int
-    "Leave out assets whose storage path already has a bccm-b2-v1 asset."
-    excludeMigrated: Boolean
 }
 
 type AssetPage {
@@ -15162,7 +15160,7 @@ func (ec *executionContext) unmarshalInputAssetFilter(ctx context.Context, obj a
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"encodingVersions", "linked", "minDuration", "maxDuration", "excludeMigrated"}
+	fieldsInOrder := [...]string{"encodingVersions", "linked", "minDuration", "maxDuration"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -15197,13 +15195,6 @@ func (ec *executionContext) unmarshalInputAssetFilter(ctx context.Context, obj a
 				return it, err
 			}
 			it.MaxDuration = data
-		case "excludeMigrated":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("excludeMigrated"))
-			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ExcludeMigrated = data
 		}
 	}
 
