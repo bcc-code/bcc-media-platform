@@ -489,10 +489,7 @@ func (r *previewResolver) Asset(ctx context.Context, obj *model.Preview, id stri
 	if !found {
 		stream = streams[0]
 	}
-	return &model.PreviewAsset{
-		URL:  stream.Url,
-		Type: stream.Type,
-	}, nil
+	return r.previewAsset(ctx, stream)
 }
 
 // Preview is the resolver for the preview field.

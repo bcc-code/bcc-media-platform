@@ -167,7 +167,7 @@ func publicGraphqlHandler(loaders *loaders.BatchLoaders) gin.HandlerFunc {
 	}
 }
 
-func adminGraphqlHandler(config envConfig, db *sql.DB, queries *sqlc.Queries, loaders *loaders.BatchLoaders, directusClient *directus.Client, remoteCache *remotecache.Client, searchService *search.Service) gin.HandlerFunc {
+func adminGraphqlHandler(config envConfig, db *sql.DB, queries *sqlc.Queries, loaders *loaders.BatchLoaders, directusClient *directus.Client, remoteCache *remotecache.Client, searchService *search.Service, streamSigner *streamtoken.Signer) gin.HandlerFunc {
 	directusSecret := config.Secrets.Directus
 
 	if directusSecret == "" && config.Admin.JWTSecret == "" {
@@ -188,8 +188,9 @@ func adminGraphqlHandler(config envConfig, db *sql.DB, queries *sqlc.Queries, lo
 			SecureCookie: config.Admin.SecureCookie,
 			RemoteCache:  remoteCache,
 		},
-		SearchService: searchService,
-		WebAppURL:     config.Admin.WebAppURL,
+		SearchService:   searchService,
+		StreamURLSigner: streamSigner,
+		WebAppURL:       config.Admin.WebAppURL,
 	}
 
 	// NewExecutableSchema and Config are in the generated.go file

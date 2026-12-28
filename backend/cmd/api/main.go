@@ -364,7 +364,7 @@ func main() {
 	adm.Use(func(c *gin.Context) {
 		c.Set(user.CtxLanguages, user.GetAcceptedLanguagesFromCtx(c))
 	})
-	adm.POST("/admin", adminGraphqlHandler(config, db, queries, ls, directusClient, remoteCache, searchService))
+	adm.POST("/admin", adminGraphqlHandler(config, db, queries, ls, directusClient, remoteCache, searchService, streamSigner))
 
 	pub.GET("/.well-known/jwks.json", <-jwkChan)
 

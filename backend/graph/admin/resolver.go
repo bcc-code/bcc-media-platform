@@ -9,9 +9,11 @@ import (
 
 	"github.com/bcc-code/bcc-media-platform/backend/common"
 	"github.com/bcc-code/bcc-media-platform/backend/graph/admin/model"
+	apimodel "github.com/bcc-code/bcc-media-platform/backend/graph/api/model"
 	"github.com/bcc-code/bcc-media-platform/backend/items/collection"
 	"github.com/bcc-code/bcc-media-platform/backend/search"
 	"github.com/bcc-code/bcc-media-platform/backend/sqlc"
+	"github.com/bcc-code/bcc-media-platform/backend/streamtoken"
 	"github.com/bcc-code/bcc-media-platform/backend/user"
 	"github.com/bcc-code/bcc-media-platform/backend/utils"
 	"github.com/google/uuid"
@@ -25,8 +27,23 @@ type Resolver struct {
 	Loaders       *loaders.BatchLoaders
 	AuthConfig    AuthConfig
 	SearchService *search.Service
+	// StreamURLSigner mints stream-proxy URLs for asset previews.
+	StreamURLSigner *streamtoken.Signer
 	// WebAppURL is the web app's base URL, for links to items.
 	WebAppURL string
+}
+
+// previewAsset signs streams of common.Encodings (their url is only a path); MediaPackage urls are used as stored.
+func (r *previewResolver) previewAsset(ctx context.Context, stream common.Stream) (*model.PreviewAsset, error) {
+	url := stream.Url
+	if _, ok := common.Encodings[stream.EncodingVersion]; ok {
+		signed, err := apimodel.StreamFrom(ctx, r.StreamURLSigner, &stream, streamtoken.ProviderUnspecified)
+		if err != nil {
+			return nil, err
+		}
+		url = signed.URL
+	}
+	return &model.PreviewAsset{URL: url, Type: stream.Type}, nil
 }
 
 func (r *previewResolver) getItemsForFilter(ctx context.Context, filter common.Filter) ([]*model.CollectionItem, error) {
