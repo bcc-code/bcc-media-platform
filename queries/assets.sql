@@ -295,3 +295,77 @@ WHERE id = @id;
 
 -- name: LockAssetStoragePath :exec
 SELECT pg_advisory_xact_lock(hashtext(@main_storage_path::text));
+
+-- name: ListAssetRelinks :many
+-- Linked assets (from_encoding) with a published asset in the same storage folder
+-- (to_encoding), and what the target lacks compared to them.
+WITH t AS (SELECT trim(BOTH '/' FROM main_storage_path) AS storage_path,
+                  count(*)::int                         AS targets
+           FROM assets
+           WHERE encoding_version = @to_encoding::text
+             AND status = 'published'
+           GROUP BY 1)
+SELECT o.id                                                             AS from_id,
+       n.id                                                             AS to_id,
+       trim(BOTH '/' FROM n.main_storage_path)::text                    AS storage_path,
+       n.name,
+       o.duration                                                       AS from_duration,
+       n.duration                                                       AS to_duration,
+       t.targets,
+       (SELECT count(*) FROM assetstreams s WHERE s.asset_id = n.id)::int AS to_streams,
+       (SELECT count(*) FROM assetfiles f WHERE f.asset_id = o.id)::int AS from_files,
+       (SELECT count(*) FROM assetfiles f WHERE f.asset_id = n.id)::int AS to_files,
+       ARRAY(SELECT l.languages_code::text
+             FROM assetstreams s
+                      JOIN assetstreams_audio_languages l ON l.assetstreams_id = s.id
+             WHERE s.asset_id = o.id AND l.languages_code IS NOT NULL
+             EXCEPT
+             SELECT l.languages_code::text
+             FROM assetstreams s
+                      JOIN assetstreams_audio_languages l ON l.assetstreams_id = s.id
+             WHERE s.asset_id = n.id
+             ORDER BY 1)::text[]                                        AS missing_audio,
+       ARRAY(SELECT l.languages_code::text
+             FROM assetstreams s
+                      JOIN assetstreams_subtitle_languages l ON l.assetstreams_id = s.id
+             WHERE s.asset_id = o.id AND l.languages_code IS NOT NULL
+             EXCEPT
+             SELECT l.languages_code::text
+             FROM assetstreams s
+                      JOIN assetstreams_subtitle_languages l ON l.assetstreams_id = s.id
+             WHERE s.asset_id = n.id
+             ORDER BY 1)::text[]                                        AS missing_subtitles
+FROM assets o
+         JOIN assets n ON trim(BOTH '/' FROM n.main_storage_path) = trim(BOTH '/' FROM o.main_storage_path)
+         JOIN t ON t.storage_path = trim(BOTH '/' FROM n.main_storage_path)
+WHERE o.encoding_version = @from_encoding::text
+  AND n.encoding_version = @to_encoding::text
+  AND n.status = 'published'
+  AND trim(BOTH '/' FROM o.main_storage_path) <> ''
+  AND (sqlc.narg(min_duration)::int IS NULL OR o.duration >= sqlc.narg(min_duration)::int)
+  AND (sqlc.narg(max_duration)::int IS NULL OR o.duration <= sqlc.narg(max_duration)::int)
+  AND (cardinality(@asset_ids::int[]) = 0 OR o.id = ANY (@asset_ids::int[]) OR n.id = ANY (@asset_ids::int[]))
+  AND (EXISTS (SELECT 1 FROM episodes e WHERE e.asset_id = o.id)
+    OR EXISTS (SELECT 1 FROM episodes_assets ea WHERE ea.assets_id = o.id)
+    OR EXISTS (SELECT 1 FROM mediaitems m WHERE m.asset_id = o.id)
+    OR EXISTS (SELECT 1 FROM mediaitems_assets ma WHERE ma.assets_id = o.id))
+ORDER BY o.id;
+
+-- name: RelinkEpisodes :execrows
+UPDATE episodes SET asset_id = @to_id::int WHERE asset_id = @from_id::int;
+
+-- name: RelinkEpisodesAssets :execrows
+UPDATE episodes_assets SET assets_id = @to_id::int WHERE assets_id = @from_id::int;
+
+-- name: RelinkMediaItems :execrows
+UPDATE mediaitems SET asset_id = @to_id::int WHERE asset_id = @from_id::int;
+
+-- name: RelinkMediaItemsAssets :execrows
+UPDATE mediaitems_assets SET assets_id = @to_id::int WHERE assets_id = @from_id::int;
+
+-- name: MoveAssetTimedMetadata :execrows
+-- Moves an asset's chapters, unless the target has its own.
+UPDATE timedmetadata
+SET asset_id = @to_id::int
+WHERE asset_id = @from_id::int
+  AND NOT EXISTS (SELECT 1 FROM timedmetadata t WHERE t.asset_id = @to_id::int);
