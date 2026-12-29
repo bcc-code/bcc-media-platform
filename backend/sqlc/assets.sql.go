@@ -125,6 +125,17 @@ func (q *Queries) DeleteAssetFile(ctx context.Context, id int32) error {
 	return err
 }
 
+const deleteAssetFiles = `-- name: DeleteAssetFiles :exec
+DELETE
+FROM assetfiles
+WHERE id = ANY ($1::int[])
+`
+
+func (q *Queries) DeleteAssetFiles(ctx context.Context, ids []int32) error {
+	_, err := q.db.ExecContext(ctx, deleteAssetFiles, pq.Array(ids))
+	return err
+}
+
 const deleteAssetStream = `-- name: DeleteAssetStream :exec
 DELETE
 FROM assetstreams
@@ -322,6 +333,108 @@ func (q *Queries) InsertAssetStreamSubtitleLanguage(ctx context.Context, arg Ins
 	var id int32
 	err := row.Scan(&id)
 	return id, err
+}
+
+const listExpiredEpisodeFiles = `-- name: ListExpiredEpisodeFiles :many
+WITH links AS (SELECT mi.id AS mediaitem_id, mi.asset_id
+               FROM mediaitems mi
+               WHERE mi.asset_id IS NOT NULL
+               UNION
+               SELECT ma.mediaitems_id, ma.assets_id
+               FROM mediaitems_assets ma
+               WHERE ma.assets_id IS NOT NULL),
+     episode_assets AS (SELECT l.asset_id,
+                               a.date_created AS asset_created,
+                               e.status = 'unlisted' OR (e.status = 'published' AND
+                                                         (e.season_id IS NULL OR
+                                                          (se.status = 'published' AND s.status = 'published'))) AS live,
+                               GREATEST(mi.published_at, se.publish_date, s.publish_date,
+                                        mi.available_from, se.available_from, s.available_from) AS live_since,
+                               EXISTS (SELECT 1
+                                       FROM mediaitems_usergroups_download d
+                                       WHERE d.mediaitems_id = mi.id
+                                         AND d.usergroups_code = ANY ($3::varchar[])) AS keep_group
+                        FROM episodes e
+                                 JOIN mediaitems mi ON mi.id = e.mediaitem_id
+                                 JOIN links l ON l.mediaitem_id = mi.id
+                                 JOIN assets a ON a.id = l.asset_id
+                                 LEFT JOIN seasons se ON se.id = e.season_id
+                                 LEFT JOIN shows s ON s.id = se.show_id),
+     expired AS (SELECT ea.asset_id
+                 FROM episode_assets ea
+                 GROUP BY ea.asset_id
+                 HAVING bool_and(CASE
+                                     WHEN ea.live AND ea.keep_group THEN false
+                                     WHEN ea.live AND ea.live_since IS NOT NULL
+                                         THEN ea.live_since < $4::timestamptz
+                                     ELSE ea.asset_created < $4::timestamptz END)
+                 EXCEPT
+                 SELECT l.asset_id
+                 FROM shorts sh
+                          JOIN links l ON l.mediaitem_id = sh.mediaitem_id)
+SELECT f.id, f.asset_id, f.path, f.storage, f.size
+FROM assetfiles f
+         JOIN expired x ON x.asset_id = f.asset_id
+WHERE f.storage = ANY ($1::varchar[])
+  -- Everything outside mux/ may be a stream source.
+  AND f.path LIKE '%/mux/%'
+  AND NOT EXISTS (SELECT 1
+                  FROM assetfiles o
+                  WHERE ltrim(o.path, '/') = ltrim(f.path, '/')
+                    AND o.storage = f.storage
+                    AND o.asset_id NOT IN (SELECT asset_id FROM expired))
+ORDER BY f.asset_id, f.id
+LIMIT $2::int
+`
+
+type ListExpiredEpisodeFilesParams struct {
+	Storages   []string    `db:"storages" json:"storages"`
+	MaxCount   null_v4.Int `db:"max_count" json:"maxCount"`
+	KeepGroups []string    `db:"keep_groups" json:"keepGroups"`
+	Cutoff     time.Time   `db:"cutoff" json:"cutoff"`
+}
+
+type ListExpiredEpisodeFilesRow struct {
+	ID      int32  `db:"id" json:"id"`
+	AssetID int32  `db:"asset_id" json:"assetId"`
+	Path    string `db:"path" json:"path"`
+	Storage string `db:"storage" json:"storage"`
+	Size    int64  `db:"size" json:"size"`
+}
+
+// Download files whose asset is only used by episodes that no longer need them.
+func (q *Queries) ListExpiredEpisodeFiles(ctx context.Context, arg ListExpiredEpisodeFilesParams) ([]ListExpiredEpisodeFilesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listExpiredEpisodeFiles,
+		pq.Array(arg.Storages),
+		arg.MaxCount,
+		pq.Array(arg.KeepGroups),
+		arg.Cutoff,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListExpiredEpisodeFilesRow
+	for rows.Next() {
+		var i ListExpiredEpisodeFilesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.AssetID,
+			&i.Path,
+			&i.Storage,
+			&i.Size,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listUnusedAssets = `-- name: ListUnusedAssets :many

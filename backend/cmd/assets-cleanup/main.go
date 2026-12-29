@@ -36,7 +36,8 @@ func (c config) GetB2Bucket() *string      { return aws.String(c.b2Bucket) }
 
 func main() {
 	del := flag.Bool("delete", false, "actually delete; without it this is a dry run")
-	limit := flag.Int("limit", 200, "max assets to process")
+	limit := flag.Int("limit", 0, "max assets (or files with -episode-files) to process; 0 is the job's default")
+	episodeFiles := flag.Bool("episode-files", false, "clean up download files of old and unpublished episodes instead of unused assets")
 	flag.Parse()
 
 	log.ConfigureGlobalLogger(zerolog.InfoLevel)
@@ -69,11 +70,13 @@ func main() {
 	}
 
 	dryRun := !*del
-	err = asset.CleanupUnused(ctx,
-		services{s3: s3.NewFromConfig(awsCfg), b2: asset.NewB2Client(b2), mpv: mediapackagevod.NewFromConfig(awsCfg), queries: sqlc.New(db)},
-		config{bucket: bucket, b2Bucket: b2.Bucket},
-		events.AssetsCleanup{DryRun: &dryRun, Limit: *limit},
-	)
+	svc := services{s3: s3.NewFromConfig(awsCfg), b2: asset.NewB2Client(b2), mpv: mediapackagevod.NewFromConfig(awsCfg), queries: sqlc.New(db)}
+	cfg := config{bucket: bucket, b2Bucket: b2.Bucket}
+	if *episodeFiles {
+		err = asset.CleanupEpisodeFiles(ctx, svc, cfg, events.EpisodeFilesCleanup{DryRun: &dryRun, Limit: *limit})
+	} else {
+		err = asset.CleanupUnused(ctx, svc, cfg, events.AssetsCleanup{DryRun: &dryRun, Limit: *limit})
+	}
 	if err != nil {
 		log.L.Fatal().Err(err).Send()
 	}

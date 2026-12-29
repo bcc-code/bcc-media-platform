@@ -20,4 +20,5 @@ const (
 	TypeImportShortsScores          = "statistics.importshortsscores"
 	TypeExportStart                 = "export.start"
 	TypeAssetsCleanup               = "assets.cleanup"
+	TypeEpisodeFilesCleanup         = "assets.episodefiles.cleanup"
 )

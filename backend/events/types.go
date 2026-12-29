@@ -26,6 +26,12 @@ type AssetsCleanup struct {
 	Limit  int   `json:"limit"`
 }
 
+// EpisodeFilesCleanup runs as a dry run unless DryRun is explicitly false.
+type EpisodeFilesCleanup struct {
+	DryRun *bool `json:"dryRun"`
+	Limit  int   `json:"limit"`
+}
+
 type StartExport struct {
 	ExportID string `json:"exportId"`
 }

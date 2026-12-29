@@ -113,6 +113,63 @@ WHERE a.date_created < @created_before::timestamptz
 ORDER BY a.date_created
 LIMIT @max_count::int;
 
+-- name: ListExpiredEpisodeFiles :many
+-- Download files whose asset is only used by episodes that no longer need them.
+WITH links AS (SELECT mi.id AS mediaitem_id, mi.asset_id
+               FROM mediaitems mi
+               WHERE mi.asset_id IS NOT NULL
+               UNION
+               SELECT ma.mediaitems_id, ma.assets_id
+               FROM mediaitems_assets ma
+               WHERE ma.assets_id IS NOT NULL),
+     episode_assets AS (SELECT l.asset_id,
+                               a.date_created AS asset_created,
+                               e.status = 'unlisted' OR (e.status = 'published' AND
+                                                         (e.season_id IS NULL OR
+                                                          (se.status = 'published' AND s.status = 'published'))) AS live,
+                               GREATEST(mi.published_at, se.publish_date, s.publish_date,
+                                        mi.available_from, se.available_from, s.available_from) AS live_since,
+                               EXISTS (SELECT 1
+                                       FROM mediaitems_usergroups_download d
+                                       WHERE d.mediaitems_id = mi.id
+                                         AND d.usergroups_code = ANY (@keep_groups::varchar[])) AS keep_group
+                        FROM episodes e
+                                 JOIN mediaitems mi ON mi.id = e.mediaitem_id
+                                 JOIN links l ON l.mediaitem_id = mi.id
+                                 JOIN assets a ON a.id = l.asset_id
+                                 LEFT JOIN seasons se ON se.id = e.season_id
+                                 LEFT JOIN shows s ON s.id = se.show_id),
+     expired AS (SELECT ea.asset_id
+                 FROM episode_assets ea
+                 GROUP BY ea.asset_id
+                 HAVING bool_and(CASE
+                                     WHEN ea.live AND ea.keep_group THEN false
+                                     WHEN ea.live AND ea.live_since IS NOT NULL
+                                         THEN ea.live_since < @cutoff::timestamptz
+                                     ELSE ea.asset_created < @cutoff::timestamptz END)
+                 EXCEPT
+                 SELECT l.asset_id
+                 FROM shorts sh
+                          JOIN links l ON l.mediaitem_id = sh.mediaitem_id)
+SELECT f.id, f.asset_id, f.path, f.storage, f.size
+FROM assetfiles f
+         JOIN expired x ON x.asset_id = f.asset_id
+WHERE f.storage = ANY (@storages::varchar[])
+  -- Everything outside mux/ may be a stream source.
+  AND f.path LIKE '%/mux/%'
+  AND NOT EXISTS (SELECT 1
+                  FROM assetfiles o
+                  WHERE ltrim(o.path, '/') = ltrim(f.path, '/')
+                    AND o.storage = f.storage
+                    AND o.asset_id NOT IN (SELECT asset_id FROM expired))
+ORDER BY f.asset_id, f.id
+LIMIT sqlc.narg(max_count)::int;
+
+-- name: DeleteAssetFiles :exec
+DELETE
+FROM assetfiles
+WHERE id = ANY (@ids::int[]);
+
 -- name: DeleteAssetByID :exec
 DELETE
 FROM assets

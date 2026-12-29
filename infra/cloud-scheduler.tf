@@ -120,3 +120,23 @@ resource "google_cloud_scheduler_job" "assets_cleanup" {
     }))
   }
 }
+
+resource "google_cloud_scheduler_job" "episode_files_cleanup" {
+  project     = google_project.brunstadtv.project_id
+  name        = "episode-files-cleanup"
+  description = "Delete download files of unpublished and older episodes from storage and Postgres (dry run until dryRun is false)"
+  schedule    = "0 4 * * *"
+  region      = "europe-west1" // Cloud scheduler is not available in europe-west4
+
+  pubsub_target {
+    topic_name = google_pubsub_topic.background_worker.id
+    data = base64encode(jsonencode({
+      "specversion" : "1.0",
+      "id" : "cloudscheduler-episode-files-cleanup",
+      "source" : "cloudscheduler",
+      "type" : "assets.episodefiles.cleanup",
+      "datacontenttype" : "application/json",
+      "data" : { "dryRun" : true }
+    }))
+  }
+}

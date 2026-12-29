@@ -205,6 +205,13 @@ unused-asset cleanup, together with their **whole folder in B2**. That job runs
 as a dry run until it is switched on. Don't reuse or share a folder between
 packages, and don't keep anything else in it.
 
+Download files are also removed on their own, from storage and from the
+platform, when every episode using the asset is unpublished (asset older than 2
+months) or was published more than 2 months ago, unless it is downloadable for
+public kids. Only files in `mux/` are touched; streams are not. Delivering such a
+folder again needs the files uploaded again, or left out of `files`. This job is
+also a dry run until it is switched on.
+
 ## For re-packer
 
 - Keep packaging and uploading as now (`<main_storage_path>/<variant>/`,
