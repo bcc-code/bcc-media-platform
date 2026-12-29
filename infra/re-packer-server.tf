@@ -140,7 +140,7 @@ resource "aws_instance" "re-packer-server" {
 resource "aws_eip" "re-packer-server" {
   count    = local.re_packer_server_count
   instance = aws_instance.re-packer-server[0].id
-  vpc      = true
+  domain   = "vpc"
 
   tags = {
     Name        = "re-packer-${var.env}"
