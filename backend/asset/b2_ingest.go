@@ -379,9 +379,19 @@ func b2AssetFromJSON(base string, meta B2IngestJSON) (b2Asset, error) {
 	return want, nil
 }
 
+// threeLetterLanguages are the languages whose code in the languages table is
+// the three-letter one, although a two-letter code exists.
+var threeLetterLanguages = map[string]string{
+	"et": "est", // Estonian
+	"ml": "mal", // Malayalam
+}
+
 // normalizeLanguage maps legacy codes (nor, eng) to languages.code like the
 // AWS import does; other codes are kept as given.
 func normalizeLanguage(code string) string {
+	if mapped, ok := threeLetterLanguages[code]; ok {
+		return mapped
+	}
 	if mapped, ok := utils.LegacyLanguageCode(code); ok {
 		return mapped
 	}
