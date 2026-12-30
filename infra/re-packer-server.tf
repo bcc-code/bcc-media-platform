@@ -117,7 +117,7 @@ resource "aws_instance" "re-packer-server" {
   root_block_device {
     volume_type = "gp3"
     volume_size = var.re_packer_server.disk_gb
-    throughput  = 250
+    throughput  = 500 // MiB/s; at 250 the disk was the limit while packing
     encrypted   = true
   }
 
