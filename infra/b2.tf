@@ -29,6 +29,14 @@ resource "b2_bucket" "vod" {
     algorithm = "AES256"
   }
 
+  // Deleted or overwritten files are gone for good after a day, and so are
+  // the parts of multipart uploads that never finished.
+  lifecycle_rules {
+    file_name_prefix                                       = ""
+    days_from_hiding_to_deleting                           = 1
+    days_from_starting_to_canceling_unfinished_large_files = 1
+  }
+
   lifecycle {
     prevent_destroy = true
   }
