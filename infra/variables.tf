@@ -236,8 +236,8 @@ variable "b2" {
 
 variable "re_packer_server" {
   type = object({
-    instance_type  = string       # arm64, e.g. m7g.large
-    disk_gb        = number       # e.g. 200
+    instance_type  = string       # arm64, e.g. m7g.2xlarge
+    disk_gb        = number       # up to 35 GB per parallel job
     ssh_public_key = string       # user "admin" on the server
     admin_cidrs    = list(string) # who may SSH, e.g. ["203.0.113.10/32"]
   })
