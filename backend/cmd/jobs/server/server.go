@@ -185,6 +185,16 @@ func (s Server) ProcessMessage(c *gin.Context) {
 		err = s.runIfNotLocked(ctx, "event:"+events.TypeEpisodeFilesCleanup, func() error {
 			return asset.CleanupEpisodeFiles(ctx, s.services, s.config, msg)
 		})
+	case events.TypeAssetsRelink:
+		msg := events.AssetsRelink{}
+		if len(e.Data()) > 0 {
+			if err = e.DataAs(&msg); err != nil {
+				break
+			}
+		}
+		err = s.runIfNotLocked(ctx, "event:"+events.TypeAssetsRelink, func() error {
+			return asset.Relink(ctx, s.services, msg)
+		})
 	case events.TypeExportStart:
 		err = export.HandleExportMessage(ctx, s.services, s.config.GetTempBucketName(), e)
 	default:

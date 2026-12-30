@@ -199,7 +199,38 @@ handled one after the other.
 - **Transient errors** (B2 or database unavailable) are retried by Pub/Sub with
   backoff (10 s … 10 min).
 
-## 7. Cleanup
+## 7. Relinking
+
+An imported asset is not linked to anything. For assets re-packer made from a
+MediaPackage asset (same `main_storage_path`), the `assets.relink` event moves
+the links of episodes and media items, and the chapters, to the B2 asset:
+
+```sh
+gcloud pubsub topics publish background_worker --project <project> --message \
+  '{"specversion":"1.0","id":"'"$(uuidgen)"'","source":"manual","type":"assets.relink","datacontenttype":"application/json","data":{"dryRun":true,"maxDuration":59}}'
+```
+
+Or from your own machine, against the database in `DB_CONNECTION_STRING` (a dry
+run without `-relink`):
+
+```sh
+cd backend && go run ./cmd/assets-relink -max-duration 59
+```
+
+| Field | Default | |
+|---|---|---|
+| `dryRun` | `true` | Only log what would happen. |
+| `limit` | 200 (dry run: all) | Assets per run. |
+| `assetIds` | all | Only these assets (old or new id). |
+| `minDuration`, `maxDuration` | none | Seconds, inclusive. `"maxDuration": 59` selects shorts. |
+| `revert` | `false` | Link back to the MediaPackage asset. |
+
+An asset is skipped, with the reason in the log, if the new one differs in
+duration, lacks a language, has fewer download files or is ambiguous. The old
+asset is unused afterwards and **the cleanup (§8) may delete it right away**,
+after which `revert` is no longer possible.
+
+## 8. Cleanup
 
 Assets that no episode or media item uses for 30 days are deleted by the
 unused-asset cleanup, together with their **whole folder in B2**. That job runs

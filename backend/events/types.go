@@ -32,6 +32,19 @@ type EpisodeFilesCleanup struct {
 	Limit  int   `json:"limit"`
 }
 
+// AssetsRelink runs as a dry run unless DryRun is explicitly false.
+type AssetsRelink struct {
+	DryRun *bool `json:"dryRun"`
+	Limit  int   `json:"limit"`
+	// AssetIDs limits the run to these assets (old or new id); empty means all.
+	AssetIDs []int32 `json:"assetIds"`
+	// Seconds, inclusive; 0 means no limit. MaxDuration 59 selects shorts.
+	MinDuration int `json:"minDuration"`
+	MaxDuration int `json:"maxDuration"`
+	// Revert links back to the MediaPackage assets.
+	Revert bool `json:"revert"`
+}
+
 type StartExport struct {
 	ExportID string `json:"exportId"`
 }

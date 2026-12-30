@@ -335,6 +335,129 @@ func (q *Queries) InsertAssetStreamSubtitleLanguage(ctx context.Context, arg Ins
 	return id, err
 }
 
+const listAssetRelinks = `-- name: ListAssetRelinks :many
+WITH t AS (SELECT trim(BOTH '/' FROM main_storage_path) AS storage_path,
+                  count(*)::int                         AS targets
+           FROM assets
+           WHERE encoding_version = $2::text
+             AND status = 'published'
+           GROUP BY 1)
+SELECT o.id                                                             AS from_id,
+       n.id                                                             AS to_id,
+       trim(BOTH '/' FROM n.main_storage_path)::text                    AS storage_path,
+       n.name,
+       o.duration                                                       AS from_duration,
+       n.duration                                                       AS to_duration,
+       t.targets,
+       (SELECT count(*) FROM assetstreams s WHERE s.asset_id = n.id)::int AS to_streams,
+       (SELECT count(*) FROM assetfiles f WHERE f.asset_id = o.id)::int AS from_files,
+       (SELECT count(*) FROM assetfiles f WHERE f.asset_id = n.id)::int AS to_files,
+       ARRAY(SELECT l.languages_code::text
+             FROM assetstreams s
+                      JOIN assetstreams_audio_languages l ON l.assetstreams_id = s.id
+             WHERE s.asset_id = o.id AND l.languages_code IS NOT NULL
+             EXCEPT
+             SELECT l.languages_code::text
+             FROM assetstreams s
+                      JOIN assetstreams_audio_languages l ON l.assetstreams_id = s.id
+             WHERE s.asset_id = n.id
+             ORDER BY 1)::text[]                                        AS missing_audio,
+       ARRAY(SELECT l.languages_code::text
+             FROM assetstreams s
+                      JOIN assetstreams_subtitle_languages l ON l.assetstreams_id = s.id
+             WHERE s.asset_id = o.id AND l.languages_code <> ''
+             EXCEPT
+             SELECT l.languages_code::text
+             FROM assetstreams s
+                      JOIN assetstreams_subtitle_languages l ON l.assetstreams_id = s.id
+             WHERE s.asset_id = n.id
+             ORDER BY 1)::text[]                                        AS missing_subtitles
+FROM assets o
+         JOIN assets n ON trim(BOTH '/' FROM n.main_storage_path) = trim(BOTH '/' FROM o.main_storage_path)
+         JOIN t ON t.storage_path = trim(BOTH '/' FROM n.main_storage_path)
+WHERE o.encoding_version = $1::text
+  AND n.encoding_version = $2::text
+  AND n.status = 'published'
+  AND trim(BOTH '/' FROM o.main_storage_path) <> ''
+  AND ($3::int IS NULL OR o.duration >= $3::int)
+  AND ($4::int IS NULL OR o.duration <= $4::int)
+  AND (cardinality($5::int[]) = 0 OR o.id = ANY ($5::int[]) OR n.id = ANY ($5::int[]))
+  AND (EXISTS (SELECT 1 FROM episodes e WHERE e.asset_id = o.id)
+    OR EXISTS (SELECT 1 FROM episodes_assets ea WHERE ea.assets_id = o.id)
+    OR EXISTS (SELECT 1 FROM mediaitems m WHERE m.asset_id = o.id)
+    OR EXISTS (SELECT 1 FROM mediaitems_assets ma WHERE ma.assets_id = o.id))
+ORDER BY o.id
+`
+
+type ListAssetRelinksParams struct {
+	FromEncoding string      `db:"from_encoding" json:"fromEncoding"`
+	ToEncoding   string      `db:"to_encoding" json:"toEncoding"`
+	MinDuration  null_v4.Int `db:"min_duration" json:"minDuration"`
+	MaxDuration  null_v4.Int `db:"max_duration" json:"maxDuration"`
+	AssetIds     []int32     `db:"asset_ids" json:"assetIds"`
+}
+
+type ListAssetRelinksRow struct {
+	FromID           int32    `db:"from_id" json:"fromId"`
+	ToID             int32    `db:"to_id" json:"toId"`
+	StoragePath      string   `db:"storage_path" json:"storagePath"`
+	Name             string   `db:"name" json:"name"`
+	FromDuration     int32    `db:"from_duration" json:"fromDuration"`
+	ToDuration       int32    `db:"to_duration" json:"toDuration"`
+	Targets          int32    `db:"targets" json:"targets"`
+	ToStreams        int32    `db:"to_streams" json:"toStreams"`
+	FromFiles        int32    `db:"from_files" json:"fromFiles"`
+	ToFiles          int32    `db:"to_files" json:"toFiles"`
+	MissingAudio     []string `db:"missing_audio" json:"missingAudio"`
+	MissingSubtitles []string `db:"missing_subtitles" json:"missingSubtitles"`
+}
+
+// Linked assets (from_encoding) with a published asset in the same storage folder
+// (to_encoding), and what the target lacks compared to them.
+// Subtitles without a language code (AI generated, Estonian) are left out: the
+// old import stores them as an empty code, the B2 import does not store them at all.
+func (q *Queries) ListAssetRelinks(ctx context.Context, arg ListAssetRelinksParams) ([]ListAssetRelinksRow, error) {
+	rows, err := q.db.QueryContext(ctx, listAssetRelinks,
+		arg.FromEncoding,
+		arg.ToEncoding,
+		arg.MinDuration,
+		arg.MaxDuration,
+		pq.Array(arg.AssetIds),
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAssetRelinksRow
+	for rows.Next() {
+		var i ListAssetRelinksRow
+		if err := rows.Scan(
+			&i.FromID,
+			&i.ToID,
+			&i.StoragePath,
+			&i.Name,
+			&i.FromDuration,
+			&i.ToDuration,
+			&i.Targets,
+			&i.ToStreams,
+			&i.FromFiles,
+			&i.ToFiles,
+			pq.Array(&i.MissingAudio),
+			pq.Array(&i.MissingSubtitles),
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listExpiredEpisodeFiles = `-- name: ListExpiredEpisodeFiles :many
 WITH links AS (SELECT mi.id AS mediaitem_id, mi.asset_id
                FROM mediaitems mi
@@ -500,6 +623,95 @@ SELECT pg_advisory_xact_lock(hashtext($1::text))
 func (q *Queries) LockAssetStoragePath(ctx context.Context, mainStoragePath string) error {
 	_, err := q.db.ExecContext(ctx, lockAssetStoragePath, mainStoragePath)
 	return err
+}
+
+const moveAssetTimedMetadata = `-- name: MoveAssetTimedMetadata :execrows
+UPDATE timedmetadata
+SET asset_id = $1::int
+WHERE asset_id = $2::int
+  AND NOT EXISTS (SELECT 1 FROM timedmetadata t WHERE t.asset_id = $1::int)
+`
+
+type MoveAssetTimedMetadataParams struct {
+	ToID   int32 `db:"to_id" json:"toId"`
+	FromID int32 `db:"from_id" json:"fromId"`
+}
+
+// Moves an asset's chapters, unless the target has its own.
+func (q *Queries) MoveAssetTimedMetadata(ctx context.Context, arg MoveAssetTimedMetadataParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, moveAssetTimedMetadata, arg.ToID, arg.FromID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const relinkEpisodes = `-- name: RelinkEpisodes :execrows
+UPDATE episodes SET asset_id = $1::int WHERE asset_id = $2::int
+`
+
+type RelinkEpisodesParams struct {
+	ToID   int32 `db:"to_id" json:"toId"`
+	FromID int32 `db:"from_id" json:"fromId"`
+}
+
+func (q *Queries) RelinkEpisodes(ctx context.Context, arg RelinkEpisodesParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, relinkEpisodes, arg.ToID, arg.FromID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const relinkEpisodesAssets = `-- name: RelinkEpisodesAssets :execrows
+UPDATE episodes_assets SET assets_id = $1::int WHERE assets_id = $2::int
+`
+
+type RelinkEpisodesAssetsParams struct {
+	ToID   int32 `db:"to_id" json:"toId"`
+	FromID int32 `db:"from_id" json:"fromId"`
+}
+
+func (q *Queries) RelinkEpisodesAssets(ctx context.Context, arg RelinkEpisodesAssetsParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, relinkEpisodesAssets, arg.ToID, arg.FromID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const relinkMediaItems = `-- name: RelinkMediaItems :execrows
+UPDATE mediaitems SET asset_id = $1::int WHERE asset_id = $2::int
+`
+
+type RelinkMediaItemsParams struct {
+	ToID   int32 `db:"to_id" json:"toId"`
+	FromID int32 `db:"from_id" json:"fromId"`
+}
+
+func (q *Queries) RelinkMediaItems(ctx context.Context, arg RelinkMediaItemsParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, relinkMediaItems, arg.ToID, arg.FromID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const relinkMediaItemsAssets = `-- name: RelinkMediaItemsAssets :execrows
+UPDATE mediaitems_assets SET assets_id = $1::int WHERE assets_id = $2::int
+`
+
+type RelinkMediaItemsAssetsParams struct {
+	ToID   int32 `db:"to_id" json:"toId"`
+	FromID int32 `db:"from_id" json:"fromId"`
+}
+
+func (q *Queries) RelinkMediaItemsAssets(ctx context.Context, arg RelinkMediaItemsAssetsParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, relinkMediaItemsAssets, arg.ToID, arg.FromID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const updateAssetArn = `-- name: UpdateAssetArn :exec
