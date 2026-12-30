@@ -299,6 +299,8 @@ SELECT pg_advisory_xact_lock(hashtext(@main_storage_path::text));
 -- name: ListAssetRelinks :many
 -- Linked assets (from_encoding) with a published asset in the same storage folder
 -- (to_encoding), and what the target lacks compared to them.
+-- Subtitles without a language code (AI generated, Estonian) are left out: the
+-- old import stores them as an empty code, the B2 import does not store them at all.
 WITH t AS (SELECT trim(BOTH '/' FROM main_storage_path) AS storage_path,
                   count(*)::int                         AS targets
            FROM assets
@@ -328,7 +330,7 @@ SELECT o.id                                                             AS from_
        ARRAY(SELECT l.languages_code::text
              FROM assetstreams s
                       JOIN assetstreams_subtitle_languages l ON l.assetstreams_id = s.id
-             WHERE s.asset_id = o.id AND l.languages_code IS NOT NULL
+             WHERE s.asset_id = o.id AND l.languages_code <> ''
              EXCEPT
              SELECT l.languages_code::text
              FROM assetstreams s
