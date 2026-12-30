@@ -209,6 +209,13 @@ gcloud pubsub topics publish background_worker --project <project> --message \
   '{"specversion":"1.0","id":"'"$(uuidgen)"'","source":"manual","type":"assets.relink","datacontenttype":"application/json","data":{"dryRun":true,"maxDuration":59}}'
 ```
 
+Or from your own machine, against the database in `DB_CONNECTION_STRING` (a dry
+run without `-relink`):
+
+```sh
+cd backend && go run ./cmd/assets-relink -max-duration 59
+```
+
 | Field | Default | |
 |---|---|---|
 | `dryRun` | `true` | Only log what would happen. |
