@@ -200,6 +200,11 @@ func TestPlanB2Sync(t *testing.T) {
 	})
 }
 
+func TestNormalizeLanguagesEstonianMalayalam(t *testing.T) {
+	assert.Equal(t, []string{"est", "mal", "no"}, normalizeLanguages([]string{"et", "ml", "est", "mal", "nor"}))
+	assert.Equal(t, "mal", languageOrNull("ml").String)
+}
+
 func TestUnknownB2Languages(t *testing.T) {
 	want, err := b2AssetFromJSON("TITLE-1", validB2JSON())
 	require.NoError(t, err)

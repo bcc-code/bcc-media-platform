@@ -101,8 +101,9 @@ File sizes are read from B2, so they are not in the JSON.
 
 **Languages:** use the platform codes (ISO 639-1: `no`, `en`, `de`, `nl`, …).
 Legacy codes are mapped like in the AWS import (`nor`/`nob`→`no`, `eng`→`en`,
-`deu`/`ger`→`de`, `dan`→`da`, `fra`→`fr`, `swe`→`sv`, …). A code the platform
-doesn't know rejects the package.
+`deu`/`ger`→`de`, `dan`→`da`, `fra`→`fr`, `swe`→`sv`, …). `et` and `ml` are stored as `est`
+and `mal`, their codes in the `languages` table. A code the platform doesn't
+know rejects the package.
 
 **Chapters JSON** (unchanged from today): a list of
 
