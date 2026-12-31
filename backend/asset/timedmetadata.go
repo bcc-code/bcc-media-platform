@@ -26,7 +26,7 @@ type IngestTimedMetadataParams struct {
 	JSONPath string
 }
 
-// Ingest timedmetadata from a JSON file based on the vxID
+// IngestTimedMetadata reads chapters bundled with an asset.delivered import from S3.
 func IngestTimedMetadata(ctx context.Context, services externalServices, config config, params IngestTimedMetadataParams) error {
 	ctx, span := otel.Tracer("timedmetadata").Start(ctx, "ingest", trace.WithAttributes(
 		attribute.String("vxid", params.VXID),
@@ -44,6 +44,37 @@ func IngestTimedMetadata(ctx context.Context, services externalServices, config 
 	if len(timedMetadatas) == 0 {
 		return merry.New("no timed metadata found", merry.WithUserMessage("no timed metadata found in JSON file"))
 	}
+
+	return applyTimedMetadata(ctx, services, config, params, timedMetadatas)
+}
+
+// IngestTimedMetadataB2 reads standalone asset.timedmetadata.delivered updates.
+func IngestTimedMetadataB2(ctx context.Context, services b2Services, config b2Config, params IngestTimedMetadataParams) error {
+	ctx, span := otel.Tracer("timedmetadata").Start(ctx, "ingest", trace.WithAttributes(
+		attribute.String("vxid", params.VXID),
+		attribute.String("json_path", params.JSONPath)),
+	)
+	defer span.End()
+
+	if params.JSONPath == "" || params.VXID == "" {
+		return invalidB2("timed metadata requires vxID and jsonPath")
+	}
+	store := s3B2Store{client: services.GetB2Client(), bucket: config.GetB2Bucket()}
+	if store.client == nil || store.bucket == nil || *store.bucket == "" {
+		return merry.New("b2 ingest is not configured")
+	}
+	var chapters []TimedMetadata
+	if err := readB2JSON(ctx, store, params.JSONPath, &chapters); err != nil {
+		return err
+	}
+	if len(chapters) == 0 {
+		return invalidB2("no timed metadata found in %s", params.JSONPath)
+	}
+	return applyTimedMetadata(ctx, services, config, params, chapters)
+}
+
+func applyTimedMetadata(ctx context.Context, services externalServices, config config, params IngestTimedMetadataParams, timedMetadatas []TimedMetadata) error {
+	span := trace.SpanFromContext(ctx)
 
 	slices.SortStableFunc(timedMetadatas, func(i, j TimedMetadata) int {
 		return cmp.Compare(i.Timestamp, j.Timestamp)
