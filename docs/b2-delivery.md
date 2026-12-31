@@ -268,6 +268,11 @@ also a dry run until it is switched on.
   `source`, `primary_media_type`, `chapters_file`, `files[]`). `smil_file` is
   replaced by `streams[]` with explicit languages per stream, and `subtitles`
   is new.
-- Chapters keep the same format. Corrections can still be sent with
-  `asset.timedmetadata.delivered` (by VX id; it updates all assets with that
-  id, B2 ones included).
+- For chapter corrections, upload the chapters JSON to the jobs service’s
+  B2 bucket (`B2_BUCKET`) at `timedmetadata/<VXID>/timedmetadata.json` before
+  sending `asset.timedmetadata.delivered`. Keep the existing `vxID` and set
+  `jsonPath` to that key. The event reads only B2 and updates all assets with
+  that VX id long enough for the chapters. A missing key or invalid JSON is
+  acknowledged, so resend the event after fixing the file.
+- For regular `asset.delivered` imports, keep uploading the referenced
+  `chapters.json` alongside the asset in the S3 ingest bucket.

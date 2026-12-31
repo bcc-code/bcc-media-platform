@@ -123,26 +123,21 @@ func (s Server) ProcessMessage(c *gin.Context) {
 		messageCache.Set(e.ID(), true, cache.WithExpiration(time.Minute*5))
 	}
 
+	var b2Import bool
 	switch e.Type() {
 	case events.TypeAssetDelivered:
 		err = asset.Ingest(ctx, s.services, s.config, e)
 	case events.TypeAssetB2Delivered:
+		b2Import = true
 		err = asset.IngestB2(ctx, s.services, s.config, e)
-		// Transient failures (B2, DB) are nacked so Pub/Sub redelivers;
-		// a package that cannot import is acked below like other errors.
-		if err != nil && !errors.Is(err, asset.ErrB2PackageInvalid) {
-			log.L.Error().Err(err).Str("MsgId", e.ID()).Msg("b2 ingest failed, will be retried")
-			span.SetStatus(codes.Error, err.Error())
-			c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
-			return
-		}
 	case events.TypeAssetTimedMetadataDelivered:
 		msg := events.AssetTimedMetadataDelivered{}
 		err = e.DataAs(&msg)
 		if err != nil {
 			break
 		}
-		err = asset.IngestTimedMetadata(ctx, s.services, s.config, asset.IngestTimedMetadataParams{
+		b2Import = true
+		err = asset.IngestTimedMetadataB2(ctx, s.services, s.config, asset.IngestTimedMetadataParams{
 			VXID:     msg.VXID,
 			JSONPath: msg.JSONPath,
 		})
@@ -202,6 +197,14 @@ func (s Server) ProcessMessage(c *gin.Context) {
 	}
 
 	if err != nil {
+		// Transient failures (B2, DB) are nacked so Pub/Sub redelivers;
+		// a package that cannot import is acked below like other errors.
+		if b2Import && !errors.Is(err, asset.ErrB2PackageInvalid) {
+			log.L.Error().Err(err).Str("MsgId", e.ID()).Msg("b2 ingest failed, will be retried")
+			span.SetStatus(codes.Error, err.Error())
+			c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
 		log.L.Error().
 			Err(err).
 			Interface("msg", msg).

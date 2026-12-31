@@ -3,33 +3,24 @@
 package tests
 
 import (
-	"bytes"
 	"cmp"
 	"context"
 	"database/sql"
-	"encoding/base64"
 	"encoding/json"
-	"io"
-	"net/http"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
-	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/bcc-code/bcc-media-platform/backend/asset"
 	"github.com/bcc-code/bcc-media-platform/backend/common"
-	"github.com/bcc-code/bcc-media-platform/backend/events"
-	"github.com/bcc-code/bcc-media-platform/backend/pubsub"
 	"github.com/bcc-code/bcc-media-platform/backend/sqlc"
 	"github.com/bcc-code/bcc-media-platform/backend/utils"
-	cloudevents "github.com/cloudevents/sdk-go/v2"
 	"github.com/google/uuid"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"gopkg.in/guregu/null.v4"
 
-	awsSDKConfig "github.com/aws/aws-sdk-go-v2/config"
 	_ "github.com/lib/pq"
 )
 
@@ -99,9 +90,6 @@ func TestTimedMetadataDurations(t *testing.T) {
 }
 
 func TestIngestTimedMetadataAvoidDurationMismatch(t *testing.T) {
-	t.SkipNow()
-	return
-
 	ctx := context.Background()
 
 	db := lo.Must(sql.Open("postgres", dbConnectionString))
@@ -137,18 +125,15 @@ func TestIngestTimedMetadataAvoidDurationMismatch(t *testing.T) {
 		},
 	}
 
-	uploadTestTimedMetadata(ctx, inputData)
-	defer cleanupS3Folder(ctx, "vod-asset-ingest-sta", "testdata/")
-	executeIngestTimedMetadata(ctx, t, vxID)
+	resp := deliverTimedMetadata(t, queries, vxID, 200, string(lo.Must(json.Marshal(inputData))))
+	require.Equal(t, 200, resp.Code)
+	require.Empty(t, resp.Body.String())
 
 	timedmetadata := lo.Must(queries.GetAssetTimedMetadata(ctx, null.IntFrom(int64(assetID))))
 	assert.Len(t, timedmetadata, 0)
 }
 
 func TestIngestTimedMetadata(t *testing.T) {
-	t.SkipNow()
-	return
-
 	ctx := context.Background()
 
 	db := lo.Must(sql.Open("postgres", dbConnectionString))
@@ -196,9 +181,9 @@ func TestIngestTimedMetadata(t *testing.T) {
 		},
 	}
 
-	uploadTestTimedMetadata(ctx, inputData)
-	defer cleanupS3Folder(ctx, "vod-asset-ingest-sta", "testdata/")
-	executeIngestTimedMetadata(ctx, t, vxID)
+	resp := deliverTimedMetadata(t, queries, vxID, 200, string(lo.Must(json.Marshal(inputData))))
+	require.Equal(t, 200, resp.Code)
+	require.Empty(t, resp.Body.String())
 
 	timedmetadata := lo.Must(queries.GetAssetTimedMetadata(ctx, null.IntFrom(int64(assetID))))
 	uuids := lo.Map(timedmetadata, func(t sqlc.GetAssetTimedMetadataRow, _ int) uuid.UUID {
@@ -257,85 +242,4 @@ func TestIngestTimedMetadata(t *testing.T) {
 			}
 		}
 	}
-}
-
-func uploadTestTimedMetadata(ctx context.Context, inputData []asset.TimedMetadata) {
-	jsonData := lo.Must(json.Marshal(inputData))
-	lo.Must0(uploadFileToS3(ctx, strings.NewReader(string(jsonData)), "vod-asset-ingest-sta", "testdata/tm.json"))
-}
-
-func executeIngestTimedMetadata(ctx context.Context, t *testing.T, vxID string) {
-	e := cloudevents.NewEvent()
-	e.SetSource(events.SourceMediaBanken)
-	e.SetType(events.TypeAssetTimedMetadataDelivered)
-	e.SetData(cloudevents.ApplicationJSON, &events.AssetTimedMetadataDelivered{
-		VXID:     vxID,
-		JSONPath: "testdata/tm.json",
-	})
-
-	j := lo.Must(e.MarshalJSON())
-	msg := pubsub.Message{
-		Message: pubsub.Msg{
-			PublishTime: time.Now(),
-			Data:        base64.StdEncoding.EncodeToString(j),
-		},
-		Subscription: "bgjobs",
-	}
-
-	msgBytes := lo.Must(json.Marshal(msg))
-
-	resp := lo.Must(http.Post("http://localhost:8078/api/message", "application/json", bytes.NewBuffer(msgBytes)))
-	body := lo.Must(io.ReadAll(resp.Body))
-	if strings.Contains(string(body), "error") {
-		t.Fatalf("Error processing message: %s", body)
-	}
-	assert.EqualValues(t, http.StatusOK, resp.StatusCode)
-}
-
-func getS3Client(ctx context.Context) (*s3.Client, error) {
-	awsConfig, err := awsSDKConfig.LoadDefaultConfig(ctx)
-	if err != nil {
-		return nil, err
-	}
-	awsConfig.Region = "eu-north-1"
-	s3Client := s3.NewFromConfig(awsConfig)
-	return s3Client, nil
-}
-
-func uploadFileToS3(ctx context.Context, file io.Reader, bucket string, key string) error {
-	s3Client := lo.Must(getS3Client(ctx))
-	_, err := s3Client.PutObject(ctx, &s3.PutObjectInput{
-		Bucket: &bucket,
-		Key:    &key,
-		Body:   file,
-	})
-	if err != nil {
-		return err
-	}
-
-	return nil
-}
-
-func cleanupS3Folder(ctx context.Context, bucket string, s3Folder string) error {
-	s3Client := lo.Must(getS3Client(ctx))
-
-	s3Folder = strings.TrimSuffix(s3Folder, "/") + "/"
-	objects, err := s3Client.ListObjectsV2(ctx, &s3.ListObjectsV2Input{
-		Bucket: &bucket,
-		Prefix: &s3Folder,
-	})
-	if err != nil {
-		return err
-	}
-
-	for _, obj := range objects.Contents {
-		_, err := s3Client.DeleteObject(ctx, &s3.DeleteObjectInput{
-			Bucket: &bucket,
-			Key:    obj.Key,
-		})
-		if err != nil {
-			return err
-		}
-	}
-	return nil
 }
