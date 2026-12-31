@@ -1,5 +1,5 @@
-// Backblaze B2: the VOD bucket that re-packer delivers packaged HLS to
-// (docs/b2-delivery.md), and scoped application keys for its users.
+// Backblaze B2: the VOD bucket for packaged HLS (docs/b2-delivery.md), and
+// scoped application keys for its users.
 //
 // The b2 provider authenticates with an admin key (one that can manage buckets
 // and keys) from B2_APPLICATION_KEY_ID / B2_APPLICATION_KEY in the environment
@@ -54,28 +54,4 @@ resource "b2_application_key" "background_worker" {
     "readFiles",
     "deleteFiles",
   ]
-}
-
-// re-packer: uploads packages (PutObject, multipart), lists and reads them
-// back, and deletes a prefix when it repackages.
-resource "b2_application_key" "re_packer" {
-  count      = local.b2_enabled ? 1 : 0
-  key_name   = "btv-${var.env}-re-packer"
-  bucket_ids = [local.b2_bucket.bucket_id]
-  capabilities = [
-    "listBuckets",
-    "listFiles",
-    "readFiles",
-    "writeFiles",
-    "deleteFiles",
-  ]
-}
-
-resource "local_sensitive_file" "re_packer_b2_key" {
-  count = local.b2_enabled ? 1 : 0
-  content = join("", [for k, v in merge(local.b2_env, {
-    B2_KEY_ID  = b2_application_key.re_packer[0].application_key_id
-    B2_APP_KEY = b2_application_key.re_packer[0].application_key
-  }) : "${k}=${v}\n"])
-  filename = "${var.basepath}/keys/re-packer-b2.secret.env"
 }
