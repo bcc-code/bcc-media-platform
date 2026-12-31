@@ -350,7 +350,7 @@ SELECT o.id                                                             AS from_
        n.duration                                                       AS to_duration,
        t.targets,
        (SELECT count(*) FROM assetstreams s WHERE s.asset_id = n.id)::int AS to_streams,
-       (SELECT count(*) FROM assetfiles f WHERE f.asset_id = o.id)::int AS from_files,
+       (SELECT count(*) FROM assetfiles f WHERE f.asset_id = o.id AND f.size <> -1)::int AS from_files,
        (SELECT count(*) FROM assetfiles f WHERE f.asset_id = n.id)::int AS to_files,
        ARRAY(SELECT l.languages_code::text
              FROM assetstreams s
@@ -416,6 +416,7 @@ type ListAssetRelinksRow struct {
 // (to_encoding), and what the target lacks compared to them.
 // Subtitles without a language code (AI generated, Estonian) are left out: the
 // old import stores them as an empty code, the B2 import does not store them at all.
+// Files with size -1 never arrived in S3, so the target need not have them.
 func (q *Queries) ListAssetRelinks(ctx context.Context, arg ListAssetRelinksParams) ([]ListAssetRelinksRow, error) {
 	rows, err := q.db.QueryContext(ctx, listAssetRelinks,
 		arg.FromEncoding,
