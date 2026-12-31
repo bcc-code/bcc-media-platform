@@ -22,8 +22,9 @@ type RefreshView struct {
 
 // AssetsCleanup runs as a dry run unless DryRun is explicitly false.
 type AssetsCleanup struct {
-	DryRun *bool `json:"dryRun"`
-	Limit  int   `json:"limit"`
+	DryRun     *bool `json:"dryRun"`
+	Limit      int   `json:"limit"`
+	MinAgeDays int   `json:"minAgeDays"` // 0 is the default of 30
 }
 
 // EpisodeFilesCleanup runs as a dry run unless DryRun is explicitly false.

@@ -48,9 +48,13 @@ func CleanupUnused(ctx context.Context, s cleanupServices, c cleanupConfig, msg 
 	if limit <= 0 {
 		limit = cleanupDefaultLimit
 	}
+	minAge := cleanupMinAge
+	if msg.MinAgeDays > 0 {
+		minAge = time.Duration(msg.MinAgeDays) * 24 * time.Hour
+	}
 
 	assets, err := s.GetQueries().ListUnusedAssets(ctx, sqlc.ListUnusedAssetsParams{
-		CreatedBefore: time.Now().Add(-cleanupMinAge),
+		CreatedBefore: time.Now().Add(-minAge),
 		MaxCount:      int32(limit),
 	})
 	if err != nil {

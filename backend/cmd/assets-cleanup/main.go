@@ -38,10 +38,15 @@ func main() {
 	del := flag.Bool("delete", false, "actually delete; without it this is a dry run")
 	limit := flag.Int("limit", 0, "max assets (or files with -episode-files) to process; 0 is the job's default")
 	episodeFiles := flag.Bool("episode-files", false, "clean up download files of old and unpublished episodes instead of unused assets")
+	minAgeDays := flag.Int("min-age-days", 30, "only unused assets created at least this many days ago (not with -episode-files)")
 	flag.Parse()
 
 	log.ConfigureGlobalLogger(zerolog.InfoLevel)
 	ctx := context.Background()
+
+	if *minAgeDays < 1 {
+		log.L.Fatal().Msg("-min-age-days must be at least 1")
+	}
 
 	bucket := os.Getenv("AWS_STORAGE_BUCKET")
 	if bucket == "" {
@@ -75,7 +80,7 @@ func main() {
 	if *episodeFiles {
 		err = asset.CleanupEpisodeFiles(ctx, svc, cfg, events.EpisodeFilesCleanup{DryRun: &dryRun, Limit: *limit})
 	} else {
-		err = asset.CleanupUnused(ctx, svc, cfg, events.AssetsCleanup{DryRun: &dryRun, Limit: *limit})
+		err = asset.CleanupUnused(ctx, svc, cfg, events.AssetsCleanup{DryRun: &dryRun, Limit: *limit, MinAgeDays: *minAgeDays})
 	}
 	if err != nil {
 		log.L.Fatal().Err(err).Send()
